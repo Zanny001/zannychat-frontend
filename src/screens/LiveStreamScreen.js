@@ -901,6 +901,8 @@ export default function LiveStreamScreen({ route, navigation }) {
       setBusy(false);
       setDraft('');
       setReplayEnabled(false);
+      setReplayAvailability('hidden');
+      setReplayQuota(null);
       setReplay(null);
       setReplayBusy(false);
       setComments([]);
