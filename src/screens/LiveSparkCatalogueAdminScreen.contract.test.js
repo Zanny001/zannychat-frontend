@@ -44,3 +44,11 @@ test('Sparks admin screen exposes aggregate-only LIVE economy reconciliation', (
   assert.match(service, /backendFetch\('\/live\/admin\/economy-reconciliation'\)/);
   assert.match(screen, /no account or payment identifiers are displayed/i);
 });
+
+test('Sparks admin screen shows safe payment readiness flags without secrets', () => {
+  assert.match(screen, /Payment readiness/);
+  for (const field of ['paystackSecretConfigured', 'paystackWebhookSecretConfigured', 'purchasesEnabled', 'riskWebhooksReady', 'googlePlayBillingEnabled', 'payoutsEnabled']) {
+    assert.ok(screen.includes(field), 'missing readiness field: ' + field);
+  }
+  assert.match(screen, /Off \/ missing/);
+});
