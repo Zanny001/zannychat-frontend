@@ -111,6 +111,10 @@ export default function HelpScreen({ navigation, route }) {
   }
 
   async function handleOpenSupportCase(item) {
+    if (selectedSupportCase?.case_id !== item.case_id) {
+      setSupportReply('');
+      setSupportReplyAttachments([]);
+    }
     setSelectedSupportCase(item);
     setSupportMessages([]);
     try {
