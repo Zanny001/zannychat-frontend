@@ -197,6 +197,32 @@ test('web LIVE creator exposes the same server-gated replay lifecycle and privat
   assert.ok(web.includes("navigation.navigate('LiveReplay'"));
 });
 
+test('native LIVE creator sees the project-wide replay allowance and cannot start over quota', () => {
+  assert.ok(screen.includes('const [replayQuota, setReplayQuota] = useState(null)'));
+  assert.ok(screen.includes('getReplayQuotaLabel(replayQuota, replayStatus)'));
+  assert.ok(screen.includes("replayQuota?.canStart !== true"));
+  assert.ok(screen.includes('replayActionDisabled'));
+  assert.ok(screen.includes('Project-wide '));
+  assert.ok(screen.includes('replayQuota.remainingMinutes'));
+  assert.ok(screen.includes('replayQuota={replayQuota}'));
+  assert.ok(screen.includes('await refreshReplayQuota()'));
+  assert.ok(screen.includes('48 MB'));
+  assert.ok(screen.includes('expires after seven days'));
+});
+
+test('web LIVE creator sees the same project-wide replay allowance and fails closed without quota data', () => {
+  const web = fs.readFileSync(new URL('./LiveStreamScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('const [replayQuota, setReplayQuota] = useState(null)'));
+  assert.ok(web.includes('getReplayQuotaLabel(replayQuota, replay?.status || \'none\')'));
+  assert.ok(web.includes('replayQuota?.canStart !== true'));
+  assert.ok(web.includes('replayActionBlocked'));
+  assert.ok(web.includes('Project-wide '));
+  assert.ok(web.includes('replayQuota.remainingMinutes'));
+  assert.ok(web.includes('await refreshReplayQuota()'));
+  assert.ok(web.includes('48 MB'));
+  assert.ok(web.includes('expires after seven days'));
+});
+
 test('native and web LIVE guests only activate publisher media when the server grants canPublish', () => {
   const webSource = fs.readFileSync(new URL('./LiveStreamScreen.web.js', import.meta.url), 'utf8');
   assert.ok(screen.includes("connection?.role === 'guest' && connection?.canPublish === true && !demotedToViewer"));
@@ -471,6 +497,7 @@ test('native and web LIVE rooms disconnect and clear account-owned state on auth
     assert.ok(source.includes('endedRef.current = true'));
     assert.ok(source.includes('setConnection(null)'));
     assert.ok(source.includes('setReplay(null)'));
+    assert.ok(source.includes('setReplayQuota(null)'));
     assert.ok(source.includes('setComments([])'));
     assert.ok(source.includes('setGuestRequests([])'));
     assert.ok(source.includes('Your account changed. You left this LIVE.'));

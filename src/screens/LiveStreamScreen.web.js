@@ -146,6 +146,21 @@ function Action({ colors, label, accessibilityLabel, onPress, disabled = false, 
   </TouchableOpacity>;
 }
 
+function getReplayQuotaLabel(quota, replayStatus) {
+  if (replayStatus === 'recording') return 'Recording active · 5 min maximum · private for 7 days';
+  if (replayStatus === 'processing' || replayStatus === 'starting') return 'Replay is being prepared; project quota is reserved.';
+  if (!quota) return 'Replay usage is unavailable; new recordings are paused for safety.';
+  if (replayStatus === 'ready') return 'Saved replay ready · expires after 7 days';
+  if (quota.canStart) return 'Project-wide ' + quota.remainingMinutes + ' min left this month · 5 min max per replay';
+  if (quota.blockedReason === 'active_replay') return 'Another LIVE is using the project replay slot.';
+  if (quota.blockedReason === 'storage_limit') return 'Replay storage safety limit reached; new recording is paused.';
+  if (quota.blockedReason === 'monthly_limit') return quota.remainingMinutes > 0
+    ? quota.remainingMinutes + ' min remain, but a full 5-min replay cannot be reserved.'
+    : 'The project monthly replay allowance is used.';
+  if (quota.blockedReason === 'disabled') return 'Replay recording is not enabled on this server.';
+  return 'Replay recording is temporarily unavailable.';
+}
+
 export default function LiveStreamScreen({ route, navigation }) {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -203,11 +218,14 @@ export default function LiveStreamScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [replayEnabled, setReplayEnabled] = useState(false);
   const [replayAvailability, setReplayAvailability] = useState('checking');
+  const [replayQuota, setReplayQuota] = useState(null);
   const [replay, setReplay] = useState(null);
   const [replayBusy, setReplayBusy] = useState(false);
   const [camera, setCamera] = useState(mediaVideoEnabled);
   const [mic, setMic] = useState(publisherMode);
   const localAudioOnly = publisherMode && mic && !camera;
+  const replayActionBlocked = !['ready', 'recording'].includes(replay?.status) && replayQuota?.canStart !== true;
+  const replayQuotaLabel = getReplayQuotaLabel(replayQuota, replay?.status || 'none');
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [comments, setComments] = useState([]);
   const [floatingReactions, setFloatingReactions] = useState([]);
@@ -265,6 +283,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       setBusy(false);
       setDraft('');
       setReplayEnabled(false);
+      setReplayQuota(null);
       setReplay(null);
       setReplayBusy(false);
       setComments([]);
@@ -287,6 +306,15 @@ export default function LiveStreamScreen({ route, navigation }) {
     return () => data?.subscription?.unsubscribe?.();
   }, [navigation]);
 
+  const refreshReplayQuota = useCallback(async () => {
+    try {
+      const result = await backendFetch('/live/replays/config');
+      setReplayQuota(result?.quota || null);
+    } catch (_) {
+      setReplayQuota(null);
+    }
+  }, []);
+
   const refreshReplay = useCallback(async () => {
     if (!stream?.id || !creatorMode || !replayEnabled || !isDocumentVisible() || replayRefreshInFlight.current) return;
     replayRefreshInFlight.current = true;
@@ -305,13 +333,15 @@ export default function LiveStreamScreen({ route, navigation }) {
     if (!creatorMode) {
       setReplayEnabled(false);
       setReplayAvailability('hidden');
+      setReplayQuota(null);
       return undefined;
     }
     let active = true;
     setReplayAvailability('checking');
+    setReplayQuota(null);
     backendFetch('/live/replays/config')
-      .then((result) => { if (active) { const enabled = Boolean(result?.enabled); setReplayEnabled(enabled); setReplayAvailability(enabled ? 'enabled' : 'disabled'); } })
-      .catch(() => { if (active) { setReplayEnabled(false); setReplayAvailability('unavailable'); } });
+      .then((result) => { if (active) { const enabled = Boolean(result?.enabled); setReplayEnabled(enabled); setReplayAvailability(enabled ? 'enabled' : 'disabled'); setReplayQuota(result?.quota || null); } })
+      .catch(() => { if (active) { setReplayEnabled(false); setReplayAvailability('unavailable'); setReplayQuota(null); } });
     return () => { active = false; };
   }, [creatorMode]);
 
@@ -1073,15 +1103,22 @@ export default function LiveStreamScreen({ route, navigation }) {
     try {
       const result = await backendFetch(`/live/${stream.id}/replays/start`, { method: 'POST' });
       setReplay(result?.replay || null);
+      await refreshReplayQuota();
       setStatus('Replay recording started · auto-stops after five minutes');
     } catch (err) {
+      await refreshReplayQuota();
       setError(err?.message || 'Could not start replay recording.');
     } finally {
       setReplayBusy(false);
     }
   };
   const confirmStartReplay = () => {
-    if (typeof window !== 'undefined' && !window.confirm("Record this LIVE for up to five minutes? Replay access follows the stream's audience settings.")) return;
+    if (replayQuota?.canStart !== true) {
+      setError(getReplayQuotaLabel(replayQuota, replay?.status || 'none'));
+      return;
+    }
+    const quotaCopy = 'Project-wide ' + replayQuota.remainingMinutes + ' minutes remain this month. Each replay is up to five minutes and 48 MB, and expires after seven days.';
+    if (typeof window !== 'undefined' && !window.confirm("Record this LIVE? " + quotaCopy + " Replay access follows the stream's audience settings.")) return;
     startReplay();
   };
   const stopReplay = async () => {
@@ -1092,6 +1129,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       setReplay((current) => ({ ...current, ...(result?.replay || {}), status: result?.replay?.status || 'processing' }));
       setStatus('Preparing LIVE replay…');
       refreshReplay();
+      refreshReplayQuota();
     } catch (err) {
       setError(err?.message || 'Could not stop replay recording.');
     } finally {
@@ -1186,17 +1224,19 @@ export default function LiveStreamScreen({ route, navigation }) {
         <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>{stream.title}</Text>
         <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.68)', fontSize: 11, marginTop: 2 }}>{status}</Text>
         {creatorMode && timeoutLabel ? <Text accessibilityRole="timer" accessibilityLabel={timeoutRemainingMs === 0 ? 'LIVE time limit reached; ending automatically' : timeoutWarning ? 'LIVE ends in less than ten minutes' : 'LIVE time remaining ' + timeoutLabel} style={{ color: timeoutWarning ? colors.onDanger : '#FFFFFF', backgroundColor: timeoutWarning ? colors.danger : 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: timeoutWarning ? hexToRgba(colors.onDanger, 0.35) : 'rgba(255,255,255,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start', fontSize: 10, fontWeight: '900', marginTop: 3, letterSpacing: 0.4 }}>{timeoutRemainingMs === 0 ? 'TIME LIMIT REACHED · ENDING' : timeoutWarning ? 'ENDS IN ' + timeoutLabel : 'TIME LEFT ' + timeoutLabel}</Text> : null}
+        {creatorMode && replayEnabled ? <Text accessibilityRole="summary" style={{ color: replayQuota?.canStart ? colors.textSecondary : colors.danger, fontSize: 10, fontWeight: '800', marginTop: 4 }}>{replayQuotaLabel}</Text> : null}
+
       </View>
       {!compactRoomHeader ? (<View style={{ paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: colors.primary, borderWidth: 1, borderColor: hexToRgba(colors.onPrimary, 0.24) }}>
         <Text style={{ color: colors.onPrimary, fontSize: 9, fontWeight: '900', letterSpacing: 0.45 }}>{creatorMode ? 'HOST' : publisherMode ? 'GUEST' : moderatorMode ? 'MODERATOR' : 'VIEWER'}</Text>
       </View>) : null}
       {creatorMode && replayEnabled ? <TouchableOpacity
         onPress={() => { replay?.status === 'ready' ? viewReplay() : replay?.status === 'recording' ? stopReplay() : confirmStartReplay(); }}
-        disabled={replayBusy || ['starting', 'processing'].includes(replay?.status)}
+        disabled={replayBusy || ['starting', 'processing'].includes(replay?.status) || replayActionBlocked}
         accessibilityRole="button"
         accessibilityLabel={replay?.status === 'ready' ? 'Watch saved LIVE replay' : replay?.status === 'recording' ? 'Stop LIVE replay recording' : 'Start LIVE replay recording'}
-        accessibilityState={{ disabled: replayBusy || ['starting', 'processing'].includes(replay?.status), busy: replayBusy }}
-        style={{ minWidth: 52, height: 48, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, backgroundColor: replay?.status === 'recording' ? hexToRgba(colors.danger, 0.16) : hexToRgba(colors.primary, 0.16), borderWidth: 1, borderColor: replay?.status === 'recording' ? colors.danger : colors.border, opacity: replayBusy || ['starting', 'processing'].includes(replay?.status) ? 0.55 : 1 }}
+        accessibilityState={{ disabled: replayBusy || ['starting', 'processing'].includes(replay?.status) || replayActionBlocked, busy: replayBusy }}
+        style={{ minWidth: 52, height: 48, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, backgroundColor: replay?.status === 'recording' ? hexToRgba(colors.danger, 0.16) : hexToRgba(colors.primary, 0.16), borderWidth: 1, borderColor: replay?.status === 'recording' ? colors.danger : colors.border, opacity: replayBusy || ['starting', 'processing'].includes(replay?.status) || replayActionBlocked ? 0.55 : 1 }}
       >
         {replayBusy || ['starting', 'processing'].includes(replay?.status) ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name={replay?.status === 'ready' ? 'play-circle-outline' : replay?.status === 'recording' ? 'stop-circle-outline' : 'radio-button-on-outline'} size={15} color={replay?.status === 'recording' ? colors.danger : colors.primary} />}
         <Text style={{ color: replay?.status === 'recording' ? colors.danger : colors.textPrimary, fontSize: 8, fontWeight: '900', letterSpacing: 0.2 }}>{replayBusy || ['starting', 'processing'].includes(replay?.status) ? 'WAIT' : replay?.status === 'ready' ? 'PLAY' : replay?.status === 'recording' ? 'STOP' : 'REC'}</Text>
