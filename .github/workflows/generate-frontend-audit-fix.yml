@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - chore/generate-frontend-audit-fix-20261209
+    paths-ignore:
+      - package-lock.json
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit-fix:
@@ -27,6 +29,18 @@ jobs:
           set -e
           echo "npm audit fix exit code: $AUDIT_FIX_STATUS"
           exit 0
+      - name: Commit patched dependency lockfile
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency lockfile changes to commit."
+          else
+            git commit -m "fix(deps): apply non-breaking npm audit updates"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Capture audit result and lockfile diff
         run: |
           set +e
