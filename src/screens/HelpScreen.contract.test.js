@@ -41,3 +41,15 @@ test('Help search preserves FAQ expansion state by original question index and k
   assert.match(screen, /onPress=\{handleContact\}/);
   assert.match(screen, /EXPO_PUBLIC_SUPPORT_EMAIL/);
 });
+
+test('Help includes authenticated in-app support case creation and conversation follow-up', () => {
+  assert.match(screen, /createSupportCase/);
+  assert.match(screen, /listSupportCases/);
+  assert.match(screen, /getSupportCase/);
+  assert.match(screen, /replySupportCase/);
+  assert.match(screen, /MY SUPPORT REQUESTS/);
+  assert.match(screen, /Submit support request/);
+  assert.match(screen, /Send reply/);
+  assert.match(screen, /SUPPORT_CATEGORIES/);
+  assert.match(screen, /selectedSupportCase\.status === 'closed'/);
+});
