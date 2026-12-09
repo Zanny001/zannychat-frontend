@@ -144,6 +144,23 @@ export default function LiveWalletScreen({ navigation }) {
     }
   }, [packages, load]);
 
+  const refreshWallet = useCallback(async () => {
+    if ((Platform.OS === 'android' || Platform.OS === 'ios') && storeConnected && backendPurchasable) {
+      try {
+        // Re-read store-owned unfinalized transactions before refreshing the
+        // catalogue. Backend verification is idempotent, so a previously
+        // credited transaction can safely retry only its store finalization.
+        const pendingPurchases = await recoverLiveStorePurchases();
+        for (const pendingPurchase of pendingPurchases) {
+          await handleStorePurchase(pendingPurchase);
+        }
+      } catch (recoveryError) {
+        setError(recoveryError?.message || 'Could not retry pending store transaction finalization.');
+      }
+    }
+    await load();
+  }, [backendPurchasable, handleStorePurchase, load, storeConnected]);
+
   const packageSkus = packages.map((item) => item.package_id).join('|');
 
   useEffect(() => {
@@ -253,7 +270,7 @@ export default function LiveWalletScreen({ navigation }) {
             <Text style={[typography.title, { color: colors.textPrimary, fontWeight: '900' }]}>Sparks Wallet</Text>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>Your LIVE gift balance and purchase history</Text>
           </View>
-          <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh wallet"
+          <TouchableOpacity onPress={refreshWallet} accessibilityRole="button" accessibilityLabel="Refresh wallet"
             style={{ width: 44, height: 44, borderRadius: 15, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
             <Ionicons name="refresh" size={19} color={colors.primary} />
           </TouchableOpacity>
