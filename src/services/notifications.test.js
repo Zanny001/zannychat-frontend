@@ -56,3 +56,12 @@ test('Android notification channels provide visible but privacy-conscious messag
   assert.ok(notifications.includes('vibrationPattern: [0, 180, 90, 180]'));
   assert.ok(notifications.includes('AndroidNotificationVisibility.PRIVATE'));
 });
+
+
+test('Android support notifications have a distinct high-importance sound and vibration channel', () => {
+  assert.match(notifications, /setNotificationChannelAsync\('support'/);
+  assert.match(notifications, /name: 'Support updates'/);
+  assert.match(notifications, /importance: Notifications\.AndroidNotificationImportance\.HIGH|importance: Notifications\.AndroidImportance\.HIGH/);
+  assert.match(notifications, /vibrationPattern: \[0, 180, 90, 180\]/);
+  assert.match(notifications, /sound: 'default'/);
+});
