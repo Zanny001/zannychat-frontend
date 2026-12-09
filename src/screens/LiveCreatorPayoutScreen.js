@@ -11,6 +11,7 @@ import {
   getLiveCreatorPayoutBanks,
   getLiveCreatorPayoutBeneficiaries,
   getLiveCreatorPayoutEligibility,
+  requestLiveCreatorPayoutVerificationReview,
   getLiveCreatorPayoutHistory,
   getLiveCreatorPayoutReviewAccess,
   getLiveCreatorRewardPolicyAccess,
@@ -40,6 +41,7 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
   const [selectedBeneficiaryId, setSelectedBeneficiaryId] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingBank, setSavingBank] = useState(false);
+  const [requestingVerification, setRequestingVerification] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -76,6 +78,31 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); return undefined; }, [load]));
+
+  const requestVerificationReview = () => {
+    if (requestingVerification) return;
+    Alert.alert(
+      'Request payout verification',
+      'This submits a pending review request only. Do not send BVN, NIN, passwords, bank credentials or identity documents through ZannyChat. An authorised reviewer must verify your identity through an approved external process before withdrawals can be enabled.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Request review', onPress: async () => {
+          setRequestingVerification(true);
+          setError('');
+          setNotice('');
+          try {
+            const result = await requestLiveCreatorPayoutVerificationReview();
+            setNotice(result?.message || 'Your payout verification request has been submitted.');
+            await load();
+          } catch (requestError) {
+            setError(requestError?.message || 'Could not request payout verification.');
+          } finally {
+            setRequestingVerification(false);
+          }
+        } },
+      ],
+    );
+  };
 
   const saveBank = async () => {
     if (!eligibility?.providerConfigured || !/^[0-9]{10}$/.test(accountNumber) || !bankCode || savingBank) return;
@@ -232,6 +259,32 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
           </Text>
           {eligibility?.minimumWithdrawalMinor ? <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 7 }]}>Minimum withdrawal: {formatNaira(eligibility.minimumWithdrawalMinor)}</Text> : null}
         </Surface>
+
+        {eligibility?.verificationStatus && eligibility.verificationStatus !== 'verified' ? (
+          <Surface colors={colors} style={{ gap: 9 }}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Identity verification</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              {eligibility.verificationStatus === 'pending'
+                ? 'Your payout verification request is awaiting an authorised review.'
+                : eligibility.verificationStatus === 'rejected'
+                  ? 'Your previous verification request was not approved. You may submit a new review request.'
+                  : 'Request a secure payout verification review before creator withdrawals can be considered.'}
+            </Text>
+            {eligibility.verificationStatus !== 'pending' ? (
+              <TouchableOpacity onPress={requestVerificationReview} disabled={requestingVerification}
+                accessibilityRole="button" accessibilityLabel="Request payout identity verification review"
+                style={{ minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: requestingVerification ? 0.55 : 1 }}>
+                {requestingVerification ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Request verification review</Text>}
+              </TouchableOpacity>
+            ) : null}
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>Never submit BVN, NIN, passwords, bank credentials or identity documents in this app. Verification is handled through an approved external process.</Text>
+          </Surface>
+        ) : eligibility?.verificationStatus === 'verified' && eligibility?.payoutHold ? (
+          <Surface colors={colors} style={{ gap: 6 }}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Payout account on hold</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>Your identity review is recorded, but withdrawals remain blocked while an authorised payout hold is active. Contact ZannyChat support for the next steps.</Text>
+          </Surface>
+        ) : null}
 
         {eligibility?.providerConfigured ? (
           <View style={{ gap: 10 }}>
