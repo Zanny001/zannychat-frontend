@@ -27,3 +27,14 @@ test('payout screen never exposes or retains full bank account details after ver
   assert.ok(screen.includes('not stored by ZannyChat'));
   assert.ok(!screen.includes('account_number: accountNumber'));
 });
+
+
+test('creators can request payout verification review without submitting identity documents or national ID values', () => {
+  assert.ok(service.includes("requestLiveCreatorPayoutVerificationReview"));
+  assert.ok(service.includes("'/live/creator-payouts/verification/request'"));
+  assert.ok(screen.includes("requestVerificationReview"));
+  assert.ok(screen.includes("Request verification review"));
+  assert.ok(screen.includes("verificationStatus === 'pending'"));
+  assert.ok(screen.includes("Never submit BVN, NIN, passwords, bank credentials or identity documents"));
+  assert.ok(screen.includes("authorised reviewer must verify your identity through an approved external process"));
+});
