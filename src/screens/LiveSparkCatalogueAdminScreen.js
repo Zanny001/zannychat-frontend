@@ -175,7 +175,7 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
                   ].map(([label, ready]) => (
                     <View key={label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                       <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>{label}</Text>
-                      <Text style={{ color: ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900' }}>{ready ? 'Ready' : 'Off / missing'}</Text>
+                      <Text style={{ color: ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900' }}>{ready ? 'Ready' : 'Disabled / not configured'}</Text>
                     </View>
                   ))}
                 </View>
