@@ -10,6 +10,7 @@ import { loadLivePreferences, saveLivePreferences, DEFAULT_LIVE_PREFERENCES } fr
 import { useTheme } from '../theme/ThemeContext';
 import LivePremiumHeader from '../components/LivePremiumHeader';
 import { hexToRgba } from '../utils/color';
+import { getLiveSparkCatalogueAdminAccess, getLiveCreatorPayoutReviewAccess } from '../services/liveEconomyService';
 
 const MODES = [
   { value: 'broadcast', label: 'Classic Broadcast', description: 'Creator-led video with optional guest stage', icon: 'radio-outline' },
@@ -36,6 +37,7 @@ export default function LiveSettingsScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [adminAccess, setAdminAccess] = useState({ economy: false, payoutReview: false });
   const loadRequestRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -47,17 +49,27 @@ export default function LiveSettingsScreen({ navigation }) {
       if (requestId !== loadRequestRef.current) return;
       if (!user?.id) {
         setUserId(null);
+        setAdminAccess({ economy: false, payoutReview: false });
         setPreferences({ ...DEFAULT_LIVE_PREFERENCES });
         setError('Sign in to manage your LIVE defaults.');
         return;
       }
       const next = await loadLivePreferences(user.id);
+      const [economyAccessResult, payoutReviewAccessResult] = await Promise.allSettled([
+        getLiveSparkCatalogueAdminAccess(),
+        getLiveCreatorPayoutReviewAccess(),
+      ]);
       const latestUser = await getCurrentUser();
       if (requestId !== loadRequestRef.current || latestUser?.id !== user.id) return;
       setUserId(user.id);
       setPreferences(next);
+      setAdminAccess({
+        economy: economyAccessResult.status === 'fulfilled' && economyAccessResult.value?.isAdmin === true,
+        payoutReview: payoutReviewAccessResult.status === 'fulfilled' && payoutReviewAccessResult.value?.isAdmin === true,
+      });
       setSaved(false);
     } catch {
+      setAdminAccess({ economy: false, payoutReview: false });
       setError('Your LIVE defaults could not be loaded. Please retry.');
     } finally {
       if (requestId === loadRequestRef.current) setLoading(false);
@@ -75,6 +87,7 @@ export default function LiveSettingsScreen({ navigation }) {
       if (nextUserId === userId) return;
       loadRequestRef.current += 1;
       setUserId(nextUserId);
+      setAdminAccess({ economy: false, payoutReview: false });
       setPreferences({ ...DEFAULT_LIVE_PREFERENCES });
       setSaved(false);
       setError(nextUserId ? '' : 'Sign in to manage your LIVE defaults.');
@@ -199,6 +212,26 @@ export default function LiveSettingsScreen({ navigation }) {
                 <Ionicons name="chevron-forward" size={17} color={colors.textSecondary} />
               </TouchableOpacity>)}
             </GlassCard>
+
+            {(adminAccess.economy || adminAccess.payoutReview) ? <GlassCard contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.xs }]}>ZannyChat LIVE administration</Text>
+              {[
+                ...(adminAccess.economy ? [
+                  { route: 'LiveSparkCatalogueAdmin', label: 'Sparks catalogue & economy', detail: 'Packages, wallet health and payment readiness', icon: 'wallet-outline' },
+                  { route: 'LiveRewardPolicyAdmin', label: 'Creator reward policy', detail: 'Configure creator share and withdrawal rules', icon: 'podium-outline' },
+                ] : []),
+                ...(adminAccess.payoutReview ? [
+                  { route: 'LivePayoutReview', label: 'Creator payout verification', detail: 'Review creator identity eligibility and payout holds', icon: 'shield-checkmark-outline' },
+                ] : []),
+              ].map((item) => <TouchableOpacity key={item.route} onPress={() => navigation.navigate(item.route)} accessibilityRole="button" accessibilityLabel={'Open ' + item.label} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
+                <Ionicons name={item.icon} size={20} color={colors.primary} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{item.label}</Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>{item.detail}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={colors.textSecondary} />
+              </TouchableOpacity>)}
+            </GlassCard> : null}
 
             <TouchableOpacity onPress={save} disabled={saving || saved} accessibilityRole="button" accessibilityLabel="Save LIVE settings" accessibilityState={{ disabled: saving || saved, busy: saving }} style={{ minHeight: 52, borderRadius: radii.md, backgroundColor: saving || saved ? colors.border : colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
               {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name={saved ? 'checkmark-circle' : 'save-outline'} size={19} color={saved ? colors.textSecondary : colors.onPrimary} />}
