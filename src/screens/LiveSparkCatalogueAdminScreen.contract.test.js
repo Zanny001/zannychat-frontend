@@ -42,5 +42,5 @@ test('Sparks admin screen exposes aggregate-only LIVE economy reconciliation', (
   assert.match(screen, /riskClear/);
   assert.match(screen, /activeCreatorRewardRules/);
   assert.match(service, /backendFetch\('\/live\/admin\/economy-reconciliation'\)/);
-  assert.match(screen, /No account or payment identifiers are displayed/);
+  assert.match(screen, /no account or payment identifiers are displayed/i);
 });
