@@ -1118,7 +1118,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       return;
     }
     const quotaCopy = 'Project-wide ' + replayQuota.remainingMinutes + ' minutes remain this month. Each replay is up to five minutes and 48 MB, and expires after seven days.';
-    if (typeof window !== 'undefined' && !window.confirm("Record this LIVE? " + quotaCopy + " Access follows the stream's audience settings.")) return;
+    if (typeof window !== 'undefined' && !window.confirm("Record this LIVE? " + quotaCopy + " Replay access follows the stream's audience settings.")) return;
     startReplay();
   };
   const stopReplay = async () => {
