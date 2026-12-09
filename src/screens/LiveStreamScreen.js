@@ -1294,7 +1294,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       startReplay();
       return;
     }
-    Alert.alert("Record this LIVE?", "A secure replay will be saved for up to seven days; access follows this LIVE's audience settings. " + quotaCopy, [
+    Alert.alert("Record this LIVE?", "A secure replay will be saved for up to seven days; Replay access follows the stream's audience settings. " + quotaCopy, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Start recording', onPress: startReplay },
     ]);
