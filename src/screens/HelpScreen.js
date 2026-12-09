@@ -280,18 +280,31 @@ export default function HelpScreen({ navigation, route }) {
           {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>{showArchivedCases ? 'No archived requests. Resolved requests you archive will appear here.' : 'No support requests yet. If something is not working as expected, open a new request and our team can follow up here.'}</Text> : null}
           {supportCases.map((item) => {
             const selected = selectedSupportCase?.case_id === item.case_id;
-            return <TouchableOpacity key={item.case_id} onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityLabel={'Open support case ' + item.case_number + ': ' + item.subject} accessibilityState={{ selected }} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-                <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
-                <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
-              </View>
-              <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
-              {(showArchivedCases || ['resolved', 'closed'].includes(item.status)) ? (
-                <TouchableOpacity onPress={() => handleSupportCaseState(showArchivedCases ? 'hide' : 'archive', item)} accessibilityRole="button" accessibilityLabel={showArchivedCases ? 'Remove archived support request from my list' : 'Archive resolved support request'} style={{ alignSelf: 'flex-end', minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
-                  <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{showArchivedCases ? 'Remove from list' : 'Archive'}</Text>
+            return (
+              <View key={item.case_id} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
+                <TouchableOpacity onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityLabel={'Open support case ' + item.case_number + ': ' + item.subject} accessibilityState={{ selected }} style={{ gap: 4 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+                    <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
+                    <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
+                  </View>
+                  <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
                 </TouchableOpacity>
-              ) : null}
-            </TouchableOpacity>;
+                {showArchivedCases ? (
+                  <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }}>
+                    <TouchableOpacity onPress={() => handleSupportCaseState('unarchive', item)} accessibilityRole="button" accessibilityLabel="Restore archived support request" style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                      <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>Restore</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleSupportCaseState('hide', item)} accessibilityRole="button" accessibilityLabel="Remove archived support request from my list" style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                      <Text style={[typography.small, { color: colors.danger || colors.textSecondary, fontWeight: '800' }]}>Remove from list</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : ['resolved', 'closed'].includes(item.status) ? (
+                  <TouchableOpacity onPress={() => handleSupportCaseState('archive', item)} accessibilityRole="button" accessibilityLabel="Archive resolved support request" style={{ alignSelf: 'flex-end', minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                    <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>Archive</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            );
           })}
           {selectedSupportCase ? (
             <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
