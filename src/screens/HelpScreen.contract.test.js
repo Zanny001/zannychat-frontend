@@ -62,3 +62,14 @@ test('support conversations identify automated acknowledgements and offer custom
   assert.match(screen, /Remove from list/);
   assert.match(screen, /ZannyChat retains the support record for service and audit purposes/);
 });
+
+
+test('support reply composer accepts secure file attachments and renders expiring signed links', () => {
+  assert.match(screen, /DocumentPicker\.getDocumentAsync/);
+  assert.match(screen, /supportReplyAttachments/);
+  assert.match(screen, /uploadSupportCaseAttachment/);
+  assert.match(screen, /removeSupportCaseAttachment/);
+  assert.match(screen, /Up to 5 files · 10 MiB each/);
+  assert.match(screen, /attachment\.signedUrl/);
+  assert.match(screen, /Secure download/);
+});
