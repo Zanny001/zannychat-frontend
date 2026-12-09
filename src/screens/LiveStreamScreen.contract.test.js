@@ -498,7 +498,7 @@ test('native and web LIVE rooms disconnect and clear account-owned state on auth
     assert.ok(source.includes('setConnection(null)'));
     assert.ok(source.includes('setReplay(null)'));
     assert.ok(source.includes('setReplayQuota(null)'));
-    assert.ok(source.includes('setComments([]'));
+    assert.ok(source.includes('setComments([])'));
     assert.ok(source.includes('setGuestRequests([])'));
     assert.ok(source.includes('Your account changed. You left this LIVE.'));
     assert.ok(source.includes('requestId === connectionRequestRef.current'));
