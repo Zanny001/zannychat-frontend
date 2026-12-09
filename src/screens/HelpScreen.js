@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
@@ -53,6 +54,8 @@ export default function HelpScreen({ navigation, route }) {
   const [supportMessages, setSupportMessages] = useState([]);
   const [supportReply, setSupportReply] = useState('');
   const [supportReplying, setSupportReplying] = useState(false);
+  const [supportReplyAttachments, setSupportReplyAttachments] = useState([]);
+  const [supportAttachmentPicking, setSupportAttachmentPicking] = useState(false);
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
   const version = Constants.expoConfig?.version || '1.0.0';
 
@@ -147,16 +150,44 @@ export default function HelpScreen({ navigation, route }) {
     );
   }
 
-  async function handleReplySupportCase() {
-    const message = supportReply.trim();
-    if (!selectedSupportCase || !message) return;
-    setSupportReplying(true);
+  async function handlePickSupportAttachments() {
+    if (!selectedSupportCase || supportAttachmentPicking) return;
+    setSupportAttachmentPicking(true);
     try {
-      await replySupportCase(selectedSupportCase.case_id, message);
+      const result = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const picked = Array.isArray(result.assets) ? result.assets : [];
+      const combined = [...supportReplyAttachments, ...picked];
+      if (combined.length > 5) {
+        Alert.alert('Five files at a time', 'A support reply can include up to five attachments.');
+        return;
+      }
+      if (combined.some((asset) => Number(asset.size) > 10 * 1024 * 1024)) {
+        Alert.alert('File is too large', 'Each support attachment must be 10 MiB or smaller.');
+        return;
+      }
+      setSupportReplyAttachments(combined);
+    } catch (error) {
+      Alert.alert('Could not attach file', error?.message || 'Choose the file again and retry.');
+    } finally {
+      setSupportAttachmentPicking(false);
+    }
+  }
+
+  async function handleReplySupportCase() {
+    const message = supportReply.trim() || (supportReplyAttachments.length ? 'Shared an attachment.' : '');
+    if (!selectedSupportCase || (!message && supportReplyAttachments.length === 0)) return;
+    setSupportReplying(true);
+    const uploaded = [];
+    try {
+      for (const asset of supportReplyAttachments) uploaded.push(await uploadSupportCaseAttachment(selectedSupportCase.case_id, asset));
+      await replySupportCase(selectedSupportCase.case_id, message, uploaded);
       setSupportReply('');
+      setSupportReplyAttachments([]);
       await handleOpenSupportCase(selectedSupportCase);
       await refreshSupportCases();
     } catch (error) {
+      await Promise.all(uploaded.map((item) => removeSupportCaseAttachment(item.path).catch(() => false)));
       Alert.alert('Reply not sent', error?.message || 'Please try again.');
     } finally {
       setSupportReplying(false);
