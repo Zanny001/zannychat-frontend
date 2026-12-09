@@ -47,3 +47,12 @@ test('support reply notifications open the matching case conversation in Help', 
   assert.ok(help.includes('getSupportCase(caseId)'));
   assert.ok(help.includes('setSupportMessages'));
 });
+
+
+test('Android notification channels provide visible but privacy-conscious message and support alerts', () => {
+  assert.ok(notifications.includes("setNotificationChannelAsync('default'"));
+  assert.ok(notifications.includes("setNotificationChannelAsync('support'"));
+  assert.ok(notifications.includes("sound: 'default'"));
+  assert.ok(notifications.includes('vibrationPattern: [0, 180, 90, 180]'));
+  assert.ok(notifications.includes('AndroidNotificationVisibility.PRIVATE'));
+});
