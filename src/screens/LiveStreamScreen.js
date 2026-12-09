@@ -158,7 +158,24 @@ function LiveMenuAction({ icon, label, accessibilityLabel, onPress, colors, disa
   );
 }
 
-function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarning, timeoutExpired, onOpenCreatorProfile, onOpenGuestQueue, onOpenModeration, onOpenReports, onShare, onNotInterested, onBlockCreator, onOpenEconomy, publisherMode, mediaMode = 'video', cameraEnabled, microphoneEnabled, onToggleCamera, onToggleMicrophone, moderatorMode, canManageGuests, canRequestGuest, guestApproved, guestRequestStatus, guestRequests, showGuestRequests, title, experienceMode = 'broadcast', category = 'social', comments, reports, showReports, participants, showParticipants, draft, setDraft, onComment, onReact, onRealtimeFeedSignal, floatingReactions, onRemoveFloatingReaction, onReport, onHide, onEnd, onToggleReports, onReviewReport, onToggleParticipants, onSetModerator, onInviteGuest, onMuteGuest, onRemoveGuest, onRemoveParticipant, onSpotlightGuest, onDemoteToViewer, replayEnabled, replayAvailability, replayStatus, replayBusy, onStartReplay, onStopReplay, onViewReplay, onRequestGuest, onJoinGuest, onToggleGuestRequests, onReviewGuestRequest, busy }) {
+function getReplayQuotaLabel(quota, replayStatus) {
+  if (replayStatus === 'recording') return 'Recording active · 5 min maximum · private for 7 days';
+  if (replayStatus === 'processing' || replayStatus === 'starting') return 'Replay is being prepared; the project quota is reserved.';
+  if (!quota) return 'Replay usage is unavailable; new recordings are paused for safety.';
+  if (replayStatus === 'ready') return 'Saved replay ready · expires after 7 days';
+  if (quota.canStart) return 'Project-wide ' + quota.remainingMinutes + ' min left this month · 5 min max per replay';
+  if (quota.blockedReason === 'active_replay') return 'Another LIVE is using the project replay slot.';
+  if (quota.blockedReason === 'storage_limit') return 'Replay storage safety limit reached; new recording is paused.';
+  if (quota.blockedReason === 'monthly_limit') {
+    return quota.remainingMinutes > 0
+      ? quota.remainingMinutes + ' min remain, but a full 5-min replay cannot be reserved.'
+      : 'The project monthly replay allowance is used.';
+  }
+  if (quota.blockedReason === 'disabled') return 'Replay recording is not enabled on this server.';
+  return 'Replay recording is temporarily unavailable.';
+}
+
+function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarning, timeoutExpired, onOpenCreatorProfile, onOpenGuestQueue, onOpenModeration, onOpenReports, onShare, onNotInterested, onBlockCreator, onOpenEconomy, publisherMode, mediaMode = 'video', cameraEnabled, microphoneEnabled, onToggleCamera, onToggleMicrophone, moderatorMode, canManageGuests, canRequestGuest, guestApproved, guestRequestStatus, guestRequests, showGuestRequests, title, experienceMode = 'broadcast', category = 'social', comments, reports, showReports, participants, showParticipants, draft, setDraft, onComment, onReact, onRealtimeFeedSignal, floatingReactions, onRemoveFloatingReaction, onReport, onHide, onEnd, onToggleReports, onReviewReport, onToggleParticipants, onSetModerator, onInviteGuest, onMuteGuest, onRemoveGuest, onRemoveParticipant, onSpotlightGuest, onDemoteToViewer, replayEnabled, replayAvailability, replayQuota, replayStatus, replayBusy, onStartReplay, onStopReplay, onViewReplay, onRequestGuest, onJoinGuest, onToggleGuestRequests, onReviewGuestRequest, busy }) {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: roomViewportWidth } = useWindowDimensions();
@@ -267,6 +284,9 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const audioOnlyParticipants = audioTracks.filter(isTrackReference)
     .filter((track) => !track.participant.isLocal && !videoIdentities.has(track.participant.identity));
   const hasLocalAudioOnly = publisherMode && microphoneEnabled && !cameraEnabled;
+  const replayQuotaLabel = getReplayQuotaLabel(replayQuota, replayStatus);
+  const replayActionBlocked = !['recording', 'ready'].includes(replayStatus) && replayQuota?.canStart !== true;
+  const replayActionDisabled = replayBusy || ['starting', 'processing'].includes(replayStatus) || replayActionBlocked;
   const handleToggleCamera = useCallback(async () => {
     const nextEnabled = !cameraEnabled;
     try {
@@ -297,11 +317,11 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             {!compactRoomHeader ? (<View style={{ paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, backgroundColor: colors.primary, borderWidth: 1, borderColor: hexToRgba(colors.onPrimary, 0.24) }}><Text style={{ color: colors.onPrimary, fontSize: 9, fontWeight: '900', letterSpacing: 0.45 }}>{creatorMode ? 'HOST' : publisherMode ? 'GUEST' : moderatorMode ? 'MODERATOR' : 'VIEWER'}</Text></View>) : null}
             {creatorMode && replayEnabled ? <TouchableOpacity
               onPress={replayStatus === 'ready' ? onViewReplay : replayStatus === 'recording' ? onStopReplay : onStartReplay}
-              disabled={replayBusy || ['starting', 'processing'].includes(replayStatus)}
+              disabled={replayActionDisabled}
               accessibilityRole="button"
               accessibilityLabel={replayStatus === 'ready' ? 'Watch saved LIVE replay' : replayStatus === 'recording' ? 'Stop LIVE replay recording' : 'Start LIVE replay recording'}
-              accessibilityState={{ disabled: replayBusy || ['starting', 'processing'].includes(replayStatus), busy: replayBusy }}
-              style={{ minWidth: 52, height: 48, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, backgroundColor: replayStatus === 'recording' ? hexToRgba(colors.danger, 0.16) : hexToRgba(colors.primary, 0.16), borderWidth: 1, borderColor: replayStatus === 'recording' ? colors.danger : colors.border, opacity: replayBusy || ['starting', 'processing'].includes(replayStatus) ? 0.55 : 1 }}
+              accessibilityState={{ disabled: replayActionDisabled, busy: replayBusy }}
+              style={{ minWidth: 52, height: 48, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, backgroundColor: replayStatus === 'recording' ? hexToRgba(colors.danger, 0.16) : hexToRgba(colors.primary, 0.16), borderWidth: 1, borderColor: replayStatus === 'recording' ? colors.danger : colors.border, opacity: replayActionDisabled ? 0.55 : 1 }}
             >
               {replayBusy || ['starting', 'processing'].includes(replayStatus) ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name={replayStatus === 'ready' ? 'play-circle-outline' : replayStatus === 'recording' ? 'stop-circle-outline' : 'radio-button-on-outline'} size={15} color={replayStatus === 'recording' ? colors.danger : colors.primary} />}
               <Text style={{ color: replayStatus === 'recording' ? colors.danger : colors.textPrimary, fontSize: 8, fontWeight: '900', letterSpacing: 0.2 }}>{replayBusy || ['starting', 'processing'].includes(replayStatus) ? 'WAIT' : replayStatus === 'ready' ? 'PLAY' : replayStatus === 'recording' ? 'STOP' : 'REC'}</Text>
@@ -314,6 +334,11 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             </TouchableOpacity>
           </View>
           {creatorMode && timeoutLabel ? <View accessibilityRole="timer" accessibilityLabel={timeoutExpired ? 'LIVE time limit reached; ending automatically' : timeoutWarning ? 'LIVE ends in less than ten minutes' : 'LIVE time remaining ' + timeoutLabel} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: timeoutWarning ? colors.danger : hexToRgba(colors.accent, 0.12), borderWidth: 1, borderColor: timeoutWarning ? hexToRgba(colors.onDanger, 0.35) : hexToRgba(colors.accent, 0.3) }}><Ionicons name="timer-outline" size={14} color={timeoutWarning ? colors.onDanger : colors.accent} /><Text style={{ color: timeoutWarning ? colors.onDanger : colors.textPrimary, fontSize: 11, fontWeight: '900', letterSpacing: 0.35 }}>{timeoutExpired ? 'TIME LIMIT REACHED · ENDING' : timeoutWarning ? 'ENDS IN ' + timeoutLabel : 'TIME LEFT ' + timeoutLabel}</Text></View> : null}
+          {creatorMode && replayEnabled ? <View accessibilityRole="summary" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 7, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: hexToRgba(colors.surface, 0.82), borderWidth: 1, borderColor: colors.border, maxWidth: '100%' }}>
+            <Ionicons name={replayQuota?.canStart ? 'cloud-done-outline' : 'information-circle-outline'} size={13} color={replayQuota?.canStart ? colors.primary : colors.textSecondary} />
+            <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 9, fontWeight: '800', flexShrink: 1 }}>{replayQuotaLabel}</Text>
+          </View> : null}
+
           {showOverlayMenu && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, paddingBottom: 2, paddingRight: 4 }}>
             {!creatorMode && onOpenCreatorProfile ? <LiveMenuAction icon="person-circle-outline" label="Creator" accessibilityLabel="Open LIVE creator profile" onPress={onOpenCreatorProfile} colors={colors} /> : null}
             {onOpenEconomy ? <LiveMenuAction icon="sparkles-outline" label="Gifts · PK · Translate" accessibilityLabel="Open LIVE gifts, PK battle and translation tools" onPress={onOpenEconomy} colors={colors} /> : null}
