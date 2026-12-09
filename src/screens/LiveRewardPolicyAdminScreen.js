@@ -176,7 +176,7 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
           <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>Creator tier</Text>
           <View style={{ flexDirection: 'row', gap: 7 }}>
             {tierOptions.map((tier) => (
-              <TouchableOpacity key={tier.key} onPress={() => setTierKey(tier.key)} accessibilityRole="button" accessibilityState={{ selected: tierKey === tier.key }} style={{ flex: 1, minHeight: 43, paddingHorizontal: 5, borderRadius: 11, borderWidth: 1, borderColor: tierKey === tier.key ? colors.primary : colors.border, backgroundColor: tierKey === tier.key ? colors.primary + '18' : colors.background, alignItems: 'center', justifyContent: 'center' }}>
+              <TouchableOpacity key={tier.key} onPress={() => setTierKey(tier.key)} accessibilityRole="button" accessibilityLabel={tier.label + " creator share " + tier.share} accessibilityState={{ selected: tierKey === tier.key }} style={{ flex: 1, minHeight: 43, paddingHorizontal: 5, borderRadius: 11, borderWidth: 1, borderColor: tierKey === tier.key ? colors.primary : colors.border, backgroundColor: tierKey === tier.key ? colors.primary + '18' : colors.background, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: tierKey === tier.key ? colors.primary : colors.textSecondary, fontSize: 10, fontWeight: '900' }}>{tier.label}</Text>
                 <Text style={{ color: tierKey === tier.key ? colors.primary : colors.textSecondary, fontSize: 10 }}>{tier.share}</Text>
               </TouchableOpacity>
