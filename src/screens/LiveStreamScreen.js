@@ -1274,6 +1274,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       await refreshReplayQuota();
       Alert.alert('Replay recording started', 'ZannyChat will stop this recording automatically after five minutes.');
     } catch (e) {
+      await refreshReplayQuota();
       Alert.alert('Could not start replay', e?.message || 'Please try again.');
     } finally {
       setReplayBusy(false);
