@@ -20,7 +20,13 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Apply non-breaking npm audit fixes
-        run: npm audit fix
+        run: |
+          set +e
+          npm audit fix
+          AUDIT_FIX_STATUS=$?
+          set -e
+          echo "npm audit fix exit code: $AUDIT_FIX_STATUS"
+          exit 0
       - name: Capture audit result and lockfile diff
         run: |
           set +e
