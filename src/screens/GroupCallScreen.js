@@ -10,9 +10,10 @@ import { useTheme } from '../theme/ThemeContext';
 import { hexToRgba } from '../utils/color';
 import CallInvitePicker from '../components/CallInvitePicker';
 import { updateCallStatus } from '../services/calls';
+import { collectLiveKitCallQualitySample } from '../utils/callQuality';
 import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, reportNativeOutgoingConnected, setNativeMuted } from '../services/nativeCallSystem';
 
-function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onParticipantsChange, endLabel, nativeCallId, nativeRequestId, isCaller, onRoomConnected, directCall }) {
+function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onParticipantsChange, endLabel, nativeCallId, nativeRequestId, isCaller, onRoomConnected, directCall, qualityCallId }) {
   const room = useRoomContext();
   const { colors, typography, layout } = useTheme();
   const cameraTracks = useTracks([Track.Source.Camera]);
@@ -24,6 +25,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const cameraSwitchInProgressRef = useRef(false);
   const [connectionState, setConnectionState] = useState('Connecting…');
+  const qualityStartedAtRef = useRef(Date.now());
+  const qualityConnectedAtRef = useRef(null);
+  const qualitySampleBusyRef = useRef(false);
   const canInviteNow = canInvite && connectionState === 'Connected';
 
   useEffect(() => {
@@ -73,6 +77,53 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       room.off(RoomEvent.Disconnected, onDisconnected);
     };
   }, [room, onRoomConnected]);
+
+  useEffect(() => {
+    if (!directCall || !qualityCallId) return undefined;
+    let active = true;
+    let initialSent = false;
+    const sendSample = async (sampleType) => {
+      if (qualitySampleBusyRef.current || (!active && sampleType !== 'final')) return;
+      qualitySampleBusyRef.current = true;
+      try {
+        const connectionSetupMs = qualityConnectedAtRef.current
+          ? Math.max(0, Math.min(120000, qualityConnectedAtRef.current - qualityStartedAtRef.current))
+          : null;
+        const sample = await collectLiveKitCallQualitySample(room, {
+          platform: Platform.OS,
+          sampleType,
+          connectionSetupMs,
+        });
+        if (!active && sampleType !== 'final') return;
+        await backendFetch('/calls/' + encodeURIComponent(qualityCallId) + '/quality', {
+          method: 'POST',
+          body: JSON.stringify(sample),
+        });
+      } catch (error) {
+        console.warn('[calls] call quality sample was not accepted:', error?.message || error);
+      } finally {
+        qualitySampleBusyRef.current = false;
+      }
+    };
+    const onConnected = () => {
+      if (!qualityConnectedAtRef.current) qualityConnectedAtRef.current = Date.now();
+      if (!initialSent) {
+        initialSent = true;
+        sendSample('initial');
+      }
+    };
+    if (room.state === 'connected') onConnected();
+    else room.on(RoomEvent.Connected, onConnected);
+    const interval = setInterval(() => {
+      if (room.state === 'connected') sendSample('periodic');
+    }, 60_000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      room.off(RoomEvent.Connected, onConnected);
+      sendSample('final');
+    };
+  }, [directCall, qualityCallId, room]);
 
   useEffect(() => {
     if (!nativeCallId) return undefined;
@@ -532,7 +583,7 @@ export default function GroupCallScreen({ route, navigation }) {
         </View>
       ) : connection ? (
         <LiveKitRoom serverUrl={connection.livekitUrl} token={connection.token} connect={true} audio={true} video={connection.callType === 'video'} options={{ adaptiveStream: true, dynacast: true }}>
-          <GroupRoomContent roomId={directCallId ? null : connection.roomId} callType={connection.callType} onEnd={endCall} onAddPeople={() => setInvitePickerVisible(true)} canInvite={canInvite} onParticipantsChange={handleParticipantsChange} endLabel={canEnd ? 'End call' : 'Leave'} nativeCallId={nativeCallId} nativeRequestId={nativeRequestId} isCaller={isCaller} onRoomConnected={handleRoomConnected} directCall={Boolean(directCallId)} />
+          <GroupRoomContent roomId={directCallId ? null : connection.roomId} callType={connection.callType} onEnd={endCall} onAddPeople={() => setInvitePickerVisible(true)} canInvite={canInvite} onParticipantsChange={handleParticipantsChange} endLabel={canEnd ? 'End call' : 'Leave'} nativeCallId={nativeCallId} nativeRequestId={nativeRequestId} isCaller={isCaller} onRoomConnected={handleRoomConnected} directCall={Boolean(directCallId)} qualityCallId={directCallId} />
         </LiveKitRoom>
       ) : null}
       {connection?.room ? (
