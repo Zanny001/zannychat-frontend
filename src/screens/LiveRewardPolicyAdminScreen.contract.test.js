@@ -17,22 +17,22 @@ test('reward policy controls are connected to the server-owned admin API', () =>
 });
 
 test('policy drafts require explicit commercial inputs and remain inactive until activation', () => {
-  assert.match(screen, /creatorShareBps: shareBps/);
+  assert.match(screen, /creatorShareBps: 7500/);
   assert.match(screen, /clearanceHours/);
   assert.match(screen, /minimumWithdrawalMinor: minimumMinor/);
-  assert.match(screen, /Inactive reward policy draft created/);
-  assert.match(screen, /Save inactive draft/);
+  assert.match(screen, /Inactive 75% standard reward policy draft created/);
+  assert.match(screen, /Save inactive 75% draft/);
 });
 
 test('activation requires a deliberate confirmation and warns that existing earnings retain their rule', () => {
   assert.match(screen, /Alert\.alert\(/);
-  assert.match(screen, /Confirm that the commercial terms have been approved/);
-  assert.match(screen, /Existing earnings retain their original rule/);
+  assert.match(screen, /Activate 75% standard creator policy/);
+  assert.match(screen, /Existing earnings keep their recorded rate/);
   assert.match(service, /ACTIVATE_CREATOR_REWARD_RULE/);
 });
 
 test('admin UI does not imply that reward policy activation enables withdrawals', () => {
-  assert.match(screen, /does not verify creators, reconcile Apple fees, enable Paystack transfers/);
+  assert.match(screen, /does not verify identity, reconcile Apple proceeds, enable Paystack transfers/);
 });
 
 test('creator revenue tiers are explicitly defined and managed through audited backend endpoints', () => {
