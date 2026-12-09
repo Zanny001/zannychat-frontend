@@ -61,16 +61,17 @@ test('fails when minimatch 10.2.6 is included in a production bundle', () => {
   assert.match(result.stdout, /VULNERABLE: minimatch@10.2.6/);
 });
 
-test('does not flag patched nested minimatch 11.0.5', () => {
+// Keep patched fixture versions aligned with the regenerated Expo SDK 57 lockfile.
+test('does not flag patched nested minimatch 11.0.12', () => {
   const result = runWithMap(['../../node_modules/glob/node_modules/minimatch/index.js']);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /PATCHED: minimatch@11.0.5/);
+  assert.match(result.stdout, /PATCHED: minimatch@11.0.12/);
 });
 
-test('does not flag patched glob 14.0.4', () => {
+test('does not flag patched glob 14.0.9', () => {
   const result = runWithMap(['../../node_modules/glob/index.js']);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /PATCHED: glob@14.0.4/);
+  assert.match(result.stdout, /PATCHED: glob@14.0.9/);
 });
 
 test('flags vulnerable glob 14.0.1 using the lockfile version', () => {
