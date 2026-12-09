@@ -8,6 +8,7 @@ import {
   getLiveSparkCatalogueAdminPackages,
   createLiveSparkCatalogueDraft,
   setLiveSparkCataloguePackageActive,
+  getLiveEconomyReconciliation,
 } from '../services/liveEconomyService';
 
 const PROVIDERS = [
@@ -24,6 +25,9 @@ function naira(minor) {
 export default function LiveSparkCatalogueAdminScreen({ navigation }) {
   const { colors, spacing, typography, layout } = useTheme();
   const [packages, setPackages] = useState([]);
+  const [reconciliation, setReconciliation] = useState(null);
+  const [runtimeConfiguration, setRuntimeConfiguration] = useState(null);
+  const [reconciliationError, setReconciliationError] = useState('');
   const [provider, setProvider] = useState('paystack');
   const [packageId, setPackageId] = useState('');
   const [sparks, setSparks] = useState('');
@@ -36,12 +40,25 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    try {
-      const result = await getLiveSparkCatalogueAdminPackages();
-      setPackages(Array.isArray(result?.packages) ? result.packages : []);
-    } catch (e) {
-      setError(e?.message || 'The Sparks catalogue could not be loaded.');
-    } finally { setLoading(false); }
+    const [catalogueResult, reconciliationResult] = await Promise.allSettled([
+      getLiveSparkCatalogueAdminPackages(),
+      getLiveEconomyReconciliation(),
+    ]);
+    if (catalogueResult.status === 'fulfilled') {
+      setPackages(Array.isArray(catalogueResult.value?.packages) ? catalogueResult.value.packages : []);
+    } else {
+      setError(catalogueResult.reason?.message || 'The Sparks catalogue could not be loaded.');
+    }
+    if (reconciliationResult.status === 'fulfilled') {
+      setReconciliation(reconciliationResult.value?.reconciliation || null);
+      setRuntimeConfiguration(reconciliationResult.value?.runtimeConfiguration || null);
+      setReconciliationError('');
+    } else {
+      setReconciliation(null);
+      setRuntimeConfiguration(null);
+      setReconciliationError(reconciliationResult.reason?.message || 'Economy reconciliation is temporarily unavailable.');
+    }
+    setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); return undefined; }, [load]));
 
@@ -102,6 +119,60 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
           <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh Sparks catalogue" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
             <Ionicons name="refresh" size={19} color={colors.primary} />
           </TouchableOpacity>
+        </View>
+
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: reconciliation?.healthy && reconciliation?.riskClear ? (colors.success || colors.primary) : colors.border, padding: 14, backgroundColor: colors.surface, gap: 9 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900', fontSize: 16 }}>LIVE economy health</Text>
+            <Text style={{ color: reconciliation?.healthy && reconciliation?.riskClear ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900', fontSize: 11 }}>
+              {reconciliation ? (reconciliation.healthy && reconciliation.riskClear ? 'HEALTHY' : 'REVIEW REQUIRED') : 'UNAVAILABLE'}
+            </Text>
+          </View>
+          {reconciliation ? (
+            <>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                {Number(reconciliation.issueCount || 0)} integrity discrepancies · {reconciliation.riskClear ? 'No unresolved purchase-risk events' : 'Purchase-risk events need review'}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[
+                  { label: 'Active packages', value: reconciliation.configuration?.activeSparkPackages },
+                  { label: 'Active reward rules', value: reconciliation.configuration?.activeCreatorRewardRules },
+                  { label: 'Paid purchases', value: reconciliation.recordCounts?.paidPurchases },
+                  { label: 'Gift transactions', value: reconciliation.recordCounts?.giftTransactions },
+                  { label: 'Creator earnings', value: reconciliation.recordCounts?.creatorEarnings },
+                  { label: 'Payouts', value: reconciliation.recordCounts?.payouts },
+                ].map((item) => (
+                  <View key={item.label} style={{ minWidth: '30%', flexGrow: 1, borderRadius: 11, borderWidth: 1, borderColor: colors.border, padding: 9 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '900', fontSize: 17 }}>{Number(item.value || 0).toLocaleString()}</Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary }]}>{item.label}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                Last checked: {reconciliation.checkedAt ? new Date(reconciliation.checkedAt).toLocaleString() : '—'}
+              </Text>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 7 }}>
+                <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Payment & payout readiness</Text>
+                {runtimeConfiguration ? [
+                  { label: 'Paystack secret configured', ready: runtimeConfiguration.paystackSecretConfigured },
+                  { label: 'Paystack webhook secret configured', ready: runtimeConfiguration.paystackWebhookSecretConfigured },
+                  { label: 'LIVE purchases enabled', ready: runtimeConfiguration.purchasesEnabled },
+                  { label: 'Purchase risk webhooks ready', ready: runtimeConfiguration.riskWebhooksReady },
+                  { label: 'Google Play billing enabled', ready: runtimeConfiguration.googlePlayBillingEnabled },
+                  { label: 'Creator payouts enabled', ready: runtimeConfiguration.payoutsEnabled },
+                ].map((item) => (
+                  <View key={item.label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>{item.label}</Text>
+                    <Text style={{ color: item.ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900', fontSize: 11 }}>{item.ready ? 'READY' : 'OFF / NOT CONFIGURED'}</Text>
+                  </View>
+                )) : <Text style={[typography.caption, { color: colors.textSecondary }]}>Runtime readiness is unavailable.</Text>}
+              </View>
+            </>
+          ) : (
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              {reconciliationError || 'The reconciliation report is not available.'}
+            </Text>
+          )}
         </View>
 
         <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, backgroundColor: colors.surface, gap: 9 }}>
