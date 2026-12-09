@@ -1986,6 +1986,14 @@ export async function uploadSupportAttachment(caseId, asset) {
   return { path, name: originalName.slice(0, 120), mimeType, size: arrayBuffer.byteLength };
 }
 
+export async function removeSupportAttachment(path) {
+  if (!SUPABASE_ENABLED || !supabase || typeof path !== 'string') return false;
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData?.user?.id || !path.includes('/' + authData.user.id + '/')) return false;
+  const { error } = await supabase.storage.from('support-attachments').remove([path]);
+  return !error;
+}
+
 export async function uploadVoiceNote(conversationId, localUri, durationSeconds) {
   if (!SUPABASE_ENABLED) return { url: localUri, duration: durationSeconds };
 
