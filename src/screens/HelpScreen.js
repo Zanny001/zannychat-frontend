@@ -64,6 +64,7 @@ export default function HelpScreen({ navigation, route }) {
   const [supportMessages, setSupportMessages] = useState([]);
   const [supportReply, setSupportReply] = useState('');
   const [supportReplying, setSupportReplying] = useState(false);
+  const [supportAttachmentProgress, setSupportAttachmentProgress] = useState('');
   const [supportReplyAttachments, setSupportReplyAttachments] = useState([]);
   const [supportAttachmentPicking, setSupportAttachmentPicking] = useState(false);
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
@@ -224,7 +225,13 @@ export default function HelpScreen({ navigation, route }) {
     setSupportReplying(true);
     const uploaded = [];
     try {
-      for (const asset of supportReplyAttachments) uploaded.push(await uploadSupportCaseAttachment(selectedSupportCase.case_id, asset));
+      if (supportReplyAttachments.length) {
+        for (let index = 0; index < supportReplyAttachments.length; index += 1) {
+          setSupportAttachmentProgress('Uploading file ' + (index + 1) + ' of ' + supportReplyAttachments.length + '…');
+          uploaded.push(await uploadSupportCaseAttachment(selectedSupportCase.case_id, supportReplyAttachments[index]));
+        }
+      }
+      setSupportAttachmentProgress('Sending reply…');
       await replySupportCase(selectedSupportCase.case_id, message, uploaded);
       setSupportReply('');
       setSupportReplyAttachments([]);
@@ -235,6 +242,7 @@ export default function HelpScreen({ navigation, route }) {
       Alert.alert('Reply not sent', error?.message || 'Please try again.');
     } finally {
       setSupportReplying(false);
+      setSupportAttachmentProgress('');
     }
   }
 
@@ -420,7 +428,7 @@ export default function HelpScreen({ navigation, route }) {
                   <Text style={[typography.small, { color: colors.textSecondary, flex: 1, textAlign: 'right' }]}>Up to 5 files · 10 MiB each</Text>
                 </View>
                 <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0)} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0) ? 0.55 : 1 }}>
-                  <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? 'Sending…' : 'Send reply'}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? (supportAttachmentProgress || 'Sending…') : 'Send reply'}</Text>
                 </TouchableOpacity>
               </View>}
             </View>
