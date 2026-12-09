@@ -99,3 +99,11 @@ test('support attachment composer reports per-file upload and send progress', ()
   assert.match(screen, /Sending reply…/);
   assert.match(screen, /supportAttachmentProgress \|\| 'Sending…'/);
 });
+
+
+test('support attachment downloads show an opening state and recover from expired signed links', () => {
+  assert.match(screen, /handleOpenSupportAttachment/);
+  assert.match(screen, /supportDownloadingAttachmentKey/);
+  assert.match(screen, /Opening secure download…/);
+  assert.match(screen, /secure file link may have expired/);
+});
