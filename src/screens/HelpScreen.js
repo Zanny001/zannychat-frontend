@@ -7,7 +7,7 @@ import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
-import { createSupportCase, getSupportCase, listSupportCases, replySupportCase, setSupportCaseState } from '../services/supportService';
+import { createSupportCase, getSupportCase, listSupportCases, replySupportCase, setSupportCaseState, uploadSupportCaseAttachment, removeSupportCaseAttachment } from '../services/supportService';
 
 // The third dead Profile row from the audit, now a real screen: a
 // small FAQ (the questions a new user actually hits — demo mode, mood
