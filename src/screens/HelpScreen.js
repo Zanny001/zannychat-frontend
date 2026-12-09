@@ -200,7 +200,7 @@ export default function HelpScreen({ navigation }) {
               <Text style={[typography.heading, { color: colors.textPrimary, fontSize: 20 }]}>Your support centre</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>Create a private request and follow the conversation here.</Text>
             </View>
-            <TouchableOpacity onPress={() => setShowSupportForm((value) => !value)} accessibilityRole="button" style={{ minHeight: 42, paddingHorizontal: spacing.md, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+            <TouchableOpacity onPress={() => setShowSupportForm((value) => !value)} accessibilityRole="button" accessibilityLabel={showSupportForm ? 'Cancel new support request' : 'Open new support request'} style={{ minHeight: 42, paddingHorizontal: spacing.md, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
               <Text style={[typography.caption, { color: colors.onPrimary || '#fff', fontWeight: '900' }]}>{showSupportForm ? 'Cancel' : 'New request'}</Text>
             </TouchableOpacity>
           </View>
@@ -211,13 +211,13 @@ export default function HelpScreen({ navigation }) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                 {SUPPORT_CATEGORIES.map((category) => {
                   const active = supportCategory === category;
-                  return <TouchableOpacity key={category} onPress={() => setSupportCategory(category)} accessibilityRole="button" accessibilityState={{ selected: active }} style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 99, borderWidth: 1, borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.primary + '20' : colors.surface }}>
+                  return <TouchableOpacity key={category} onPress={() => setSupportCategory(category)} accessibilityRole="button" accessibilityLabel={'Select ' + category + ' support category'} accessibilityState={{ selected: active }} style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 99, borderWidth: 1, borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.primary + '20' : colors.surface }}>
                     <Text style={[typography.small, { color: active ? colors.primary : colors.textSecondary, fontWeight: active ? '900' : '600', textTransform: 'capitalize' }]}>{category}</Text>
                   </TouchableOpacity>;
                 })}
               </View>
               <TextInput value={supportMessage} onChangeText={setSupportMessage} maxLength={5000} multiline textAlignVertical="top" placeholder="Describe what happened and what you need help with…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Support request description" style={[typography.body, { color: colors.textPrimary, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md, minHeight: 116 }]} />
-              <TouchableOpacity onPress={handleCreateSupportCase} disabled={supportSubmitting} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: supportSubmitting ? 0.6 : 1 }}>
+              <TouchableOpacity onPress={handleCreateSupportCase} disabled={supportSubmitting} accessibilityRole="button" accessibilityLabel="Submit support request" style={{ minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: supportSubmitting ? 0.6 : 1 }}>
                 <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportSubmitting ? 'Sending request…' : 'Submit support request'}</Text>
               </TouchableOpacity>
             </View>
@@ -232,7 +232,7 @@ export default function HelpScreen({ navigation }) {
           {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>No support requests yet. If something is not working as expected, open a new request and our team can follow up here.</Text> : null}
           {supportCases.map((item) => {
             const selected = selectedSupportCase?.case_id === item.case_id;
-            return <TouchableOpacity key={item.case_id} onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityState={{ selected }} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
+            return <TouchableOpacity key={item.case_id} onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityLabel={'Open support case ' + item.case_number + ': ' + item.subject} accessibilityState={{ selected }} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
                 <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
                 <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
@@ -244,7 +244,7 @@ export default function HelpScreen({ navigation }) {
             <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Case conversation</Text>
-                <TouchableOpacity onPress={() => { setSelectedSupportCase(null); setSupportMessages([]); }} accessibilityRole="button"><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
+                <TouchableOpacity onPress={() => { setSelectedSupportCase(null); setSupportMessages([]); }} accessibilityRole="button" accessibilityLabel="Close support case conversation"><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
               {supportMessages.map((entry) => <View key={entry.message_id} style={{ padding: spacing.sm, borderRadius: 10, backgroundColor: colors.background, gap: 3 }}>
                 <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
@@ -252,7 +252,7 @@ export default function HelpScreen({ navigation }) {
               </View>)}
               {selectedSupportCase.status === 'closed' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This case is closed. Create a new request if you need further help.</Text> : <View style={{ gap: spacing.sm }}>
                 <TextInput value={supportReply} onChangeText={setSupportReply} multiline maxLength={5000} placeholder="Write a reply…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Reply to support request" style={[typography.body, { color: colors.textPrimary, minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: spacing.sm }]} />
-                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || !supportReply.trim()} accessibilityRole="button" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || !supportReply.trim() ? 0.55 : 1 }}>
+                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || !supportReply.trim()} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || !supportReply.trim() ? 0.55 : 1 }}>
                   <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? 'Sending…' : 'Send reply'}</Text>
                 </TouchableOpacity>
               </View>}
