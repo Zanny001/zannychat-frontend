@@ -75,7 +75,7 @@ Backend PR #259 is merged and deployed. The authenticated `GET /live/replays/con
 - The reason recording is blocked (disabled, another active replay, monthly limit, or storage limit).
 - Storage headroom, 48 MB per-file limit and seven-day retention.
 
-Frontend implementation is in progress. The native and web LIVE creator controls are being updated to show the project-wide remaining allowance, disable new recordings when quota is unavailable or blocked, and explain the 5-minute/48 MB/7-day limits before recording. The backend start endpoint remains the authoritative reservation gate.
+Frontend PR #399 is merged as `ddae3c5ebb3f2ac5b100ba67739f6534e9940604` and deployed to the production alias `zannychat.vercel.app` (deployment `dpl_nprs5krinBWgrbcTEKD94MJf96Uq`, READY). Native and web LIVE creator controls now show the project-wide remaining allowance, disable new recordings when quota is unavailable or blocked, and explain the 5-minute/48 MB/7-day limits before recording. The backend start endpoint remains the authoritative reservation gate. Vercel's post-deploy runtime error aggregation found no runtime errors in the first hour; this is platform health evidence, not physical replay acceptance.
 
 Guest and viewer clients must never inherit creator recording controls. Server-issued roles, not navigation parameters, remain authoritative.
 
@@ -118,4 +118,4 @@ A limited replay pilot is designed to fit the published free quotas, with a 10-m
 No paid service or extra infrastructure is required by this design. Physical two-account/device acceptance remains open; until it passes, describe replay as a limited creator feature, not a guaranteed recording service.
 
 ---
-**Status:** Free-tier limits and app-side caps are documented; production configuration checks pass; current replay storage is empty; quota transparency is being added. End-to-end physical-device recording/playback/deletion/retention acceptance is still open.
+**Status:** Free-tier limits and app-side caps are documented; production configuration checks pass; quota transparency is live on production; current replay storage is empty. End-to-end physical-device recording/playback/deletion/retention acceptance is still open.
