@@ -75,3 +75,20 @@ test('LIVE Hub applies saved creator defaults to the next broadcast setup only',
 test('LIVE settings category options meet the 48-point mobile target', () => {
   assert.match(screen, /minHeight: 48, paddingHorizontal: spacing\.md/);
 });
+
+
+test('LIVE settings reveals administrative tools only after authenticated allowlist probes succeed', () => {
+  const economyService = fs.readFileSync(new URL('../services/liveEconomyService.js', import.meta.url), 'utf8');
+  assert.ok(economyService.includes("backendFetch('/live/admin/spark-catalogue/access')"));
+  assert.ok(economyService.includes("backendFetch('/live/admin/payout-review/access')"));
+  assert.ok(screen.includes('getLiveSparkCatalogueAdminAccess()'));
+  assert.ok(screen.includes('getLiveCreatorPayoutReviewAccess()'));
+  assert.ok(screen.includes('Promise.allSettled(['));
+  assert.ok(screen.includes('economyAccessResult.value?.isAdmin === true'));
+  assert.ok(screen.includes('payoutReviewAccessResult.value?.isAdmin === true'));
+  assert.ok(screen.includes("route: 'LiveSparkCatalogueAdmin'"));
+  assert.ok(screen.includes("route: 'LiveRewardPolicyAdmin'"));
+  assert.ok(screen.includes("route: 'LivePayoutReview'"));
+  assert.ok(screen.includes('ZannyChat LIVE administration'));
+  assert.ok(screen.includes('setAdminAccess({ economy: false, payoutReview: false })'));
+});
