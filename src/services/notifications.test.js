@@ -65,3 +65,27 @@ test('Android support notifications have a distinct high-importance sound and vi
   assert.match(notifications, /vibrationPattern: \[0, 180, 90, 180\]/);
   assert.match(notifications, /sound: 'default'/);
 });
+
+
+test('support notification mute suppresses foreground banners and sounds', () => {
+  assert.ok(notifications.includes("const isSupportUpdate = notificationType === 'support_reply'"));
+  assert.ok(notifications.includes("prefs.supportUpdatesEnabled !== false"));
+  assert.ok(notifications.includes("(!isSupportUpdate || supportUpdatesEnabled)"));
+});
+
+test('silent Android channels exist for quiet hours and disabled sounds', () => {
+  assert.ok(notifications.includes("setNotificationChannelAsync('default-silent'"));
+  assert.ok(notifications.includes("setNotificationChannelAsync('support-silent'"));
+  assert.ok(notifications.includes("sound: null"));
+  assert.ok(notifications.includes("name: 'Support updates (silent)'"));
+});
+
+test('background preference sync stores support mute, sound, quiet hours and timezone', () => {
+  assert.ok(notifications.includes('syncPushNotificationPreferences'));
+  assert.ok(notifications.includes('support_updates_enabled'));
+  assert.ok(notifications.includes('sound_enabled'));
+  assert.ok(notifications.includes('quiet_hours_enabled'));
+  assert.ok(notifications.includes('quiet_hours_start'));
+  assert.ok(notifications.includes('quiet_hours_end'));
+  assert.ok(notifications.includes('timezone'));
+});
