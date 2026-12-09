@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
+import { createSupportCase, getSupportCase, listSupportCases, replySupportCase } from '../services/supportService';
 
 // The third dead Profile row from the audit, now a real screen: a
 // small FAQ (the questions a new user actually hits — demo mode, mood
@@ -33,12 +34,91 @@ const FAQ = [
   },
 ];
 
+const SUPPORT_CATEGORIES = ['account', 'billing', 'live', 'calls', 'privacy', 'bug', 'other'];
+
 export default function HelpScreen({ navigation }) {
   const { colors, spacing, typography, layout } = useTheme();
   const [openIndex, setOpenIndex] = useState(null);
   const [faqSearch, setFaqSearch] = useState('');
+  const [supportCases, setSupportCases] = useState([]);
+  const [supportLoading, setSupportLoading] = useState(true);
+  const [supportError, setSupportError] = useState('');
+  const [showSupportForm, setShowSupportForm] = useState(false);
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportCategory, setSupportCategory] = useState('account');
+  const [supportMessage, setSupportMessage] = useState('');
+  const [supportSubmitting, setSupportSubmitting] = useState(false);
+  const [selectedSupportCase, setSelectedSupportCase] = useState(null);
+  const [supportMessages, setSupportMessages] = useState([]);
+  const [supportReply, setSupportReply] = useState('');
+  const [supportReplying, setSupportReplying] = useState(false);
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
   const version = Constants.expoConfig?.version || '1.0.0';
+
+  async function refreshSupportCases() {
+    setSupportLoading(true);
+    try {
+      const cases = await listSupportCases();
+      setSupportCases(cases);
+      setSupportError('');
+    } catch (error) {
+      setSupportError(error?.message || 'Support requests are temporarily unavailable.');
+    } finally {
+      setSupportLoading(false);
+    }
+  }
+
+  useEffect(() => { refreshSupportCases(); }, []);
+
+  async function handleCreateSupportCase() {
+    const subject = supportSubject.trim();
+    const message = supportMessage.trim();
+    if (subject.length < 5 || subject.length > 120 || message.length < 10 || message.length > 5000) {
+      Alert.alert('A little more detail', 'Use a subject of 5–120 characters and a description of 10–5000 characters.');
+      return;
+    }
+    setSupportSubmitting(true);
+    try {
+      const result = await createSupportCase({ subject, category: supportCategory, message });
+      setSupportSubject('');
+      setSupportMessage('');
+      setShowSupportForm(false);
+      await refreshSupportCases();
+      Alert.alert('Request received', 'Your support case #' + result.case.case_number + ' has been created. You can follow replies here.');
+    } catch (error) {
+      Alert.alert('Could not create request', error?.message || 'Please try again when your connection is stable.');
+    } finally {
+      setSupportSubmitting(false);
+    }
+  }
+
+  async function handleOpenSupportCase(item) {
+    setSelectedSupportCase(item);
+    setSupportMessages([]);
+    try {
+      const result = await getSupportCase(item.case_id);
+      setSelectedSupportCase(result.case);
+      setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
+    } catch (error) {
+      Alert.alert('Could not open request', error?.message || 'Please try again.');
+    }
+  }
+
+  async function handleReplySupportCase() {
+    const message = supportReply.trim();
+    if (!selectedSupportCase || !message) return;
+    setSupportReplying(true);
+    try {
+      await replySupportCase(selectedSupportCase.case_id, message);
+      setSupportReply('');
+      await handleOpenSupportCase(selectedSupportCase);
+      await refreshSupportCases();
+    } catch (error) {
+      Alert.alert('Reply not sent', error?.message || 'Please try again.');
+    } finally {
+      setSupportReplying(false);
+    }
+  }
 
   async function handleContact() {
     const supportEmail = (process.env.EXPO_PUBLIC_SUPPORT_EMAIL || '').trim();
@@ -113,6 +193,73 @@ export default function HelpScreen({ navigation }) {
           <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>Try another word or clear your search to browse all answers.</Text>
           <TouchableOpacity onPress={() => setFaqSearch('')} accessibilityRole="button" accessibilityLabel="Clear help search" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md }}><Text style={[typography.bodyStrong, { color: colors.primary }]}>Clear search</Text></TouchableOpacity>
         </GlassCard> : null}
+        <GlassCard glow contentStyle={{ gap: spacing.md, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.1 }]}>ZANNYCHAT CARE</Text>
+              <Text style={[typography.heading, { color: colors.textPrimary, fontSize: 20 }]}>Your support centre</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Create a private request and follow the conversation here.</Text>
+            </View>
+            <TouchableOpacity onPress={() => setShowSupportForm((value) => !value)} accessibilityRole="button" style={{ minHeight: 42, paddingHorizontal: spacing.md, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+              <Text style={[typography.caption, { color: colors.onPrimary || '#fff', fontWeight: '900' }]}>{showSupportForm ? 'Cancel' : 'New request'}</Text>
+            </TouchableOpacity>
+          </View>
+          {showSupportForm ? (
+            <View style={{ gap: spacing.sm }}>
+              <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '800' }]}>WHAT DO YOU NEED HELP WITH?</Text>
+              <TextInput value={supportSubject} onChangeText={setSupportSubject} maxLength={120} placeholder="Short subject" placeholderTextColor={colors.textSecondary} accessibilityLabel="Support request subject" style={[typography.body, { color: colors.textPrimary, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md, minHeight: 48 }]} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                {SUPPORT_CATEGORIES.map((category) => {
+                  const active = supportCategory === category;
+                  return <TouchableOpacity key={category} onPress={() => setSupportCategory(category)} accessibilityRole="button" accessibilityState={{ selected: active }} style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 99, borderWidth: 1, borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.primary + '20' : colors.surface }}>
+                    <Text style={[typography.small, { color: active ? colors.primary : colors.textSecondary, fontWeight: active ? '900' : '600', textTransform: 'capitalize' }]}>{category}</Text>
+                  </TouchableOpacity>;
+                })}
+              </View>
+              <TextInput value={supportMessage} onChangeText={setSupportMessage} maxLength={5000} multiline textAlignVertical="top" placeholder="Describe what happened and what you need help with…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Support request description" style={[typography.body, { color: colors.textPrimary, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md, minHeight: 116 }]} />
+              <TouchableOpacity onPress={handleCreateSupportCase} disabled={supportSubmitting} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: supportSubmitting ? 0.6 : 1 }}>
+                <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportSubmitting ? 'Sending request…' : 'Submit support request'}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+          <View style={{ height: 1, backgroundColor: colors.border }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.1 }]}>MY SUPPORT REQUESTS</Text>
+            <TouchableOpacity onPress={refreshSupportCases} accessibilityRole="button" accessibilityLabel="Refresh support requests" style={{ padding: spacing.xs }}><Ionicons name="refresh-outline" size={17} color={colors.textSecondary} /></TouchableOpacity>
+          </View>
+          {supportLoading ? <Text style={[typography.caption, { color: colors.textSecondary }]}>Loading your requests…</Text> : null}
+          {supportError ? <Text style={[typography.caption, { color: colors.danger || colors.textSecondary }]}>{supportError}</Text> : null}
+          {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>No support requests yet. If something is not working as expected, open a new request and our team can follow up here.</Text> : null}
+          {supportCases.map((item) => {
+            const selected = selectedSupportCase?.case_id === item.case_id;
+            return <TouchableOpacity key={item.case_id} onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityState={{ selected }} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+                <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
+                <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
+              </View>
+              <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
+            </TouchableOpacity>;
+          })}
+          {selectedSupportCase ? (
+            <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Case conversation</Text>
+                <TouchableOpacity onPress={() => { setSelectedSupportCase(null); setSupportMessages([]); }} accessibilityRole="button"><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
+              </View>
+              {supportMessages.map((entry) => <View key={entry.message_id} style={{ padding: spacing.sm, borderRadius: 10, backgroundColor: colors.background, gap: 3 }}>
+                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
+                <Text style={[typography.caption, { color: colors.textPrimary, lineHeight: 19 }]}>{entry.body}</Text>
+              </View>)}
+              {selectedSupportCase.status === 'closed' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This case is closed. Create a new request if you need further help.</Text> : <View style={{ gap: spacing.sm }}>
+                <TextInput value={supportReply} onChangeText={setSupportReply} multiline maxLength={5000} placeholder="Write a reply…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Reply to support request" style={[typography.body, { color: colors.textPrimary, minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: spacing.sm }]} />
+                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || !supportReply.trim()} accessibilityRole="button" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || !supportReply.trim() ? 0.55 : 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? 'Sending…' : 'Send reply'}</Text>
+                </TouchableOpacity>
+              </View>}
+            </View>
+          ) : null}
+        </GlassCard>
+
         <TouchableOpacity onPress={handleContact} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Contact ZannyChat support by email" style={{ minHeight: 52, justifyContent: 'center' }}>
           <GlassCard contentStyle={styles.contactRow} intensity={26}>
             <Ionicons name="mail-outline" size={20} color={colors.accent} />
