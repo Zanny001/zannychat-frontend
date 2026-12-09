@@ -50,5 +50,5 @@ test('Sparks admin screen shows safe payment readiness flags without secrets', (
   for (const field of ['paystackSecretConfigured', 'paystackWebhookSecretConfigured', 'purchasesEnabled', 'riskWebhooksReady', 'googlePlayBillingEnabled', 'payoutsEnabled']) {
     assert.ok(screen.includes(field), 'missing readiness field: ' + field);
   }
-  assert.match(screen, /Off \/ missing/);
+  assert.match(screen, /Disabled \/ not configured/);
 });
