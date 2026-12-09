@@ -36,7 +36,7 @@ const FAQ = [
 
 const SUPPORT_CATEGORIES = ['account', 'billing', 'live', 'calls', 'privacy', 'bug', 'other'];
 
-export default function HelpScreen({ navigation }) {
+export default function HelpScreen({ navigation, route }) {
   const { colors, spacing, typography, layout } = useTheme();
   const [openIndex, setOpenIndex] = useState(null);
   const [faqSearch, setFaqSearch] = useState('');
@@ -69,6 +69,20 @@ export default function HelpScreen({ navigation }) {
   }, []);
 
   useEffect(() => { refreshSupportCases(); }, [refreshSupportCases]);
+
+  useEffect(() => {
+    const caseId = route?.params?.supportCaseId;
+    if (!caseId) return undefined;
+    let active = true;
+    getSupportCase(caseId).then((result) => {
+      if (!active) return;
+      setSelectedSupportCase(result.case);
+      setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
+    }).catch((error) => {
+      if (active) setSupportError(error?.message || 'Could not open the support request from your notification.');
+    });
+    return () => { active = false; };
+  }, [route?.params?.supportCaseId]);
 
   async function handleCreateSupportCase() {
     const subject = supportSubject.trim();

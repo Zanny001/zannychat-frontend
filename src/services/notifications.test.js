@@ -36,3 +36,14 @@ test('Answer notification action accepts the call once after loading its screen'
 test('replay-ready notification taps deduplicate by replay id', () => {
   assert.ok(notifications.includes('data.replayId || liveStreamId'));
 });
+
+test('support reply notifications open the matching case conversation in Help', () => {
+  assert.ok(notifications.includes("data.type === 'support_reply'"));
+  assert.ok(notifications.includes("navigationRef.navigate('Help', { supportCaseId })"));
+  assert.ok(notifications.includes("typeof data.messageId === 'string' ? data.messageId : supportCaseId"));
+  assert.ok(notifications.includes("support:${supportNotificationId}"));
+  const help = fs.readFileSync(new URL('../screens/HelpScreen.js', import.meta.url), 'utf8');
+  assert.ok(help.includes('route?.params?.supportCaseId'));
+  assert.ok(help.includes('getSupportCase(caseId)'));
+  assert.ok(help.includes('setSupportMessages'));
+});
