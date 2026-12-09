@@ -146,6 +146,21 @@ function Action({ colors, label, accessibilityLabel, onPress, disabled = false, 
   </TouchableOpacity>;
 }
 
+function getReplayQuotaLabel(quota, replayStatus) {
+  if (replayStatus === 'recording') return 'Recording active · 5 min maximum · private for 7 days';
+  if (replayStatus === 'processing' || replayStatus === 'starting') return 'Replay is being prepared; project quota is reserved.';
+  if (!quota) return 'Replay usage is unavailable; new recordings are paused for safety.';
+  if (replayStatus === 'ready') return 'Saved replay ready · expires after 7 days';
+  if (quota.canStart) return 'Project-wide ' + quota.remainingMinutes + ' min left this month · 5 min max per replay';
+  if (quota.blockedReason === 'active_replay') return 'Another LIVE is using the project replay slot.';
+  if (quota.blockedReason === 'storage_limit') return 'Replay storage safety limit reached; new recording is paused.';
+  if (quota.blockedReason === 'monthly_limit') return quota.remainingMinutes > 0
+    ? quota.remainingMinutes + ' min remain, but a full 5-min replay cannot be reserved.'
+    : 'The project monthly replay allowance is used.';
+  if (quota.blockedReason === 'disabled') return 'Replay recording is not enabled on this server.';
+  return 'Replay recording is temporarily unavailable.';
+}
+
 export default function LiveStreamScreen({ route, navigation }) {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -203,6 +218,7 @@ export default function LiveStreamScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [replayEnabled, setReplayEnabled] = useState(false);
   const [replayAvailability, setReplayAvailability] = useState('checking');
+  const [replayQuota, setReplayQuota] = useState(null);
   const [replay, setReplay] = useState(null);
   const [replayBusy, setReplayBusy] = useState(false);
   const [camera, setCamera] = useState(mediaVideoEnabled);
@@ -265,6 +281,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       setBusy(false);
       setDraft('');
       setReplayEnabled(false);
+      setReplayQuota(null);
       setReplay(null);
       setReplayBusy(false);
       setComments([]);
@@ -287,6 +304,15 @@ export default function LiveStreamScreen({ route, navigation }) {
     return () => data?.subscription?.unsubscribe?.();
   }, [navigation]);
 
+  const refreshReplayQuota = useCallback(async () => {
+    try {
+      const result = await backendFetch('/live/replays/config');
+      setReplayQuota(result?.quota || null);
+    } catch (_) {
+      setReplayQuota(null);
+    }
+  }, []);
+
   const refreshReplay = useCallback(async () => {
     if (!stream?.id || !creatorMode || !replayEnabled || !isDocumentVisible() || replayRefreshInFlight.current) return;
     replayRefreshInFlight.current = true;
@@ -305,13 +331,15 @@ export default function LiveStreamScreen({ route, navigation }) {
     if (!creatorMode) {
       setReplayEnabled(false);
       setReplayAvailability('hidden');
+      setReplayQuota(null);
       return undefined;
     }
     let active = true;
     setReplayAvailability('checking');
+    setReplayQuota(null);
     backendFetch('/live/replays/config')
-      .then((result) => { if (active) { const enabled = Boolean(result?.enabled); setReplayEnabled(enabled); setReplayAvailability(enabled ? 'enabled' : 'disabled'); } })
-      .catch(() => { if (active) { setReplayEnabled(false); setReplayAvailability('unavailable'); } });
+      .then((result) => { if (active) { const enabled = Boolean(result?.enabled); setReplayEnabled(enabled); setReplayAvailability(enabled ? 'enabled' : 'disabled'); setReplayQuota(result?.quota || null); } })
+      .catch(() => { if (active) { setReplayEnabled(false); setReplayAvailability('unavailable'); setReplayQuota(null); } });
     return () => { active = false; };
   }, [creatorMode]);
 
@@ -1073,6 +1101,7 @@ export default function LiveStreamScreen({ route, navigation }) {
     try {
       const result = await backendFetch(`/live/${stream.id}/replays/start`, { method: 'POST' });
       setReplay(result?.replay || null);
+      await refreshReplayQuota();
       setStatus('Replay recording started · auto-stops after five minutes');
     } catch (err) {
       setError(err?.message || 'Could not start replay recording.');
@@ -1081,7 +1110,12 @@ export default function LiveStreamScreen({ route, navigation }) {
     }
   };
   const confirmStartReplay = () => {
-    if (typeof window !== 'undefined' && !window.confirm("Record this LIVE for up to five minutes? Replay access follows the stream's audience settings.")) return;
+    if (replayQuota?.canStart !== true) {
+      setError(getReplayQuotaLabel(replayQuota, replay?.status || 'none'));
+      return;
+    }
+    const quotaCopy = 'Project-wide ' + replayQuota.remainingMinutes + ' minutes remain this month. Each replay is up to five minutes and 48 MB, and expires after seven days.';
+    if (typeof window !== 'undefined' && !window.confirm("Record this LIVE? " + quotaCopy + " Access follows the stream's audience settings.")) return;
     startReplay();
   };
   const stopReplay = async () => {
@@ -1092,6 +1126,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       setReplay((current) => ({ ...current, ...(result?.replay || {}), status: result?.replay?.status || 'processing' }));
       setStatus('Preparing LIVE replay…');
       refreshReplay();
+      refreshReplayQuota();
     } catch (err) {
       setError(err?.message || 'Could not stop replay recording.');
     } finally {
