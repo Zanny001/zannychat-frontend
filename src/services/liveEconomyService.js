@@ -133,6 +133,10 @@ export function getLiveCreatorPayoutEligibility() {
   return backendFetch('/live/creator-payouts/eligibility');
 }
 
+export function requestLiveCreatorPayoutVerificationReview() {
+  return backendFetch('/live/creator-payouts/verification/request', { method: 'POST' });
+}
+
 export function getLiveCreatorPayoutBanks() {
   return backendFetch('/live/creator-payouts/banks');
 }
