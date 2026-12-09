@@ -168,10 +168,11 @@ export function subscribeToNotificationTaps(navigationRef) {
     const liveType = typeof data.type === 'string' && data.type.startsWith('live_') ? data.type : null;
     const liveStreamId = typeof data.streamId === 'string' ? data.streamId : null;
     const supportCaseId = data.type === 'support_reply' && typeof data.caseId === 'string' ? data.caseId : null;
+    const supportNotificationId = supportCaseId && typeof data.messageId === 'string' ? data.messageId : supportCaseId;
     const actionIdentifier = response.actionIdentifier;
     const key = callId ? `call:${callId}:${actionIdentifier}`
       : groupCallId ? `group-call:${groupCallId}`
-        : supportCaseId ? `support:${supportCaseId}`
+        : supportCaseId ? `support:${supportNotificationId}`
           : conversationId ? `chat:${conversationId}`
             : liveType ? `live:${liveType}:${data.eventId || data.replayId || liveStreamId || data.creatorId || data.followerId || 'hub'}`
               : null;
