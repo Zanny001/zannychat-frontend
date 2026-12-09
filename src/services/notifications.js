@@ -87,6 +87,13 @@ export async function registerForPushNotifications(expectedUserId = null) {
       vibrationPattern: [0, 180, 90, 180],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
+    await Notifications.setNotificationChannelAsync('messages', {
+      name: 'Chat messages',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      vibrationPattern: [0, 180, 90, 180],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
     await Notifications.setNotificationChannelAsync('support', {
       name: 'Support updates',
       importance: Notifications.AndroidImportance.HIGH,
