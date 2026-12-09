@@ -73,3 +73,21 @@ test('support reply composer accepts secure file attachments and renders expirin
   assert.match(screen, /attachment\.signedUrl/);
   assert.match(screen, /Secure download/);
 });
+
+
+test('new support cases open their persisted automated acknowledgement immediately', () => {
+  assert.match(screen, /setSupportNotice\('Your request #' \+ result\.case\.case_number/);
+  assert.match(screen, /const acknowledgementVisible = Array\.isArray\(detail\.messages\)/);
+  assert.match(screen, /author_type === 'system'/);
+  assert.match(screen, /a human support officer has not reviewed it yet/);
+  assert.match(screen, /ZannyChat automated acknowledgement/);
+});
+
+test('support conversations show quick replies and account-scoped unread activity markers', () => {
+  assert.match(screen, /SUPPORT_CUSTOMER_QUICK_REPLIES/);
+  assert.match(screen, /Use quick reply:/);
+  assert.match(screen, /loadSupportReadState/);
+  assert.match(screen, /markSupportCaseRead/);
+  assert.match(screen, /hasUnreadSupportActivity/);
+  assert.match(screen, /NEW ACTIVITY/);
+});
