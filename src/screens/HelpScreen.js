@@ -102,7 +102,7 @@ export default function HelpScreen({ navigation, route }) {
     const caseId = route?.params?.supportCaseId;
     if (!caseId) return undefined;
     let active = true;
-    getSupportCase(caseId).then((result) => {
+    getSupportCase(caseId).then(async (result) => {
       if (!active) return;
       setSelectedSupportCase(result.case);
       setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
@@ -127,16 +127,21 @@ export default function HelpScreen({ navigation, route }) {
       setSupportMessage('');
       setShowSupportForm(false);
       setSupportError('');
-      const detail = await getSupportCase(result.case.case_id);
-      setSelectedSupportCase(detail.case);
-      setSupportMessages(Array.isArray(detail.messages) ? detail.messages : []);
-      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, result.case.case_id));
-      const acknowledgementVisible = Array.isArray(detail.messages)
-        && detail.messages.some((entry) => entry.author_type === 'system');
-      setSupportNotice(acknowledgementVisible
-        ? 'Your request has been received. The automated acknowledgement is visible below; a human support officer has not reviewed it yet.'
-        : 'Your request #' + result.case.case_number + ' has been received. Open this conversation to follow updates.');
+      setSupportNotice('Your request #' + result.case.case_number + ' has been received. Loading its acknowledgement…');
       await refreshSupportCases();
+      try {
+        const detail = await getSupportCase(result.case.case_id);
+        setSelectedSupportCase(detail.case);
+        setSupportMessages(Array.isArray(detail.messages) ? detail.messages : []);
+        if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, result.case.case_id));
+        const acknowledgementVisible = Array.isArray(detail.messages)
+          && detail.messages.some((entry) => entry.author_type === 'system');
+        setSupportNotice(acknowledgementVisible
+          ? 'Your request has been received. The automated acknowledgement is visible below; a human support officer has not reviewed it yet.'
+          : 'Your request #' + result.case.case_number + ' has been received. Open this conversation to follow updates.');
+      } catch (_) {
+        setSupportNotice('Your request #' + result.case.case_number + ' was created. The conversation could not be loaded just now; open it from My Support Requests to view updates.');
+      }
     } catch (error) {
       Alert.alert('Could not create request', error?.message || 'Please try again when your connection is stable.');
     } finally {
