@@ -133,7 +133,8 @@ export default function LiveCreatorEarningsScreen({ navigation }) {
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>{item.entry_type === 'reversal' ? 'Reward reversal' : item.entry_type === 'adjustment' ? 'Account adjustment' : 'LIVE gift reward'}</Text>
                   <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{new Date(item.created_at).toLocaleString()}</Text>
-                  <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{item.status.toUpperCase()}</Text>\n                  <Text style={[typography.caption, { color: colors.primary, marginTop: 4 }]}>{rewardTierLabel(item.creator_tier_key)} · {Number.isSafeInteger(Number(item.creator_share_bps)) ? (Number(item.creator_share_bps) / 100).toFixed(2) + '% creator share' : 'Share snapshot unavailable'}</Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{item.status.toUpperCase()}</Text>
+                  <Text style={[typography.caption, { color: colors.primary, marginTop: 4 }]}>{rewardTierLabel(item.creator_tier_key)} · {Number.isSafeInteger(Number(item.creator_share_bps)) ? (Number(item.creator_share_bps) / 100).toFixed(2) + '% creator share' : 'Share snapshot unavailable'}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>{formatNaira(item.net_minor)}</Text>
