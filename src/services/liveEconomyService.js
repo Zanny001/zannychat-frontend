@@ -191,6 +191,21 @@ export function activateLiveCreatorRewardRule(ruleId) {
   return backendFetch('/live/admin/reward-policy/rules/' + encodeURIComponent(ruleId) + '/activate', { method: 'POST', body: JSON.stringify({ confirmation: 'ACTIVATE_CREATOR_REWARD_RULE' }) });
 }
 
+export function getLiveCreatorRewardTiers() {
+  return backendFetch('/live/admin/reward-policy/tiers');
+}
+
+export function getLiveCreatorRewardTierAudit() {
+  return backendFetch('/live/admin/reward-policy/tiers/audit');
+}
+
+export function setLiveCreatorRewardTier(creatorId, { tierKey, reason, evidenceReference }) {
+  return backendFetch('/live/admin/reward-policy/tiers/' + encodeURIComponent(creatorId), {
+    method: 'POST',
+    body: JSON.stringify({ tierKey, reason, evidenceReference }),
+  });
+}
+
 export function getLiveSparkCatalogueAdminAccess() {
   return backendFetch('/live/admin/spark-catalogue/access');
 }

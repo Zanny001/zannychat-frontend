@@ -12,6 +12,13 @@ function formatNaira(amountMinor) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount / 100);
 }
 
+function rewardTierLabel(key) {
+  if (key === 'high_performing') return 'Verified high-performing';
+  if (key === 'elite') return 'Elite';
+  if (key === 'legacy') return 'Historical policy';
+  return 'Standard';
+}
+
 function Surface({ children, colors, style }) {
   return <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 20, padding: 16 }, style]}>{children}</View>;
 }
@@ -102,7 +109,7 @@ export default function LiveCreatorEarningsScreen({ navigation }) {
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>How creator rewards work</Text>
               <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]}>
-                Only the verified purchase value of Sparks spent on gifts can create creator earnings. Promotional and legacy Sparks may contribute to PK scores, but do not create cash rewards. A server-defined clearance period applies before funds become withdrawable.
+                Only the verified purchase value of Sparks spent on gifts can create creator earnings. Promotional and legacy Sparks may contribute to PK scores, but do not create cash rewards. A server-defined clearance period applies before funds become withdrawable. Your exact creator tier and share are recorded on each earning.
               </Text>
             </View>
           </View>
@@ -127,6 +134,7 @@ export default function LiveCreatorEarningsScreen({ navigation }) {
                   <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>{item.entry_type === 'reversal' ? 'Reward reversal' : item.entry_type === 'adjustment' ? 'Account adjustment' : 'LIVE gift reward'}</Text>
                   <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{new Date(item.created_at).toLocaleString()}</Text>
                   <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{item.status.toUpperCase()}</Text>
+                  <Text style={[typography.caption, { color: colors.primary, marginTop: 4 }]}>{rewardTierLabel(item.creator_tier_key)} · {Number.isSafeInteger(Number(item.creator_share_bps)) ? (Number(item.creator_share_bps) / 100).toFixed(2) + '% creator share' : 'Share snapshot unavailable'}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>{formatNaira(item.net_minor)}</Text>
