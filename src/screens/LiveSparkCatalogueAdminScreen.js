@@ -163,6 +163,22 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
                 <Text style={[typography.caption, { color: colors.textSecondary }]}>
                   Sparks packages: {Number(reconciliation.configuration?.activeSparkPackages || 0)} active / {Number(reconciliation.configuration?.sparkPackagesConfigured || 0)} configured · Active creator reward rules: {Number(reconciliation.configuration?.activeCreatorRewardRules || 0)}
                 </Text>
+                <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, gap: 6 }}>
+                  <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Payment readiness</Text>
+                  {[
+                    ['Paystack API secret', reconciliation.runtimeConfiguration?.paystackSecretConfigured],
+                    ['Paystack webhook signing secret', reconciliation.runtimeConfiguration?.paystackWebhookSecretConfigured],
+                    ['Web purchases enabled', reconciliation.runtimeConfiguration?.purchasesEnabled],
+                    ['Refund and dispute webhooks ready', reconciliation.runtimeConfiguration?.riskWebhooksReady],
+                    ['Google Play Billing enabled', reconciliation.runtimeConfiguration?.googlePlayBillingEnabled],
+                    ['Creator payouts enabled', reconciliation.runtimeConfiguration?.payoutsEnabled],
+                  ].map(([label, ready]) => (
+                    <View key={label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>{label}</Text>
+                      <Text style={{ color: ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900' }}>{ready ? 'Ready' : 'Off / missing'}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
               <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, gap: 5 }}>
                 {Object.entries(reconciliation.checks || {}).map(([key, value]) => (
