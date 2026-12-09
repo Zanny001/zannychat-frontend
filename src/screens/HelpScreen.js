@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -55,7 +55,7 @@ export default function HelpScreen({ navigation }) {
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
   const version = Constants.expoConfig?.version || '1.0.0';
 
-  async function refreshSupportCases() {
+  const refreshSupportCases = useCallback(async () => {
     setSupportLoading(true);
     try {
       const cases = await listSupportCases();
@@ -66,9 +66,9 @@ export default function HelpScreen({ navigation }) {
     } finally {
       setSupportLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { refreshSupportCases(); }, []);
+  useEffect(() => { refreshSupportCases(); }, [refreshSupportCases]);
 
   async function handleCreateSupportCase() {
     const subject = supportSubject.trim();
