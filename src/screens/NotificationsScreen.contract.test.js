@@ -74,8 +74,8 @@ test('support updates can be muted per device and background sound preferences a
 
 test('quiet hours are synced to the backend using the device timezone', () => {
   assert.match(service, /quiet_hours_enabled: Boolean\(prefs\.quietHoursEnabled\)/);
-  assert.match(service, /quiet_hours_start: prefs\.quietHoursStart/);
-  assert.match(service, /quiet_hours_end: prefs\.quietHoursEnd/);
+  assert.match(service, /quiet_hours_start: \/\^\(\[01\]\[0-9\]\|2\[0-3\]\):\[0-5\]\[0-9\]\$\/\.test\(prefs\.quietHoursStart/);
+  assert.match(service, /quiet_hours_end: \/\^\(\[01\]\[0-9\]\|2\[0-3\]\):\[0-5\]\[0-9\]\$\/\.test\(prefs\.quietHoursEnd/);
   assert.match(service, /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/);
   assert.match(screen, /Background message and support notifications remain visible but are sent silently during quiet hours/);
 });
