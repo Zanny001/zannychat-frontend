@@ -51,8 +51,8 @@ function buildServerPushPreferenceFields(prefs = {}) {
     sound_enabled: prefs.soundEnabled !== false,
     support_updates_enabled: prefs.supportUpdatesEnabled !== false,
     quiet_hours_enabled: Boolean(prefs.quietHoursEnabled),
-    quiet_hours_start: prefs.quietHoursStart || '22:00',
-    quiet_hours_end: prefs.quietHoursEnd || '08:00',
+    quiet_hours_start: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursStart || '') ? prefs.quietHoursStart : '22:00',
+    quiet_hours_end: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursEnd || '') ? prefs.quietHoursEnd : '08:00',
     timezone: String(timezone).slice(0, 64),
   };
 }
