@@ -1,5 +1,5 @@
 import { backendFetch, BACKEND_ENABLED } from './backendClient';
-import { uploadSupportAttachment } from './api';
+import { uploadSupportAttachment, removeSupportAttachment } from './api';
 
 export async function listSupportCases({ archived = false } = {}) {
   if (!BACKEND_ENABLED) throw new Error('Connect to ZannyChat to view your support requests.');
@@ -39,4 +39,8 @@ export async function setSupportCaseState(caseId, action) {
 
 export async function uploadSupportCaseAttachment(caseId, asset) {
   return uploadSupportAttachment(caseId, asset);
+}
+
+export async function removeSupportCaseAttachment(path) {
+  return removeSupportAttachment(path);
 }
