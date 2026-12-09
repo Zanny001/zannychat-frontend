@@ -33,3 +33,20 @@ test('the screen does not ship invented sample package identifiers or prices', (
   assert.match(screen, /No sample SKUs or default prices are supplied/);
   assert.match(screen, /Enter the exact store product ID/);
 });
+
+
+test('Sparks catalogue administration shows server-owned aggregate economy reconciliation', () => {
+  assert.match(service, /getLiveEconomyReconciliation/);
+  assert.match(service, /live\/admin\/economy-reconciliation/);
+  assert.match(screen, /LIVE economy health/);
+  assert.match(screen, /integrity discrepancies/);
+  assert.match(screen, /Active packages/);
+  assert.match(screen, /Purchase-risk events need review/);
+  assert.match(screen, /Last checked/);
+  assert.match(screen, /Payment & payout readiness/);
+  assert.match(screen, /Paystack webhook secret configured/);
+  assert.match(screen, /Purchase risk webhooks ready/);
+  assert.match(screen, /Google Play billing enabled/);
+  assert.match(screen, /Creator payouts enabled/);
+  assert.match(screen, /OFF \/ NOT CONFIGURED/);
+});
