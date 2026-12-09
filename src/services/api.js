@@ -1974,7 +1974,7 @@ export async function uploadSupportAttachment(caseId, asset) {
   if (Number.isFinite(declaredSize) && declaredSize > SUPPORT_ATTACHMENT_MAX_BYTES) {
     throw createChatMediaError('FILE_TOO_LARGE', 'Support attachments are limited to 10 MiB each.');
   }
-  const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+  const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'attachment';
   const path = caseId + '/' + authData.user.id + '/' + createMessageRequestId() + '_' + safeName;
   const arrayBuffer = await readUploadArrayBuffer(asset?.uri || asset?.file);
   if (!arrayBuffer?.byteLength || arrayBuffer.byteLength > SUPPORT_ATTACHMENT_MAX_BYTES) {
