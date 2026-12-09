@@ -6,7 +6,7 @@ import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
-import { createSupportCase, getSupportCase, listSupportCases, replySupportCase } from '../services/supportService';
+import { createSupportCase, getSupportCase, listSupportCases, replySupportCase, setSupportCaseState } from '../services/supportService';
 
 // The third dead Profile row from the audit, now a real screen: a
 // small FAQ (the questions a new user actually hits — demo mode, mood
@@ -41,6 +41,7 @@ export default function HelpScreen({ navigation, route }) {
   const [openIndex, setOpenIndex] = useState(null);
   const [faqSearch, setFaqSearch] = useState('');
   const [supportCases, setSupportCases] = useState([]);
+  const [showArchivedCases, setShowArchivedCases] = useState(false);
   const [supportLoading, setSupportLoading] = useState(true);
   const [supportError, setSupportError] = useState('');
   const [showSupportForm, setShowSupportForm] = useState(false);
@@ -58,7 +59,7 @@ export default function HelpScreen({ navigation, route }) {
   const refreshSupportCases = useCallback(async () => {
     setSupportLoading(true);
     try {
-      const cases = await listSupportCases();
+      const cases = await listSupportCases({ archived: showArchivedCases });
       setSupportCases(cases);
       setSupportError('');
     } catch (error) {
@@ -66,7 +67,7 @@ export default function HelpScreen({ navigation, route }) {
     } finally {
       setSupportLoading(false);
     }
-  }, []);
+  }, [showArchivedCases]);
 
   useEffect(() => { refreshSupportCases(); }, [refreshSupportCases]);
 
@@ -116,6 +117,34 @@ export default function HelpScreen({ navigation, route }) {
     } catch (error) {
       Alert.alert('Could not open request', error?.message || 'Please try again.');
     }
+  }
+
+  async function handleSupportCaseState(action, item) {
+    if (!item?.case_id) return;
+    const isHide = action === 'hide';
+    Alert.alert(
+      isHide ? 'Remove archived request?' : action === 'archive' ? 'Archive this request?' : 'Restore this request?',
+      isHide
+        ? 'This removes the request from your list on this account. ZannyChat retains the support record for service and audit purposes.'
+        : action === 'archive'
+          ? 'The resolved request will move to your archived support requests. You can restore it later.'
+          : 'This request will return to your active support list.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: isHide ? 'Remove' : action === 'archive' ? 'Archive' : 'Continue', style: isHide ? 'destructive' : 'default', onPress: async () => {
+          try {
+            await setSupportCaseState(item.case_id, action);
+            if (selectedSupportCase?.case_id === item.case_id) {
+              setSelectedSupportCase(null);
+              setSupportMessages([]);
+            }
+            await refreshSupportCases();
+          } catch (error) {
+            Alert.alert('Could not update request', error?.message || 'Please try again.');
+          }
+        } },
+      ],
+    );
   }
 
   async function handleReplySupportCase() {
@@ -238,12 +267,17 @@ export default function HelpScreen({ navigation, route }) {
           ) : null}
           <View style={{ height: 1, backgroundColor: colors.border }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.1 }]}>MY SUPPORT REQUESTS</Text>
-            <TouchableOpacity onPress={refreshSupportCases} accessibilityRole="button" accessibilityLabel="Refresh support requests" style={{ padding: spacing.xs }}><Ionicons name="refresh-outline" size={17} color={colors.textSecondary} /></TouchableOpacity>
+            <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.1 }]}>{showArchivedCases ? 'ARCHIVED REQUESTS' : 'MY SUPPORT REQUESTS'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <TouchableOpacity onPress={() => setShowArchivedCases((value) => !value)} accessibilityRole="button" accessibilityLabel={showArchivedCases ? 'Show active support requests' : 'Show archived support requests'} style={{ minHeight: 40, paddingHorizontal: spacing.sm, justifyContent: 'center' }}>
+                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{showArchivedCases ? 'Active' : 'Archive'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={refreshSupportCases} accessibilityRole="button" accessibilityLabel="Refresh support requests" style={{ padding: spacing.xs }}><Ionicons name="refresh-outline" size={17} color={colors.textSecondary} /></TouchableOpacity>
+            </View>
           </View>
           {supportLoading ? <Text style={[typography.caption, { color: colors.textSecondary }]}>Loading your requests…</Text> : null}
           {supportError ? <Text style={[typography.caption, { color: colors.danger || colors.textSecondary }]}>{supportError}</Text> : null}
-          {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>No support requests yet. If something is not working as expected, open a new request and our team can follow up here.</Text> : null}
+          {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>{showArchivedCases ? 'No archived requests. Resolved requests you archive will appear here.' : 'No support requests yet. If something is not working as expected, open a new request and our team can follow up here.'}</Text> : null}
           {supportCases.map((item) => {
             const selected = selectedSupportCase?.case_id === item.case_id;
             return <TouchableOpacity key={item.case_id} onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityLabel={'Open support case ' + item.case_number + ': ' + item.subject} accessibilityState={{ selected }} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
@@ -252,6 +286,11 @@ export default function HelpScreen({ navigation, route }) {
                 <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
               </View>
               <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
+              {(showArchivedCases || ['resolved', 'closed'].includes(item.status)) ? (
+                <TouchableOpacity onPress={() => handleSupportCaseState(showArchivedCases ? 'hide' : 'archive', item)} accessibilityRole="button" accessibilityLabel={showArchivedCases ? 'Remove archived support request from my list' : 'Archive resolved support request'} style={{ alignSelf: 'flex-end', minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                  <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{showArchivedCases ? 'Remove from list' : 'Archive'}</Text>
+                </TouchableOpacity>
+              ) : null}
             </TouchableOpacity>;
           })}
           {selectedSupportCase ? (
@@ -261,7 +300,7 @@ export default function HelpScreen({ navigation, route }) {
                 <TouchableOpacity onPress={() => { setSelectedSupportCase(null); setSupportMessages([]); }} accessibilityRole="button" accessibilityLabel="Close support case conversation"><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
               {supportMessages.map((entry) => <View key={entry.message_id} style={{ padding: spacing.sm, borderRadius: 10, backgroundColor: colors.background, gap: 3 }}>
-                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
+                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'system' ? 'ZannyChat automated acknowledgement' : entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
                 <Text style={[typography.caption, { color: colors.textPrimary, lineHeight: 19 }]}>{entry.body}</Text>
               </View>)}
               {selectedSupportCase.status === 'closed' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This case is closed. Create a new request if you need further help.</Text> : <View style={{ gap: spacing.sm }}>
