@@ -601,6 +601,7 @@ export default function LiveStreamScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [replayEnabled, setReplayEnabled] = useState(false);
   const [replayAvailability, setReplayAvailability] = useState('checking');
+  const [replayQuota, setReplayQuota] = useState(null);
   const [replay, setReplay] = useState(null);
   const [replayBusy, setReplayBusy] = useState(false);
   const [error, setError] = useState('');
@@ -677,6 +678,15 @@ export default function LiveStreamScreen({ route, navigation }) {
     };
   }, [streamId, connectionRetry]);
 
+  const refreshReplayQuota = useCallback(async () => {
+    try {
+      const result = await backendFetch('/live/replays/config');
+      setReplayQuota(result?.quota || null);
+    } catch (_) {
+      setReplayQuota(null);
+    }
+  }, []);
+
   const refreshReplay = useCallback(async () => {
     if (!stream?.id || !creatorMode || !replayEnabled || !isAppForeground() || replayRefreshInFlight.current) return;
     replayRefreshInFlight.current = true;
@@ -696,13 +706,15 @@ export default function LiveStreamScreen({ route, navigation }) {
     if (!creatorMode) {
       setReplayEnabled(false);
       setReplayAvailability('hidden');
+      setReplayQuota(null);
       return undefined;
     }
     let active = true;
     setReplayAvailability('checking');
+    setReplayQuota(null);
     backendFetch('/live/replays/config')
-      .then((result) => { if (active) { const enabled = Boolean(result?.enabled); setReplayEnabled(enabled); setReplayAvailability(enabled ? 'enabled' : 'disabled'); } })
-      .catch(() => { if (active) { setReplayEnabled(false); setReplayAvailability('unavailable'); } });
+      .then((result) => { if (active) { const enabled = Boolean(result?.enabled); setReplayEnabled(enabled); setReplayAvailability(enabled ? 'enabled' : 'disabled'); setReplayQuota(result?.quota || null); } })
+      .catch(() => { if (active) { setReplayEnabled(false); setReplayAvailability('unavailable'); setReplayQuota(null); } });
     return () => { active = false; };
   }, [creatorMode]);
 
@@ -1259,6 +1271,7 @@ export default function LiveStreamScreen({ route, navigation }) {
     try {
       const result = await backendFetch(`/live/${stream.id}/replays/start`, { method: 'POST' });
       setReplay(result?.replay || null);
+      await refreshReplayQuota();
       Alert.alert('Replay recording started', 'ZannyChat will stop this recording automatically after five minutes.');
     } catch (e) {
       Alert.alert('Could not start replay', e?.message || 'Please try again.');
@@ -1286,6 +1299,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       const result = await backendFetch(`/live/${stream.id}/replays/${replay.id}/stop`, { method: 'POST' });
       setReplay((current) => ({ ...current, ...(result?.replay || {}), status: result?.replay?.status || 'processing' }));
       refreshReplay();
+      refreshReplayQuota();
     } catch (e) {
       Alert.alert('Could not stop replay', e?.message || 'The automatic five-minute stop remains active.');
     } finally {
