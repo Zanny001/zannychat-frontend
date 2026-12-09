@@ -65,6 +65,7 @@ export default function HelpScreen({ navigation, route }) {
   const [supportReply, setSupportReply] = useState('');
   const [supportReplying, setSupportReplying] = useState(false);
   const [supportAttachmentProgress, setSupportAttachmentProgress] = useState('');
+  const [supportDownloadingAttachmentKey, setSupportDownloadingAttachmentKey] = useState('');
   const [supportReplyAttachments, setSupportReplyAttachments] = useState([]);
   const [supportAttachmentPicking, setSupportAttachmentPicking] = useState(false);
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
@@ -216,6 +217,19 @@ export default function HelpScreen({ navigation, route }) {
       Alert.alert('Could not attach file', error?.message || 'Choose the file again and retry.');
     } finally {
       setSupportAttachmentPicking(false);
+    }
+  }
+
+  async function handleOpenSupportAttachment(attachment) {
+    if (!attachment?.signedUrl) return;
+    const key = String(attachment.path || attachment.name || '');
+    setSupportDownloadingAttachmentKey(key);
+    try {
+      await Linking.openURL(attachment.signedUrl);
+    } catch (_) {
+      Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.');
+    } finally {
+      setSupportDownloadingAttachmentKey('');
     }
   }
 
@@ -400,13 +414,13 @@ export default function HelpScreen({ navigation, route }) {
                 <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'system' ? 'ZannyChat automated acknowledgement' : entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
                 <Text style={[typography.caption, { color: colors.textPrimary, lineHeight: 19 }]}>{entry.body}</Text>
                 {Array.isArray(entry.attachments) ? entry.attachments.map((attachment, index) => (
-                  <TouchableOpacity key={attachment.path || index} disabled={!attachment.signedUrl} onPress={() => Linking.openURL(attachment.signedUrl).catch(() => Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.'))} accessibilityRole="button" accessibilityLabel={'Open support attachment ' + attachment.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surface, opacity: attachment.signedUrl ? 1 : 0.55 }}>
+                  <TouchableOpacity key={attachment.path || index} disabled={!attachment.signedUrl || supportDownloadingAttachmentKey === String(attachment.path || attachment.name || '')} onPress={() => handleOpenSupportAttachment(attachment)} accessibilityRole="button" accessibilityLabel={'Open support attachment ' + attachment.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surface, opacity: attachment.signedUrl ? 1 : 0.55 }}>
                     <Ionicons name="document-attach-outline" size={18} color={colors.accent} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text numberOfLines={1} style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>{attachment.name}</Text>
-                      <Text style={[typography.small, { color: colors.textSecondary }]}>{Math.max(1, Math.round(Number(attachment.size || 0) / 1024))} KB · {attachment.signedUrl ? 'Secure download' : 'Link unavailable'}</Text>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{Math.max(1, Math.round(Number(attachment.size || 0) / 1024))} KB · {!attachment.signedUrl ? 'Link unavailable' : supportDownloadingAttachmentKey === String(attachment.path || attachment.name || '') ? 'Opening secure download…' : 'Secure download'}</Text>
                     </View>
-                    <Ionicons name="download-outline" size={17} color={colors.primary} />
+                    <Ionicons name={supportDownloadingAttachmentKey === String(attachment.path || attachment.name || '') ? 'hourglass-outline' : 'download-outline'} size={17} color={colors.primary} />
                   </TouchableOpacity>
                 )) : null}
               </View>)}
