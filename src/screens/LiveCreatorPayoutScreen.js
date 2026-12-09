@@ -192,8 +192,8 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
 
   const confirmWithdrawal = () => {
     const naira = Number(amountNaira);
-    if (!Number.isFinite(naira) || naira <= 0) {
-      setError('Enter a valid withdrawal amount in naira.');
+    if (!/^\\d+(?:\\.\\d{1,2})?$/.test(amountNaira.trim()) || !Number.isFinite(naira) || naira <= 0) {
+      setError('Enter a valid withdrawal amount with no more than two decimal places.');
       return;
     }
     Alert.alert(
