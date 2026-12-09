@@ -8,6 +8,7 @@ import {
   getLiveSparkCatalogueAdminPackages,
   createLiveSparkCatalogueDraft,
   setLiveSparkCataloguePackageActive,
+  getLiveEconomyReconciliation,
 } from '../services/liveEconomyService';
 
 const PROVIDERS = [
@@ -33,6 +34,8 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [reconciliation, setReconciliation] = useState(null);
+  const [reconciling, setReconciling] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -44,6 +47,17 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
     } finally { setLoading(false); }
   }, []);
   useFocusEffect(useCallback(() => { load(); return undefined; }, [load]));
+
+  const runReconciliation = async () => {
+    setReconciling(true); setError(''); setNotice('');
+    try {
+      const result = await getLiveEconomyReconciliation();
+      setReconciliation(result?.reconciliation || null);
+      setNotice('Read-only wallet integrity check completed. No balances or transactions were changed.');
+    } catch (e) {
+      setError(e?.message || 'The LIVE economy integrity check could not be completed.');
+    } finally { setReconciling(false); }
+  };
 
   const createDraft = async () => {
     const count = Number(sparks);
@@ -102,6 +116,67 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
           <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh Sparks catalogue" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
             <Ionicons name="refresh" size={19} color={colors.primary} />
           </TouchableOpacity>
+        </View>
+
+
+        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, backgroundColor: colors.surface, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: colors.primary + '18', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.textPrimary, fontWeight: '900', fontSize: 16 }}>Wallet integrity</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Read-only checks across Sparks, gifts, creator earnings and payouts.</Text>
+            </View>
+            <TouchableOpacity onPress={runReconciliation} disabled={reconciling} accessibilityRole="button" accessibilityLabel="Run LIVE economy integrity check" style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: reconciling ? 0.6 : 1 }}>
+              {reconciling ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 12 }}>Run check</Text>}
+            </TouchableOpacity>
+          </View>
+          {reconciliation ? (
+            <View style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <Text style={{ color: reconciliation.healthy ? (colors.success || colors.primary) : (colors.danger || '#D65A72'), fontWeight: '900' }}>
+                  {reconciliation.healthy ? 'Ledger integrity healthy' : 'Integrity issues require review'}
+                </Text>
+                <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>{Number(reconciliation.issueCount || 0).toLocaleString()} issues</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[
+                  ['Paid purchases', reconciliation.recordCounts?.paidPurchases],
+                  ['Gift transactions', reconciliation.recordCounts?.giftTransactions],
+                  ['Creator earnings', reconciliation.recordCounts?.creatorEarnings],
+                  ['Payouts', reconciliation.recordCounts?.payouts],
+                ].map(([label, value]) => (
+                  <View key={label} style={{ flexGrow: 1, minWidth: '42%', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 10 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '900', fontSize: 17 }}>{Number(value || 0).toLocaleString()}</Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary }]}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={{ gap: 5 }}>
+                <Text style={{ color: reconciliation.riskClear ? (colors.success || colors.primary) : (colors.danger || '#D65A72'), fontWeight: '800' }}>
+                  Purchase risk: {reconciliation.riskClear ? 'clear' : 'requires review'}
+                </Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  Open {Number(reconciliation.openPurchaseRiskEvents || 0)} · Unmatched {Number(reconciliation.unmatchedPurchaseRiskEvents || 0)} · Failed {Number(reconciliation.failedPurchaseRiskEvents || 0)}
+                </Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  Sparks packages: {Number(reconciliation.configuration?.activeSparkPackages || 0)} active / {Number(reconciliation.configuration?.sparkPackagesConfigured || 0)} configured · Active creator reward rules: {Number(reconciliation.configuration?.activeCreatorRewardRules || 0)}
+                </Text>
+              </View>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, gap: 5 }}>
+                {Object.entries(reconciliation.checks || {}).map(([key, value]) => (
+                  <View key={key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>{key.replace(/([A-Z])/g, ' $1').replace(/^./, (character) => character.toUpperCase())}</Text>
+                    <Text style={{ color: Number(value) === 0 ? (colors.success || colors.primary) : (colors.danger || '#D65A72'), fontWeight: '900' }}>{Number(value).toLocaleString()}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Checked: {reconciliation.checkedAt ? new Date(reconciliation.checkedAt).toLocaleString() : '—'}. Aggregate results only; no account or payment identifiers are displayed.</Text>
+            </View>
+          ) : (
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>Run a check to compare wallet balances with source lots, purchases, gift debits, creator earnings and payout reservations.</Text>
+          )}
         </View>
 
         <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, backgroundColor: colors.surface, gap: 9 }}>
