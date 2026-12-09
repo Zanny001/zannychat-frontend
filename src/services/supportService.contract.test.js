@@ -8,7 +8,7 @@ test('support service uses the authenticated backend transport for all case oper
   assert.match(service, /import \{ backendFetch, BACKEND_ENABLED \}/);
   assert.match(service, /backendFetch\('\/support\/cases'\)/);
   assert.match(service, /method: 'POST'/);
-  assert.match(service, /\/support\/cases\/\+ encodeURIComponent\(caseId\)/);
+  assert.match(service, /\/support\/cases\/' \+ encodeURIComponent\(caseId\)/);
   assert.match(service, /\/messages/);
   assert.match(service, /JSON\.stringify\(\{ subject, category, message \}\)/);
 });
