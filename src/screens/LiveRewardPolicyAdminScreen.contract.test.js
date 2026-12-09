@@ -34,3 +34,22 @@ test('activation requires a deliberate confirmation and warns that existing earn
 test('admin UI does not imply that reward policy activation enables withdrawals', () => {
   assert.match(screen, /does not verify creators, reconcile Apple fees, enable Paystack transfers/);
 });
+
+test('creator revenue tiers are explicitly defined and managed through audited backend endpoints', () => {
+  assert.match(service, /getLiveCreatorRewardTiers/);
+  assert.match(service, /getLiveCreatorRewardTierAudit/);
+  assert.match(service, /setLiveCreatorRewardTier/);
+  assert.match(screen, /75%/);
+  assert.match(screen, /77%/);
+  assert.match(screen, /80%/);
+  assert.match(screen, /Internal evidence reference/);
+  assert.match(screen, /Tier audit trail/);
+  assert.match(screen, /manual|manually/i);
+});
+
+test('creator earnings history displays the immutable tier and share snapshot', () => {
+  const earnings = fs.readFileSync(new URL('./LiveCreatorEarningsScreen.js', import.meta.url), 'utf8');
+  assert.match(earnings, /creator_tier_key/);
+  assert.match(earnings, /creator_share_bps/);
+  assert.match(earnings, /Share snapshot unavailable/);
+});
