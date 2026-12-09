@@ -174,3 +174,9 @@ test('chat keeps useful quick replies available when the optional AI suggestion 
   assert.match(screen, /Array\.isArray\(replies\) && replies\.length \? replies : QUICK_REPLY_FALLBACKS/);
   assert.match(screen, /Send suggested reply/);
 });
+
+
+test('chat quick replies survive a rejected smart-reply request', () => {
+  assert.match(screen, /\.catch\(\(error\) => \{/);
+  assert.match(screen, /setSuggestions\(QUICK_REPLY_FALLBACKS\)/);
+});
