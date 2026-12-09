@@ -43,4 +43,10 @@ test('Sparks catalogue administration shows server-owned aggregate economy recon
   assert.match(screen, /Active packages/);
   assert.match(screen, /Purchase-risk events need review/);
   assert.match(screen, /Last checked/);
+  assert.match(screen, /Payment & payout readiness/);
+  assert.match(screen, /Paystack webhook secret configured/);
+  assert.match(screen, /Purchase risk webhooks ready/);
+  assert.match(screen, /Google Play billing enabled/);
+  assert.match(screen, /Creator payouts enabled/);
+  assert.match(screen, /OFF \/ NOT CONFIGURED/);
 });
