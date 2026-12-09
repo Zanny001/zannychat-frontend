@@ -53,3 +53,10 @@ test('creator earnings history displays the immutable tier and share snapshot', 
   assert.match(earnings, /creator_share_bps/);
   assert.match(earnings, /Share snapshot unavailable/);
 });
+
+test('creator reward policy activation is disabled until backend settlement readiness is true', () => {
+  assert.match(screen, /activationReady/);
+  assert.match(screen, /activationBlockReason/);
+  assert.match(screen, /disabled=\{saving \|\| !activationReady\}/);
+  assert.match(screen, /applicable tax treatment/);
+});
