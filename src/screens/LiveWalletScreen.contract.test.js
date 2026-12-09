@@ -148,3 +148,17 @@ test('Android native purchase listener and recovery scan serialize duplicate in-
   assert.ok(screen.includes('processingPurchaseTokens.current.add(purchaseToken)'));
   assert.ok(screen.includes('processingPurchaseTokens.current.delete(purchaseToken)'));
 });
+
+
+test('manual wallet refresh retries native store transactions whose backend credit succeeded but store finalization failed', () => {
+  const refreshStart = screen.indexOf('const refreshWallet = useCallback');
+  const refreshEnd = screen.indexOf('const packageSkus', refreshStart);
+  const refresh = screen.slice(refreshStart, refreshEnd);
+  assert.ok(refreshStart >= 0);
+  assert.ok(refresh.includes('recoverLiveStorePurchases()'));
+  assert.ok(refresh.includes('handleStorePurchase(pendingPurchase)'));
+  assert.ok(refresh.includes('storeConnected && backendPurchasable'));
+  assert.ok(refresh.indexOf('recoverLiveStorePurchases()') < refresh.indexOf('await load()'));
+  assert.ok(screen.includes('onPress={refreshWallet} accessibilityRole="button" accessibilityLabel="Refresh wallet"'));
+  assert.ok(screen.includes('processingPurchaseTokens.current.has(purchaseToken)'));
+});
