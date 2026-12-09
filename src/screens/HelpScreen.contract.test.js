@@ -91,3 +91,11 @@ test('support conversations show quick replies and account-scoped unread activit
   assert.match(screen, /hasUnreadSupportActivity/);
   assert.match(screen, /NEW ACTIVITY/);
 });
+
+
+test('support attachment composer reports per-file upload and send progress', () => {
+  assert.match(screen, /supportAttachmentProgress/);
+  assert.match(screen, /Uploading file /);
+  assert.match(screen, /Sending reply…/);
+  assert.match(screen, /supportAttachmentProgress \|\| 'Sending…'/);
+});
