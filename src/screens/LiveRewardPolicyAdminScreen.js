@@ -30,7 +30,9 @@ function validUuid(value) {
 
 export default function LiveRewardPolicyAdminScreen({ navigation }) {
   const { colors, spacing, typography, layout } = useTheme();
-  const [rules, setRules] = useState([]);\n  const [activationReady, setActivationReady] = useState(false);\n  const [activationBlockReason, setActivationBlockReason] = useState('Settlement readiness has not been verified.');
+  const [rules, setRules] = useState([]);
+  const [activationReady, setActivationReady] = useState(false);
+  const [activationBlockReason, setActivationBlockReason] = useState('Settlement readiness has not been verified.');
   const [assignments, setAssignments] = useState([]);
   const [audit, setAudit] = useState([]);
   const [clearance, setClearance] = useState('');
@@ -51,7 +53,11 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
       getLiveCreatorRewardTiers(),
       getLiveCreatorRewardTierAudit(),
     ]);
-    if (rulesResult.status === 'fulfilled') {\n      setRules(Array.isArray(rulesResult.value?.rules) ? rulesResult.value.rules : []);\n      setActivationReady(rulesResult.value?.activationReady === true);\n      setActivationBlockReason(rulesResult.value?.activationBlockReason || 'Provider settlement deductions, applicable tax treatment and refund/chargeback reconciliation must be verified before activation.');\n    } else { setActivationReady(false); setActivationBlockReason('Reward policy readiness could not be verified.'); }
+    if (rulesResult.status === 'fulfilled') {
+      setRules(Array.isArray(rulesResult.value?.rules) ? rulesResult.value.rules : []);
+      setActivationReady(rulesResult.value?.activationReady === true);
+      setActivationBlockReason(rulesResult.value?.activationBlockReason || 'Provider settlement deductions, applicable tax treatment and refund/chargeback reconciliation must be verified before activation.');
+    } else { setActivationReady(false); setActivationBlockReason('Reward policy readiness could not be verified.'); }
     if (tiersResult.status === 'fulfilled') setAssignments(Array.isArray(tiersResult.value?.assignments) ? tiersResult.value.assignments : []);
     if (auditResult.status === 'fulfilled') setAudit(Array.isArray(auditResult.value?.audit) ? auditResult.value.audit : []);
     const failed = [rulesResult, tiersResult, auditResult].find((item) => item.status === 'rejected');
@@ -104,7 +110,9 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
     finally { setSaving(false); }
   };
 
-  const activate = (rule) => {\n    if (!activationReady) { setError(activationBlockReason); return; }\n    Alert.alert(
+  const activate = (rule) => {
+    if (!activationReady) { setError(activationBlockReason); return; }
+    Alert.alert(
     'Activate 75% standard creator policy?',
     'This activates the standard creator share for new eligible purchased-Sparks gifts. Verified high-performing and elite creators receive their separately audited 77% or 80% share. Existing earnings keep their recorded rate. Withdrawals remain separately gated.',
     [{ text: 'Cancel', style: 'cancel' }, { text: 'Activate standard policy', style: 'destructive', onPress: async () => {
@@ -114,6 +122,7 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
       finally { setSaving(false); }
     } }],
   );
+  };
 
   const field = { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 13, color: colors.textPrimary, backgroundColor: colors.surface };
   const card = { borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, backgroundColor: colors.surface, gap: 9 };
@@ -231,7 +240,8 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
         </View>
         {error ? <Text accessibilityRole="alert" style={{ color: colors.danger || '#D65A72' }}>{error}</Text> : null}
         {notice ? <Text accessibilityRole="status" style={{ color: colors.success || colors.primary }}>{notice}</Text> : null}
-        <Text style={[typography.caption, { color: colors.textSecondary }]}>{activationReady ? 'Settlement readiness has been verified by the backend.' : activationBlockReason}</Text>\n        <Text style={[typography.caption, { color: colors.textSecondary }]}>Changing a tier affects new eligible gift earnings only. Each earning keeps its recorded rate. Activation does not verify identity, reconcile Apple proceeds, enable Paystack transfers, or bypass payout holds. Withdrawals remain separately gated.</Text>
+        <Text style={[typography.caption, { color: colors.textSecondary }]}>{activationReady ? 'Settlement readiness has been verified by the backend.' : activationBlockReason}</Text>
+        <Text style={[typography.caption, { color: colors.textSecondary }]}>Changing a tier affects new eligible gift earnings only. Each earning keeps its recorded rate. Activation does not verify identity, reconcile Apple proceeds, enable Paystack transfers, or bypass payout holds. Withdrawals remain separately gated.</Text>
       </ScrollView>
     </SafeAreaView>
   );
