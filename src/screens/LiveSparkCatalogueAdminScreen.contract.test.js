@@ -33,3 +33,14 @@ test('the screen does not ship invented sample package identifiers or prices', (
   assert.match(screen, /No sample SKUs or default prices are supplied/);
   assert.match(screen, /Enter the exact store product ID/);
 });
+
+test('Sparks admin screen exposes aggregate-only LIVE economy reconciliation', () => {
+  assert.match(screen, /getLiveEconomyReconciliation/);
+  assert.match(screen, /Wallet integrity/);
+  assert.match(screen, /Run check/);
+  assert.match(screen, /issueCount/);
+  assert.match(screen, /riskClear/);
+  assert.match(screen, /activeCreatorRewardRules/);
+  assert.match(service, /backendFetch\('\/live\/admin\/economy-reconciliation'\)/);
+  assert.match(screen, /No account or payment identifiers are displayed/);
+});
