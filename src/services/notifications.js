@@ -81,8 +81,11 @@ export async function registerForPushNotifications(expectedUserId = null) {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
+      name: 'Messages and activity',
       importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      vibrationPattern: [0, 180, 90, 180],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
     await Notifications.setNotificationChannelAsync('calls', {
       name: 'Incoming calls',
@@ -90,6 +93,14 @@ export async function registerForPushNotifications(expectedUserId = null) {
       sound: 'call_ring.wav',
       vibrationPattern: [0, 250, 250, 250],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    });
+    await Notifications.setNotificationChannelAsync('support', {
+      name: 'Support updates',
+      description: 'Replies and updates from ZannyChat Support',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      vibrationPattern: [0, 180, 90, 180],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
   }
 

@@ -82,7 +82,8 @@ function DraftVideoPreview({ uri }) {
   return <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height: '100%' }} />;
 }
 
-const MAX_FILE_SIZE = 25 * 1024 * 1024; // Exact chat-media Storage limit (26,214,400 bytes).
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const QUICK_REPLY_FALLBACKS = ['Thanks, got it!', 'I’ll check and get back to you.', 'Could you share a little more detail?']; // Exact chat-media Storage limit (26,214,400 bytes).
 
 function isPermanentAttachmentUploadError(error) {
   if (['UNSUPPORTED_MEDIA_TYPE', 'FILE_TOO_LARGE'].includes(error?.code)) return true;
@@ -357,7 +358,14 @@ export default function ChatScreen({ route, navigation }) {
       return;
     }
     lastSuggestedFor.current = last.id;
-    fetchSmartReplies(conversation.id).then(setSuggestions);
+    fetchSmartReplies(conversation.id)
+      .then((replies) => {
+        setSuggestions(Array.isArray(replies) && replies.length ? replies : QUICK_REPLY_FALLBACKS);
+      })
+      .catch((error) => {
+        console.warn('[chat] smart replies unavailable; using quick replies:', error?.message || error);
+        setSuggestions(QUICK_REPLY_FALLBACKS);
+      });
   }, [messages, conversation.id, isMineMessage]);
 
   async function handleSend(text, existingRequestId = null, existingReplyToId = undefined) {

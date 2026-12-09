@@ -1934,6 +1934,66 @@ export async function uploadChatFile(conversationId, localUri, fileName, mimeTyp
   return { url: `storage://chat-media/${path}`, name: originalName, size: size || arrayBuffer.byteLength };
 }
 
+const SUPPORT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+const SUPPORT_ATTACHMENT_MIME_TYPES = new Set([
+  'image/jpeg','image/png','image/webp','application/pdf',
+  'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain','text/csv',
+]);
+function supportAttachmentMimeType(asset) {
+  const provided = String(asset?.mimeType || '').split(';')[0].trim().toLowerCase();
+  if (provided) return provided;
+  const extension = String(asset?.name || '').split('.').pop().toLowerCase();
+  return ({
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    pdf: 'application/pdf', doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    txt: 'text/plain', csv: 'text/csv',
+  })[extension] || '';
+}
+
+export async function uploadSupportAttachment(caseId, asset) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Support attachments require a connected ZannyChat account.');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(caseId || ''))) {
+    throw new Error('The support request identifier is invalid.');
+  }
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData?.user?.id) throw new Error('Sign in again before sharing a support attachment.');
+  const originalName = assertSafeChatAttachmentName(asset?.name);
+  const mimeType = supportAttachmentMimeType(asset);
+  if (!SUPPORT_ATTACHMENT_MIME_TYPES.has(mimeType)) {
+    throw createChatMediaError('UNSUPPORTED_MEDIA_TYPE', 'Support accepts images, PDF, Word, Excel, PowerPoint, text and CSV files.');
+  }
+  const declaredSize = Number(asset?.size);
+  if (Number.isFinite(declaredSize) && declaredSize > SUPPORT_ATTACHMENT_MAX_BYTES) {
+    throw createChatMediaError('FILE_TOO_LARGE', 'Support attachments are limited to 10 MiB each.');
+  }
+  const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'attachment';
+  const path = caseId + '/' + authData.user.id + '/' + createMessageRequestId() + '_' + safeName;
+  const arrayBuffer = await readUploadArrayBuffer(asset?.uri || asset?.file);
+  if (!arrayBuffer?.byteLength || arrayBuffer.byteLength > SUPPORT_ATTACHMENT_MAX_BYTES) {
+    throw createChatMediaError('FILE_TOO_LARGE', 'Support attachments must be between 1 byte and 10 MiB.');
+  }
+  const { error } = await supabase.storage.from('support-attachments')
+    .upload(path, arrayBuffer, { contentType: mimeType, upsert: false });
+  if (error) throw error;
+  return { path, name: originalName.slice(0, 120), mimeType, size: arrayBuffer.byteLength };
+}
+
+export async function removeSupportAttachment(path) {
+  if (!SUPABASE_ENABLED || !supabase || typeof path !== 'string') return false;
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData?.user?.id || !path.includes('/' + authData.user.id + '/')) return false;
+  const { error } = await supabase.storage.from('support-attachments').remove([path]);
+  return !error;
+}
+
 export async function uploadVoiceNote(conversationId, localUri, durationSeconds) {
   if (!SUPABASE_ENABLED) return { url: localUri, duration: durationSeconds };
 

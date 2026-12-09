@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
-import { createSupportCase, getSupportCase, listSupportCases, replySupportCase } from '../services/supportService';
+import { createSupportCase, getSupportCase, listSupportCases, replySupportCase, setSupportCaseState, uploadSupportCaseAttachment, removeSupportCaseAttachment } from '../services/supportService';
 
 // The third dead Profile row from the audit, now a real screen: a
 // small FAQ (the questions a new user actually hits — demo mode, mood
@@ -41,6 +42,7 @@ export default function HelpScreen({ navigation, route }) {
   const [openIndex, setOpenIndex] = useState(null);
   const [faqSearch, setFaqSearch] = useState('');
   const [supportCases, setSupportCases] = useState([]);
+  const [showArchivedCases, setShowArchivedCases] = useState(false);
   const [supportLoading, setSupportLoading] = useState(true);
   const [supportError, setSupportError] = useState('');
   const [showSupportForm, setShowSupportForm] = useState(false);
@@ -52,13 +54,15 @@ export default function HelpScreen({ navigation, route }) {
   const [supportMessages, setSupportMessages] = useState([]);
   const [supportReply, setSupportReply] = useState('');
   const [supportReplying, setSupportReplying] = useState(false);
+  const [supportReplyAttachments, setSupportReplyAttachments] = useState([]);
+  const [supportAttachmentPicking, setSupportAttachmentPicking] = useState(false);
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
   const version = Constants.expoConfig?.version || '1.0.0';
 
   const refreshSupportCases = useCallback(async () => {
     setSupportLoading(true);
     try {
-      const cases = await listSupportCases();
+      const cases = await listSupportCases({ archived: showArchivedCases });
       setSupportCases(cases);
       setSupportError('');
     } catch (error) {
@@ -66,7 +70,7 @@ export default function HelpScreen({ navigation, route }) {
     } finally {
       setSupportLoading(false);
     }
-  }, []);
+  }, [showArchivedCases]);
 
   useEffect(() => { refreshSupportCases(); }, [refreshSupportCases]);
 
@@ -107,6 +111,10 @@ export default function HelpScreen({ navigation, route }) {
   }
 
   async function handleOpenSupportCase(item) {
+    if (selectedSupportCase?.case_id !== item.case_id) {
+      setSupportReply('');
+      setSupportReplyAttachments([]);
+    }
     setSelectedSupportCase(item);
     setSupportMessages([]);
     try {
@@ -118,16 +126,72 @@ export default function HelpScreen({ navigation, route }) {
     }
   }
 
-  async function handleReplySupportCase() {
-    const message = supportReply.trim();
-    if (!selectedSupportCase || !message) return;
-    setSupportReplying(true);
+  async function handleSupportCaseState(action, item) {
+    if (!item?.case_id) return;
+    const isHide = action === 'hide';
+    Alert.alert(
+      isHide ? 'Remove archived request?' : action === 'archive' ? 'Archive this request?' : 'Restore this request?',
+      isHide
+        ? 'This removes the request from your list on this account. ZannyChat retains the support record for service and audit purposes.'
+        : action === 'archive'
+          ? 'The resolved request will move to your archived support requests. You can restore it later.'
+          : 'This request will return to your active support list.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: isHide ? 'Remove' : action === 'archive' ? 'Archive' : 'Continue', style: isHide ? 'destructive' : 'default', onPress: async () => {
+          try {
+            await setSupportCaseState(item.case_id, action);
+            if (selectedSupportCase?.case_id === item.case_id) {
+              setSelectedSupportCase(null);
+              setSupportMessages([]);
+            }
+            await refreshSupportCases();
+          } catch (error) {
+            Alert.alert('Could not update request', error?.message || 'Please try again.');
+          }
+        } },
+      ],
+    );
+  }
+
+  async function handlePickSupportAttachments() {
+    if (!selectedSupportCase || supportAttachmentPicking) return;
+    setSupportAttachmentPicking(true);
     try {
-      await replySupportCase(selectedSupportCase.case_id, message);
+      const result = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const picked = Array.isArray(result.assets) ? result.assets : [];
+      const combined = [...supportReplyAttachments, ...picked];
+      if (combined.length > 5) {
+        Alert.alert('Five files at a time', 'A support reply can include up to five attachments.');
+        return;
+      }
+      if (combined.some((asset) => Number(asset.size) > 10 * 1024 * 1024)) {
+        Alert.alert('File is too large', 'Each support attachment must be 10 MiB or smaller.');
+        return;
+      }
+      setSupportReplyAttachments(combined);
+    } catch (error) {
+      Alert.alert('Could not attach file', error?.message || 'Choose the file again and retry.');
+    } finally {
+      setSupportAttachmentPicking(false);
+    }
+  }
+
+  async function handleReplySupportCase() {
+    const message = supportReply.trim() || (supportReplyAttachments.length ? 'Shared an attachment.' : '');
+    if (!selectedSupportCase || (!message && supportReplyAttachments.length === 0)) return;
+    setSupportReplying(true);
+    const uploaded = [];
+    try {
+      for (const asset of supportReplyAttachments) uploaded.push(await uploadSupportCaseAttachment(selectedSupportCase.case_id, asset));
+      await replySupportCase(selectedSupportCase.case_id, message, uploaded);
       setSupportReply('');
+      setSupportReplyAttachments([]);
       await handleOpenSupportCase(selectedSupportCase);
       await refreshSupportCases();
     } catch (error) {
+      await Promise.all(uploaded.map((item) => removeSupportCaseAttachment(item.path).catch(() => false)));
       Alert.alert('Reply not sent', error?.message || 'Please try again.');
     } finally {
       setSupportReplying(false);
@@ -238,21 +302,44 @@ export default function HelpScreen({ navigation, route }) {
           ) : null}
           <View style={{ height: 1, backgroundColor: colors.border }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.1 }]}>MY SUPPORT REQUESTS</Text>
-            <TouchableOpacity onPress={refreshSupportCases} accessibilityRole="button" accessibilityLabel="Refresh support requests" style={{ padding: spacing.xs }}><Ionicons name="refresh-outline" size={17} color={colors.textSecondary} /></TouchableOpacity>
+            <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.1 }]}>{showArchivedCases ? 'ARCHIVED REQUESTS' : 'MY SUPPORT REQUESTS'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <TouchableOpacity onPress={() => setShowArchivedCases((value) => !value)} accessibilityRole="button" accessibilityLabel={showArchivedCases ? 'Show active support requests' : 'Show archived support requests'} style={{ minHeight: 40, paddingHorizontal: spacing.sm, justifyContent: 'center' }}>
+                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{showArchivedCases ? 'Active' : 'Archive'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={refreshSupportCases} accessibilityRole="button" accessibilityLabel="Refresh support requests" style={{ padding: spacing.xs }}><Ionicons name="refresh-outline" size={17} color={colors.textSecondary} /></TouchableOpacity>
+            </View>
           </View>
           {supportLoading ? <Text style={[typography.caption, { color: colors.textSecondary }]}>Loading your requests…</Text> : null}
           {supportError ? <Text style={[typography.caption, { color: colors.danger || colors.textSecondary }]}>{supportError}</Text> : null}
-          {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>No support requests yet. If something is not working as expected, open a new request and our team can follow up here.</Text> : null}
+          {!supportLoading && !supportError && supportCases.length === 0 ? <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>{showArchivedCases ? 'No archived requests. Resolved requests you archive will appear here.' : 'No support requests yet. If something is not working as expected, open a new request and our team can follow up here.'}</Text> : null}
           {supportCases.map((item) => {
             const selected = selectedSupportCase?.case_id === item.case_id;
-            return <TouchableOpacity key={item.case_id} onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityLabel={'Open support case ' + item.case_number + ': ' + item.subject} accessibilityState={{ selected }} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-                <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
-                <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
+            return (
+              <View key={item.case_id} style={{ padding: spacing.md, borderRadius: 13, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary + '12' : colors.surface, gap: 4 }}>
+                <TouchableOpacity onPress={() => handleOpenSupportCase(item)} accessibilityRole="button" accessibilityLabel={'Open support case ' + item.case_number + ': ' + item.subject} accessibilityState={{ selected }} style={{ gap: 4 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+                    <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
+                    <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
+                  </View>
+                  <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
+                </TouchableOpacity>
+                {showArchivedCases ? (
+                  <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }}>
+                    <TouchableOpacity onPress={() => handleSupportCaseState('unarchive', item)} accessibilityRole="button" accessibilityLabel="Restore archived support request" style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                      <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>Restore</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleSupportCaseState('hide', item)} accessibilityRole="button" accessibilityLabel="Remove archived support request from my list" style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                      <Text style={[typography.small, { color: colors.danger || colors.textSecondary, fontWeight: '800' }]}>Remove from list</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : ['resolved', 'closed'].includes(item.status) ? (
+                  <TouchableOpacity onPress={() => handleSupportCaseState('archive', item)} accessibilityRole="button" accessibilityLabel="Archive resolved support request" style={{ alignSelf: 'flex-end', minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+                    <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>Archive</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
-              <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
-            </TouchableOpacity>;
+            );
           })}
           {selectedSupportCase ? (
             <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
@@ -261,12 +348,36 @@ export default function HelpScreen({ navigation, route }) {
                 <TouchableOpacity onPress={() => { setSelectedSupportCase(null); setSupportMessages([]); }} accessibilityRole="button" accessibilityLabel="Close support case conversation"><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
               {supportMessages.map((entry) => <View key={entry.message_id} style={{ padding: spacing.sm, borderRadius: 10, backgroundColor: colors.background, gap: 3 }}>
-                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
+                <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'system' ? 'ZannyChat automated acknowledgement' : entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
                 <Text style={[typography.caption, { color: colors.textPrimary, lineHeight: 19 }]}>{entry.body}</Text>
+                {Array.isArray(entry.attachments) ? entry.attachments.map((attachment, index) => (
+                  <TouchableOpacity key={attachment.path || index} disabled={!attachment.signedUrl} onPress={() => Linking.openURL(attachment.signedUrl).catch(() => Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.'))} accessibilityRole="button" accessibilityLabel={'Open support attachment ' + attachment.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surface, opacity: attachment.signedUrl ? 1 : 0.55 }}>
+                    <Ionicons name="document-attach-outline" size={18} color={colors.accent} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>{attachment.name}</Text>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{Math.max(1, Math.round(Number(attachment.size || 0) / 1024))} KB · {attachment.signedUrl ? 'Secure download' : 'Link unavailable'}</Text>
+                    </View>
+                    <Ionicons name="download-outline" size={17} color={colors.primary} />
+                  </TouchableOpacity>
+                )) : null}
               </View>)}
               {selectedSupportCase.status === 'closed' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This case is closed. Create a new request if you need further help.</Text> : <View style={{ gap: spacing.sm }}>
+                {supportReplyAttachments.length ? <View style={{ gap: spacing.xs }}>
+                  {supportReplyAttachments.map((asset, index) => <View key={asset.uri + index} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: 10, backgroundColor: colors.background }}>
+                    <Ionicons name="document-outline" size={17} color={colors.accent} />
+                    <Text numberOfLines={1} style={[typography.small, { color: colors.textPrimary, flex: 1 }]}>{asset.name}</Text>
+                    <TouchableOpacity onPress={() => setSupportReplyAttachments((items) => items.filter((_, itemIndex) => itemIndex !== index))} accessibilityRole="button" accessibilityLabel={'Remove attachment ' + asset.name} style={{ minWidth: 42, minHeight: 42, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close-circle-outline" size={18} color={colors.textSecondary} /></TouchableOpacity>
+                  </View>)}
+                </View> : null}
                 <TextInput value={supportReply} onChangeText={setSupportReply} multiline maxLength={5000} placeholder="Write a reply…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Reply to support request" style={[typography.body, { color: colors.textPrimary, minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: spacing.sm }]} />
-                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || !supportReply.trim()} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || !supportReply.trim() ? 0.55 : 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                  <TouchableOpacity onPress={handlePickSupportAttachments} disabled={supportReplying || supportAttachmentPicking || supportReplyAttachments.length >= 5} accessibilityRole="button" accessibilityLabel="Attach files to support reply" style={{ minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 11, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, opacity: supportReplying || supportAttachmentPicking ? 0.5 : 1 }}>
+                    <Ionicons name="attach-outline" size={18} color={colors.accent} />
+                    <Text style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>{supportAttachmentPicking ? 'Opening…' : 'Attach file'}</Text>
+                  </TouchableOpacity>
+                  <Text style={[typography.small, { color: colors.textSecondary, flex: 1, textAlign: 'right' }]}>Up to 5 files · 10 MiB each</Text>
+                </View>
+                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0)} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0) ? 0.55 : 1 }}>
                   <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? 'Sending…' : 'Send reply'}</Text>
                 </TouchableOpacity>
               </View>}
