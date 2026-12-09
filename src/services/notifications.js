@@ -167,12 +167,14 @@ export function subscribeToNotificationTaps(navigationRef) {
     const conversationId = typeof data.conversationId === 'string' ? data.conversationId : null;
     const liveType = typeof data.type === 'string' && data.type.startsWith('live_') ? data.type : null;
     const liveStreamId = typeof data.streamId === 'string' ? data.streamId : null;
+    const supportCaseId = data.type === 'support_reply' && typeof data.caseId === 'string' ? data.caseId : null;
     const actionIdentifier = response.actionIdentifier;
     const key = callId ? `call:${callId}:${actionIdentifier}`
       : groupCallId ? `group-call:${groupCallId}`
-        : conversationId ? `chat:${conversationId}`
-          : liveType ? `live:${liveType}:${data.eventId || data.replayId || liveStreamId || data.creatorId || data.followerId || 'hub'}`
-            : null;
+        : supportCaseId ? `support:${supportCaseId}`
+          : conversationId ? `chat:${conversationId}`
+            : liveType ? `live:${liveType}:${data.eventId || data.replayId || liveStreamId || data.creatorId || data.followerId || 'hub'}`
+              : null;
     if (!key || handled.has(key)) return;
     if (!navigationRef.isReady()) { pending = response; return; }
     handled.add(key);
@@ -199,6 +201,10 @@ export function subscribeToNotificationTaps(navigationRef) {
     }
     if (liveType) {
       navigationRef.navigate('LiveHub', { liveNotification: data });
+      return;
+    }
+    if (supportCaseId) {
+      navigationRef.navigate('Help', { supportCaseId });
       return;
     }
     if (conversationId) navigationRef.navigate('Chat', { conversation: { id: conversationId, participant: {} } });
