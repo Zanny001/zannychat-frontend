@@ -53,3 +53,12 @@ test('Help includes authenticated in-app support case creation and conversation 
   assert.match(screen, /SUPPORT_CATEGORIES/);
   assert.match(screen, /selectedSupportCase\.status === 'closed'/);
 });
+
+
+test('support conversations identify automated acknowledgements and offer customer-scoped archiving', () => {
+  assert.match(screen, /ZannyChat automated acknowledgement/);
+  assert.match(screen, /setSupportCaseState/);
+  assert.match(screen, /ARCHIVED REQUESTS/);
+  assert.match(screen, /Remove from list/);
+  assert.match(screen, /ZannyChat retains the support record for service and audit purposes/);
+});
