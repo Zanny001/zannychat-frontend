@@ -94,6 +94,14 @@ export async function registerForPushNotifications(expectedUserId = null) {
       vibrationPattern: [0, 250, 250, 250],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
+    await Notifications.setNotificationChannelAsync('support', {
+      name: 'Support updates',
+      description: 'Replies and updates from ZannyChat Support',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      vibrationPattern: [0, 180, 90, 180],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
   }
 
   try {
