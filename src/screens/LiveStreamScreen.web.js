@@ -1106,6 +1106,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       await refreshReplayQuota();
       setStatus('Replay recording started · auto-stops after five minutes');
     } catch (err) {
+      await refreshReplayQuota();
       setError(err?.message || 'Could not start replay recording.');
     } finally {
       setReplayBusy(false);
