@@ -1,8 +1,8 @@
 import { backendFetch, BACKEND_ENABLED } from './backendClient';
 
-export async function listSupportCases() {
+export async function listSupportCases({ archived = false } = {}) {
   if (!BACKEND_ENABLED) throw new Error('Connect to ZannyChat to view your support requests.');
-  const result = await backendFetch('/support/cases');
+  const result = await backendFetch('/support/cases?archived=' + (archived ? 'true' : 'false'));
   return Array.isArray(result?.cases) ? result.cases : [];
 }
 
@@ -24,5 +24,14 @@ export async function replySupportCase(caseId, message) {
   return backendFetch('/support/cases/' + encodeURIComponent(caseId) + '/messages', {
     method: 'POST',
     body: JSON.stringify({ message }),
+  });
+}
+
+export async function setSupportCaseState(caseId, action) {
+  if (!BACKEND_ENABLED) throw new Error('Support request management requires an active ZannyChat connection.');
+  if (!['archive', 'unarchive', 'hide', 'restore'].includes(action)) throw new Error('Choose a valid support request action.');
+  return backendFetch('/support/cases/' + encodeURIComponent(caseId) + '/state', {
+    method: 'PATCH',
+    body: JSON.stringify({ action }),
   });
 }
