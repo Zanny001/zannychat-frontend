@@ -272,7 +272,7 @@ export default function NotificationsScreen({ navigation }) {
             </View>
           </View>
           <Text style={[typography.caption, { color: colors.textSecondary, marginTop: spacing.sm, lineHeight: 19 }]}>
-            Uses your device's local time. This only suppresses banners and sounds while ZannyChat is open; background push alerts are controlled by your device and notification service.
+            Uses your device's local time. Background message and support notifications remain visible but are sent silently during quiet hours. Incoming calls can still ring.
           </Text>
           </GlassCard>
         </View>
