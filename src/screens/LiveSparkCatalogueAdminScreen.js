@@ -155,15 +155,23 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
                 <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Payment & payout readiness</Text>
                 {runtimeConfiguration ? [
                   { label: 'Paystack secret configured', ready: runtimeConfiguration.paystackSecretConfigured },
-                  { label: 'Paystack webhook secret configured', ready: runtimeConfiguration.paystackWebhookSecretConfigured },
+                  {
+                    label: 'Paystack v2 webhook signing secret (optional)',
+                    ready: runtimeConfiguration.paystackWebhookSecretConfigured,
+                    notReadyLabel: runtimeConfiguration.paystackWebhookLegacyVerificationAvailable ? 'LEGACY SIGNATURE AVAILABLE' : 'NOT CONFIGURED',
+                  },
                   { label: 'LIVE purchases enabled', ready: runtimeConfiguration.purchasesEnabled },
                   { label: 'Purchase risk webhooks ready', ready: runtimeConfiguration.riskWebhooksReady },
                   { label: 'Google Play billing enabled', ready: runtimeConfiguration.googlePlayBillingEnabled },
                   { label: 'Creator payouts enabled', ready: runtimeConfiguration.payoutsEnabled },
+                  { label: 'Payout provider configured', ready: runtimeConfiguration.payoutProviderConfigured },
+                  { label: 'Transfer OTP disabled (explicit payout gate)', ready: runtimeConfiguration.payoutTransferOtpDisabled },
+                  { label: 'Payout fee policy configured', ready: runtimeConfiguration.payoutFeePolicyConfigured },
+                  { label: 'Payout environment gates configured', ready: runtimeConfiguration.payoutEnvironmentGatesConfigured },
                 ].map((item) => (
                   <View key={item.label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>{item.label}</Text>
-                    <Text style={{ color: item.ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900', fontSize: 11 }}>{item.ready ? 'READY' : 'OFF / NOT CONFIGURED'}</Text>
+                    <Text style={{ color: item.ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900', fontSize: 11 }}>{item.ready ? 'READY' : (item.notReadyLabel || 'OFF / NOT CONFIGURED')}</Text>
                   </View>
                 )) : <Text style={[typography.caption, { color: colors.textSecondary }]}>Runtime readiness is unavailable.</Text>}
               </View>
