@@ -358,9 +358,14 @@ export default function ChatScreen({ route, navigation }) {
       return;
     }
     lastSuggestedFor.current = last.id;
-    fetchSmartReplies(conversation.id).then((replies) => {
-      setSuggestions(Array.isArray(replies) && replies.length ? replies : QUICK_REPLY_FALLBACKS);
-    });
+    fetchSmartReplies(conversation.id)
+      .then((replies) => {
+        setSuggestions(Array.isArray(replies) && replies.length ? replies : QUICK_REPLY_FALLBACKS);
+      })
+      .catch((error) => {
+        console.warn('[chat] smart replies unavailable; using quick replies:', error?.message || error);
+        setSuggestions(QUICK_REPLY_FALLBACKS);
+      });
   }, [messages, conversation.id, isMineMessage]);
 
   async function handleSend(text, existingRequestId = null, existingReplyToId = undefined) {
