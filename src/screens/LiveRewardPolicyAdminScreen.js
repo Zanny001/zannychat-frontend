@@ -31,6 +31,9 @@ function validUuid(value) {
 export default function LiveRewardPolicyAdminScreen({ navigation }) {
   const { colors, spacing, typography, layout } = useTheme();
   const [rules, setRules] = useState([]);
+  const [rulesAvailable, setRulesAvailable] = useState(false);
+  const [tiersAvailable, setTiersAvailable] = useState(false);
+  const [auditAvailable, setAuditAvailable] = useState(false);
   const [activationReady, setActivationReady] = useState(false);
   const [activationBlockReason, setActivationBlockReason] = useState('Settlement readiness has not been verified.');
   const [assignments, setAssignments] = useState([]);
@@ -54,12 +57,13 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
       getLiveCreatorRewardTierAudit(),
     ]);
     if (rulesResult.status === 'fulfilled') {
+      setRulesAvailable(true);
       setRules(Array.isArray(rulesResult.value?.rules) ? rulesResult.value.rules : []);
       setActivationReady(rulesResult.value?.activationReady === true);
       setActivationBlockReason(rulesResult.value?.activationBlockReason || 'Provider settlement deductions, applicable tax treatment and refund/chargeback reconciliation must be verified before activation.');
-    } else { setActivationReady(false); setActivationBlockReason('Reward policy readiness could not be verified.'); }
-    if (tiersResult.status === 'fulfilled') setAssignments(Array.isArray(tiersResult.value?.assignments) ? tiersResult.value.assignments : []);
-    if (auditResult.status === 'fulfilled') setAudit(Array.isArray(auditResult.value?.audit) ? auditResult.value.audit : []);
+    } else { setRulesAvailable(false); setActivationReady(false); setActivationBlockReason('Reward policy readiness could not be verified.'); }
+    if (tiersResult.status === 'fulfilled') { setTiersAvailable(true); setAssignments(Array.isArray(tiersResult.value?.assignments) ? tiersResult.value.assignments : []); } else setTiersAvailable(false);
+    if (auditResult.status === 'fulfilled') { setAuditAvailable(true); setAudit(Array.isArray(auditResult.value?.audit) ? auditResult.value.audit : []); } else setAuditAvailable(false);
     const failed = [rulesResult, tiersResult, auditResult].find((item) => item.status === 'rejected');
     if (failed) setError(failed.reason?.message || 'Creator reward policy data could not be loaded.');
     setLoading(false);
@@ -193,7 +197,7 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
 
         <View style={{ gap: 10 }}>
           <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '900' }}>Current premium assignments</Text>
-          {loading ? <ActivityIndicator color={colors.primary} /> : assignments.length === 0 ? <Text style={{ color: colors.textSecondary }}>No creators are currently assigned to a premium tier. All creators default to the 75% standard rate once the standard rule is activated.</Text> : assignments.map((assignment) => (
+          {loading ? <ActivityIndicator color={colors.primary} /> : !tiersAvailable ? <Text style={{ color: colors.textSecondary }}>Tier assignment service is unavailable. No creator tier is assumed.</Text> : assignments.length === 0 ? <Text style={{ color: colors.textSecondary }}>No creators are currently assigned to a premium tier. All creators default to the 75% standard rate once the standard rule is activated.</Text> : assignments.map((assignment) => (
             <View key={assignment.creator_id} style={[card, { padding: 12 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ color: colors.textPrimary, fontWeight: '900', flex: 1 }}>{tierLabel(assignment.tier_key)}</Text>
@@ -209,7 +213,7 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
 
         <View style={{ gap: 10 }}>
           <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '900' }}>Tier audit trail</Text>
-          {loading ? <ActivityIndicator color={colors.primary} /> : audit.length === 0 ? <Text style={{ color: colors.textSecondary }}>No creator tier changes have been recorded.</Text> : audit.slice(0, 20).map((item) => (
+          {loading ? <ActivityIndicator color={colors.primary} /> : !auditAvailable ? <Text style={{ color: colors.textSecondary }}>Tier audit service is unavailable. No empty-history claim is made.</Text> : audit.length === 0 ? <Text style={{ color: colors.textSecondary }}>No creator tier changes have been recorded.</Text> : audit.slice(0, 20).map((item) => (
             <View key={item.id} style={[card, { padding: 12 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ color: colors.textPrimary, fontWeight: '900', flex: 1 }}>{item.action === 'reset' ? 'Returned to standard' : 'Tier assigned'} · {tierLabel(item.new_tier_key)}</Text>
@@ -225,7 +229,7 @@ export default function LiveRewardPolicyAdminScreen({ navigation }) {
 
         <View style={{ gap: 10 }}>
           <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '900' }}>Standard policy history</Text>
-          {loading ? <ActivityIndicator color={colors.primary} /> : rules.length === 0 ? <Text style={{ color: colors.textSecondary }}>No standard reward policy has been configured. Earnings remain disabled.</Text> : rules.map((rule) => (
+          {loading ? <ActivityIndicator color={colors.primary} /> : !rulesAvailable ? <Text style={{ color: colors.textSecondary }}>Policy service is unavailable. No active or inactive state is assumed.</Text> : rules.length === 0 ? <Text style={{ color: colors.textSecondary }}>No standard reward policy has been configured. Earnings remain disabled.</Text> : rules.map((rule) => (
             <View key={rule.id} style={{ borderRadius: 15, borderWidth: 1, borderColor: rule.is_active ? colors.primary : colors.border, backgroundColor: colors.surface, padding: 14, gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>75% creator · 25% platform</Text>
