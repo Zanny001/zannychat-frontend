@@ -346,10 +346,34 @@ export default function HelpScreen({ navigation, route }) {
               {supportMessages.map((entry) => <View key={entry.message_id} style={{ padding: spacing.sm, borderRadius: 10, backgroundColor: colors.background, gap: 3 }}>
                 <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'system' ? 'ZannyChat automated acknowledgement' : entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
                 <Text style={[typography.caption, { color: colors.textPrimary, lineHeight: 19 }]}>{entry.body}</Text>
+                {Array.isArray(entry.attachments) ? entry.attachments.map((attachment, index) => (
+                  <TouchableOpacity key={attachment.path || index} disabled={!attachment.signedUrl} onPress={() => Linking.openURL(attachment.signedUrl).catch(() => Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.'))} accessibilityRole="button" accessibilityLabel={'Open support attachment ' + attachment.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surface, opacity: attachment.signedUrl ? 1 : 0.55 }}>
+                    <Ionicons name="document-attach-outline" size={18} color={colors.accent} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>{attachment.name}</Text>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{Math.max(1, Math.round(Number(attachment.size || 0) / 1024))} KB · {attachment.signedUrl ? 'Secure download' : 'Link unavailable'}</Text>
+                    </View>
+                    <Ionicons name="download-outline" size={17} color={colors.primary} />
+                  </TouchableOpacity>
+                )) : null}
               </View>)}
               {selectedSupportCase.status === 'closed' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This case is closed. Create a new request if you need further help.</Text> : <View style={{ gap: spacing.sm }}>
+                {supportReplyAttachments.length ? <View style={{ gap: spacing.xs }}>
+                  {supportReplyAttachments.map((asset, index) => <View key={asset.uri + index} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: 10, backgroundColor: colors.background }}>
+                    <Ionicons name="document-outline" size={17} color={colors.accent} />
+                    <Text numberOfLines={1} style={[typography.small, { color: colors.textPrimary, flex: 1 }]}>{asset.name}</Text>
+                    <TouchableOpacity onPress={() => setSupportReplyAttachments((items) => items.filter((_, itemIndex) => itemIndex !== index))} accessibilityRole="button" accessibilityLabel={'Remove attachment ' + asset.name} style={{ minWidth: 42, minHeight: 42, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close-circle-outline" size={18} color={colors.textSecondary} /></TouchableOpacity>
+                  </View>)}
+                </View> : null}
                 <TextInput value={supportReply} onChangeText={setSupportReply} multiline maxLength={5000} placeholder="Write a reply…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Reply to support request" style={[typography.body, { color: colors.textPrimary, minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: spacing.sm }]} />
-                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || !supportReply.trim()} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || !supportReply.trim() ? 0.55 : 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                  <TouchableOpacity onPress={handlePickSupportAttachments} disabled={supportReplying || supportAttachmentPicking || supportReplyAttachments.length >= 5} accessibilityRole="button" accessibilityLabel="Attach files to support reply" style={{ minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 11, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, opacity: supportReplying || supportAttachmentPicking ? 0.5 : 1 }}>
+                    <Ionicons name="attach-outline" size={18} color={colors.accent} />
+                    <Text style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>{supportAttachmentPicking ? 'Opening…' : 'Attach file'}</Text>
+                  </TouchableOpacity>
+                  <Text style={[typography.small, { color: colors.textSecondary, flex: 1, textAlign: 'right' }]}>Up to 5 files · 10 MiB each</Text>
+                </View>
+                <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0)} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0) ? 0.55 : 1 }}>
                   <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? 'Sending…' : 'Send reply'}</Text>
                 </TouchableOpacity>
               </View>}
