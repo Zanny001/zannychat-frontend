@@ -154,8 +154,23 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
     if (!eligibility?.enabled || !selectedBeneficiaryId || withdrawing) return;
     const naira = Number(amountNaira);
     const amountMinor = Math.round(naira * 100);
-    if (!Number.isFinite(naira) || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid withdrawal amount in naira.');
+    if (!/^\\d+(?:\\.\\d{1,2})?$/.test(amountNaira.trim())
+        || !Number.isFinite(naira) || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+      setError('Enter a valid withdrawal amount with no more than two decimal places.');
+      return;
+    }
+    const availableMinor = Number(earnings?.availableMinor);
+    if (!Number.isSafeInteger(availableMinor) || availableMinor < 0) {
+      setError('Your available creator earnings could not be confirmed. Refresh and try again.');
+      return;
+    }
+    if (amountMinor > availableMinor) {
+      setError('The requested amount is greater than your available creator earnings.');
+      return;
+    }
+    if (Number.isSafeInteger(eligibility?.minimumWithdrawalMinor)
+        && amountMinor < eligibility.minimumWithdrawalMinor) {
+      setError('The requested amount is below the current minimum withdrawal.');
       return;
     }
     setWithdrawing(true);
@@ -367,6 +382,9 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>{formatNaira(item.amount_minor)}</Text>
                   <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{new Date(item.requested_at).toLocaleString()}</Text>
+                  {item.provider_reference ? <Text selectable style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Reference: {item.provider_reference}</Text> : null}
+                  {item.failure_message ? <Text style={[typography.caption, { color: colors.danger || '#D65A72', marginTop: 3 }]}>{item.failure_message}</Text> : null}
+                  {item.completed_at ? <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Completed: {new Date(item.completed_at).toLocaleString()}</Text> : null}
                 </View>
                 <Text style={[typography.caption, { color: item.status === 'paid' ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900' }]}>{item.status.toUpperCase()}</Text>
               </View>
