@@ -1,0 +1,40 @@
+name: Generate safe frontend npm audit updates
+
+on:
+  push:
+    branches:
+      - chore/generate-frontend-audit-fix-20261209
+
+permissions:
+  contents: read
+
+jobs:
+  audit-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Apply non-breaking npm audit fixes
+        run: npm audit fix
+      - name: Capture audit result and lockfile diff
+        run: |
+          set +e
+          npm audit --audit-level=high > audit-after-fix.txt 2>&1
+          AUDIT_STATUS=$?
+          set -e
+          git diff -- package.json package-lock.json > dependency-fix.diff
+          echo "npm audit exit code after non-force fix: $AUDIT_STATUS"
+          cat audit-after-fix.txt
+          mkdir -p audit-fix-output
+          cp package.json package-lock.json audit-after-fix.txt dependency-fix.diff audit-fix-output/
+      - name: Upload candidate dependency updates
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-audit-fix-candidate
+          path: audit-fix-output/
+          if-no-files-found: error
