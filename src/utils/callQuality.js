@@ -80,15 +80,18 @@ export async function collectLiveKitCallQualitySample(room, { platform = 'unknow
   else if (connectionState === 'connecting') iceState = 'checking';
   if (!QUALITY_ICE_STATES.has(iceState)) iceState = 'unknown';
 
+  const medianRtt = median(rttSeconds);
+  const medianJitter = median(jitterSeconds);
+  const medianBitrate = median(availableBitrates);
   return {
     platform: allowedPlatform,
     sampleType: allowedSampleType,
     connectionState,
     iceState,
-    rttMs: metric(median(rttSeconds) * 1000, 5000),
-    jitterMs: metric(median(jitterSeconds) * 1000, 1000),
+    rttMs: medianRtt === null ? null : metric(medianRtt * 1000, 5000),
+    jitterMs: medianJitter === null ? null : metric(medianJitter * 1000, 1000),
     packetLossPct: packetTotal > 0 ? metric((packetsLost / packetTotal) * 100, 100) : null,
-    availableOutgoingBitrateKbps: metric(median(availableBitrates) / 1000, 50000),
+    availableOutgoingBitrateKbps: medianBitrate === null ? null : metric(medianBitrate / 1000, 50000),
     connectionSetupMs: metric(connectionSetupMs, 120000),
   };
 }
