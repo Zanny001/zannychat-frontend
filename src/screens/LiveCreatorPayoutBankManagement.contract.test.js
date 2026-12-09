@@ -38,3 +38,19 @@ test('creators can request payout verification review without submitting identit
   assert.ok(screen.includes("Never submit BVN, NIN, passwords, bank credentials or identity documents"));
   assert.ok(screen.includes("authorised reviewer must verify your identity through an approved external process"));
 });
+
+
+test('withdrawal form validates currency precision, cleared balance and minimum before sending', () => {
+  assert.ok(screen.includes('no more than two decimal places'));
+  assert.ok(screen.includes('available creator earnings could not be confirmed'));
+  assert.ok(screen.includes('greater than your available creator earnings'));
+  assert.ok(screen.includes('below the current minimum withdrawal'));
+  assert.ok(screen.includes('amountMinor > availableMinor'));
+  assert.ok(screen.includes('amountMinor < eligibility.minimumWithdrawalMinor'));
+});
+
+test('payout history displays provider reference and final transfer outcome details', () => {
+  assert.ok(screen.includes('Reference: {item.provider_reference}'));
+  assert.ok(screen.includes('{item.failure_message}'));
+  assert.ok(screen.includes('Completed: {new Date(item.completed_at).toLocaleString()}'));
+});
