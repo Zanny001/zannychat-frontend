@@ -12,7 +12,14 @@ function formatNaira(amountMinor) {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount / 100);
 }
 
-function rewardTierLabel(key) {\n  if (key === 'high_performing') return 'Verified high-performing';\n  if (key === 'elite') return 'Elite';\n  if (key === 'legacy') return 'Historical policy';\n  return 'Standard';\n}\n\nfunction Surface({ children, colors, style }) {
+function rewardTierLabel(key) {
+  if (key === 'high_performing') return 'Verified high-performing';
+  if (key === 'elite') return 'Elite';
+  if (key === 'legacy') return 'Historical policy';
+  return 'Standard';
+}
+
+function Surface({ children, colors, style }) {
   return <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 20, padding: 16 }, style]}>{children}</View>;
 }
 
