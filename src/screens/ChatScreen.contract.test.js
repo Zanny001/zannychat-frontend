@@ -167,3 +167,10 @@ test('pending attachment and message recovery actions meet the shared 48-point m
   assert.match(screen, /accessibilityLabel="Retry loading pending attachments" style=\{\{ alignSelf: 'flex-end', minHeight: 48/);
   assert.match(screen, /accessibilityLabel="Retry loading pending messages" style=\{\{ alignSelf: 'flex-end', minHeight: 48/);
 });
+
+
+test('chat keeps useful quick replies available when the optional AI suggestion service is unavailable', () => {
+  assert.match(screen, /QUICK_REPLY_FALLBACKS/);
+  assert.match(screen, /Array\.isArray\(replies\) && replies\.length \? replies : QUICK_REPLY_FALLBACKS/);
+  assert.match(screen, /Send suggested reply/);
+});
