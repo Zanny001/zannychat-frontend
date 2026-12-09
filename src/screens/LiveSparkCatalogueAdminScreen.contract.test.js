@@ -48,6 +48,10 @@ test('Sparks catalogue administration shows server-owned aggregate economy recon
   assert.match(screen, /LEGACY SIGNATURE AVAILABLE/);
   assert.match(screen, /Purchase risk webhooks ready/);
   assert.match(screen, /Google Play billing enabled/);
+  assert.match(screen, /Google Play API service account configured/);
+  assert.match(screen, /Google Play Pub\/Sub audience configured/);
+  assert.match(screen, /Google Play Pub\/Sub push identity configured/);
+  assert.match(screen, /Google Play refund notifications ready/);
   assert.match(screen, /Creator payouts enabled/);
   assert.match(screen, /Payout provider configured/);
   assert.match(screen, /Transfer OTP disabled \(explicit payout gate\)/);
