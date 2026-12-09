@@ -26,6 +26,7 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
   const { colors, spacing, typography, layout } = useTheme();
   const [packages, setPackages] = useState([]);
   const [reconciliation, setReconciliation] = useState(null);
+  const [runtimeConfiguration, setRuntimeConfiguration] = useState(null);
   const [reconciliationError, setReconciliationError] = useState('');
   const [provider, setProvider] = useState('paystack');
   const [packageId, setPackageId] = useState('');
@@ -50,9 +51,11 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
     }
     if (reconciliationResult.status === 'fulfilled') {
       setReconciliation(reconciliationResult.value?.reconciliation || null);
+      setRuntimeConfiguration(reconciliationResult.value?.runtimeConfiguration || null);
       setReconciliationError('');
     } else {
       setReconciliation(null);
+      setRuntimeConfiguration(null);
       setReconciliationError(reconciliationResult.reason?.message || 'Economy reconciliation is temporarily unavailable.');
     }
     setLoading(false);
@@ -148,6 +151,22 @@ export default function LiveSparkCatalogueAdminScreen({ navigation }) {
               <Text style={[typography.caption, { color: colors.textSecondary }]}>
                 Last checked: {reconciliation.checkedAt ? new Date(reconciliation.checkedAt).toLocaleString() : '—'}
               </Text>
+              <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 7 }}>
+                <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Payment & payout readiness</Text>
+                {runtimeConfiguration ? [
+                  { label: 'Paystack secret configured', ready: runtimeConfiguration.paystackSecretConfigured },
+                  { label: 'Paystack webhook secret configured', ready: runtimeConfiguration.paystackWebhookSecretConfigured },
+                  { label: 'LIVE purchases enabled', ready: runtimeConfiguration.purchasesEnabled },
+                  { label: 'Purchase risk webhooks ready', ready: runtimeConfiguration.riskWebhooksReady },
+                  { label: 'Google Play billing enabled', ready: runtimeConfiguration.googlePlayBillingEnabled },
+                  { label: 'Creator payouts enabled', ready: runtimeConfiguration.payoutsEnabled },
+                ].map((item) => (
+                  <View key={item.label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>{item.label}</Text>
+                    <Text style={{ color: item.ready ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900', fontSize: 11 }}>{item.ready ? 'READY' : 'OFF / NOT CONFIGURED'}</Text>
+                  </View>
+                )) : <Text style={[typography.caption, { color: colors.textSecondary }]}>Runtime readiness is unavailable.</Text>}
+              </View>
             </>
           ) : (
             <Text style={[typography.caption, { color: colors.textSecondary }]}>
