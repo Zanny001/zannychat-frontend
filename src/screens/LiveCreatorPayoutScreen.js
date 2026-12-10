@@ -14,6 +14,7 @@ import {
   getLiveCreatorPayoutHistory,
   getLiveCreatorPayoutReviewAccess,
   getLiveCreatorRewardPolicyAccess,
+  requestLiveCreatorPayoutVerification,
   requestLiveCreatorPayout,
 } from '../services/liveEconomyService';
 
@@ -41,6 +42,7 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [savingBank, setSavingBank] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [requestingVerification, setRequestingVerification] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [canReviewPayouts, setCanReviewPayouts] = useState(false);
@@ -121,6 +123,22 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
         },
       ],
     );
+  };
+
+  const requestVerification = async () => {
+    if (!['unverified', 'rejected'].includes(eligibility?.verificationStatus) || requestingVerification) return;
+    setRequestingVerification(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await requestLiveCreatorPayoutVerification();
+      setNotice(result?.message || 'Your payout verification request has been submitted for review.');
+      await load();
+    } catch (requestError) {
+      setError(requestError?.message || 'Could not submit your payout verification request.');
+    } finally {
+      setRequestingVerification(false);
+    }
   };
 
   const performWithdrawal = async () => {
@@ -232,6 +250,30 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
           </Text>
           {eligibility?.minimumWithdrawalMinor ? <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 7 }]}>Minimum withdrawal: {formatNaira(eligibility.minimumWithdrawalMinor)}</Text> : null}
         </Surface>
+
+        {['unverified', 'rejected'].includes(eligibility?.verificationStatus) ? (
+          <Surface colors={colors} style={{ gap: 10 }}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Request creator verification</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              Submit a secure request for the finance team to review your payout profile. Do not send BVN, NIN, passwords or identity documents in this screen. A reviewer will use the approved verification process and record a non-sensitive case reference.
+            </Text>
+            <TouchableOpacity onPress={requestVerification} accessibilityRole="button" accessibilityLabel="Request creator payout verification"
+              disabled={requestingVerification}
+              style={{ minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: requestingVerification ? 0.55 : 1 }}>
+              {requestingVerification ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Request verification review</Text>}
+            </TouchableOpacity>
+          </Surface>
+        ) : eligibility?.verificationStatus === 'pending' ? (
+          <Surface colors={colors}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Verification request pending</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]}>Your payout profile is waiting for an authorized review. Withdrawals remain unavailable until verification and all payout controls are approved.</Text>
+          </Surface>
+        ) : eligibility?.verificationStatus === 'verified' && eligibility?.payoutHold === true ? (
+          <Surface colors={colors}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Verification approved · payout hold active</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]}>Your identity review is complete, but a separate payout hold still blocks withdrawals. Only authorized finance staff can review that hold.</Text>
+          </Surface>
+        ) : null}
 
         {eligibility?.providerConfigured ? (
           <View style={{ gap: 10 }}>
