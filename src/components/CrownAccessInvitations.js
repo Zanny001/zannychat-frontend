@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { listMyStaffInvitations, acceptMyStaffInvitation, declineMyStaffInvitation } from '../services/staffInvitations';
@@ -12,6 +12,7 @@ export default function CrownAccessInvitations() {
   const [passwords, setPasswords] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [portalReady, setPortalReady] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -40,7 +41,8 @@ export default function CrownAccessInvitations() {
         }
         await acceptMyStaffInvitation(invitation.id, password);
         setPasswords((current) => ({ ...current, [invitation.id]: '' }));
-        setNotice('Crown Access accepted. Your independent administrator credentials are ready. Sign in through the ZannyChat Admin portal.');
+        setPortalReady(true);
+        setNotice('Crown Access accepted. Your independent administrator credentials are ready. Open the ZannyChat Admin portal below and sign in with your invited email and the separate password you just created.');
       } else {
         await declineMyStaffInvitation(invitation.id);
         setNotice('Invitation declined. It can no longer be accepted.');
@@ -71,6 +73,19 @@ export default function CrownAccessInvitations() {
       {loading ? <Text style={[typography.caption, { color: colors.textSecondary }]}>Checking for invitations…</Text> : null}
       {error ? <Text accessibilityRole="alert" style={[typography.caption, { color: colors.warning, lineHeight: 20 }]}>{error}</Text> : null}
       {notice ? <Text accessibilityRole="status" style={[typography.caption, { color: colors.primary, lineHeight: 20 }]}>{notice}</Text> : null}
+
+      {portalReady ? (
+        <View style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 16, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.background }}>
+          <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Your administrator workspace is ready</Text>
+          <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>Continue to the secure ZannyChat Admin sign-in page. Your normal chat password is not used here.</Text>
+          <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>zannychat-admin.vercel.app/sign-in</Text>
+          <TouchableOpacity onPress={() => Linking.openURL('https://zannychat-admin.vercel.app/sign-in').catch(() => setError('Could not open the admin portal. Enter the address above in your browser.'))} accessibilityRole="link" style={{ minHeight: 48, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
+            <Ionicons name="open-outline" size={18} color="#FFFFFF" />
+            <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>Open ZannyChat Admin</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       {!loading && invitations.length === 0 && !error ? (
         <View style={{ alignItems: 'center', paddingVertical: spacing.md, gap: spacing.xs }}>
           <Ionicons name="shield-checkmark-outline" size={26} color={colors.textSecondary} />
