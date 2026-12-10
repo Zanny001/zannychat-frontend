@@ -155,9 +155,11 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
     try {
       const result = await requestLiveCreatorPayout({ beneficiaryId: selectedBeneficiaryId, amountMinor });
       setAmountNaira('');
-      setNotice(result?.payout?.reconciliationPending
-        ? 'Your request is reserved while the payment provider confirms the transfer. Do not submit another request.'
-        : 'Withdrawal request submitted. Follow its status in payout history.');
+      setNotice(result?.payout?.reviewStatus === 'pending'
+        ? 'Your withdrawal is reserved and awaiting finance review. It will be sent to ZannyPay only after approval.'
+        : result?.payout?.reconciliationPending
+          ? 'Your approved request is reserved while ZannyPay confirms the transfer. Do not submit another request.'
+          : 'Withdrawal request submitted. Follow its review and transfer status in payout history.');
       await load();
     } catch (withdrawError) {
       setError(withdrawError?.message || 'Could not submit this withdrawal.');
@@ -357,7 +359,7 @@ export default function LiveCreatorPayoutScreen({ navigation }) {
                   <Text style={{ color: colors.textPrimary, fontWeight: '800' }}>{formatNaira(item.amount_minor)}</Text>
                   <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{new Date(item.requested_at).toLocaleString()}</Text>
                 </View>
-                <Text style={[typography.caption, { color: item.status === 'paid' ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900' }]}>{item.status.toUpperCase()}</Text>
+                <Text style={[typography.caption, { color: item.status === 'paid' ? (colors.success || colors.primary) : colors.textSecondary, fontWeight: '900' }]}>{item.review_status === 'pending' ? 'AWAITING REVIEW' : item.review_status === 'rejected' ? 'REJECTED' : item.status.toUpperCase()}</Text>
               </View>
             </Surface>
           ))}
