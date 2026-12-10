@@ -21,11 +21,14 @@ loadNotificationPrefs();
 Notifications.setNotificationHandler({
   handleNotification: async ({ notification } = {}) => {
     const prefs = getNotificationPrefs();
-    const isIncomingCall = notification?.request?.content?.data?.type === 'incoming_call';
+    const notificationType = notification?.request?.content?.data?.type;
+    const isIncomingCall = notificationType === 'incoming_call';
+    const isSupportUpdate = notificationType === 'support_reply';
+    const supportUpdatesEnabled = prefs.supportUpdatesEnabled !== false;
     const quietNow = shouldQuietForegroundNotification(new Date(), prefs);
     return {
-      shouldShowAlert: prefs.bannersEnabled && !quietNow,
-      shouldPlaySound: !isIncomingCall && prefs.soundEnabled && !quietNow,
+      shouldShowAlert: prefs.bannersEnabled && (!isSupportUpdate || supportUpdatesEnabled) && !quietNow,
+      shouldPlaySound: !isIncomingCall && prefs.soundEnabled && (!isSupportUpdate || supportUpdatesEnabled) && !quietNow,
       shouldSetBadge: false,
     };
   },
@@ -41,6 +44,53 @@ Notifications.setNotificationHandler({
 // IMPORTANT: remote push requires a physical device AND a development
 // build — it does not work in Expo Go on Android (SDK 53+) or in
 // Snack's Web/iframe preview at all. See the frontend README.
+function buildServerPushPreferenceFields(prefs = {}) {
+  let timezone = 'UTC';
+  try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) {}
+  return {
+    sound_enabled: prefs.soundEnabled !== false,
+    support_updates_enabled: prefs.supportUpdatesEnabled !== false,
+    quiet_hours_enabled: Boolean(prefs.quietHoursEnabled),
+    quiet_hours_start: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursStart || '') ? prefs.quietHoursStart : '22:00',
+    quiet_hours_end: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursEnd || '') ? prefs.quietHoursEnd : '08:00',
+    timezone: String(timezone).slice(0, 64),
+  };
+}
+
+function isMissingPushPreferenceColumns(error) {
+  return ['42703', 'PGRST204'].includes(error?.code)
+    || /column .* does not exist|could not find the .* column|schema cache/i.test(error?.message || '');
+}
+
+export async function syncPushNotificationPreferences(prefs = getNotificationPrefs()) {
+  if (!SUPABASE_ENABLED || !supabase || !prefs?.pushEnabled || !Device.isDevice) return false;
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status !== 'granted') return false;
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
+  if (!projectId) return false;
+  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+  if (!token) return false;
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!authData?.user) return false;
+  const baseTokenRow = {
+    user_id: authData.user.id,
+    expo_push_token: token,
+    platform: Platform.OS,
+    updated_at: new Date().toISOString(),
+  };
+  let { error } = await supabase.from('push_tokens')
+    .upsert({ ...baseTokenRow, ...buildServerPushPreferenceFields(prefs) }, { onConflict: 'expo_push_token' });
+  if (error && isMissingPushPreferenceColumns(error)) {
+    const fallback = await supabase.from('push_tokens').upsert(baseTokenRow, { onConflict: 'expo_push_token' });
+    error = fallback.error;
+    if (!error) return false;
+  }
+  if (error) throw error;
+  try { await persistExpoPushToken({ storage: AsyncStorage, userId: authData.user.id, token }); } catch (_) {}
+  return true;
+}
+
 export async function registerForPushNotifications(expectedUserId = null) {
   try {
     await Notifications.setNotificationCategoryAsync('incoming-call', [
@@ -87,6 +137,13 @@ export async function registerForPushNotifications(expectedUserId = null) {
       vibrationPattern: [0, 180, 90, 180],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
+    await Notifications.setNotificationChannelAsync('default-silent', {
+      name: 'Messages and activity (silent)',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null,
+      vibrationPattern: [],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
     await Notifications.setNotificationChannelAsync('calls', {
       name: 'Incoming calls',
       importance: Notifications.AndroidImportance.MAX,
@@ -102,6 +159,14 @@ export async function registerForPushNotifications(expectedUserId = null) {
       vibrationPattern: [0, 180, 90, 180],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
+    await Notifications.setNotificationChannelAsync('support-silent', {
+      name: 'Support updates (silent)',
+      description: 'Silent replies and updates from ZannyChat Support',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null,
+      vibrationPattern: [],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
   }
 
   try {
@@ -110,17 +175,19 @@ export async function registerForPushNotifications(expectedUserId = null) {
     if (authError) throw authError;
     if (!authData?.user || (expectedUserId && authData.user.id !== expectedUserId)) return null;
 
-    const { error: tokenError } = await supabase
-      .from('push_tokens')
-      .upsert(
-        {
-          user_id: expectedUserId || authData.user.id,
-          expo_push_token: token,
-          platform: Platform.OS,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'expo_push_token' }
-      );
+    const baseTokenRow = {
+      user_id: expectedUserId || authData.user.id,
+      expo_push_token: token,
+      platform: Platform.OS,
+      updated_at: new Date().toISOString(),
+    };
+    let { error: tokenError } = await supabase.from('push_tokens')
+      .upsert({ ...baseTokenRow, ...buildServerPushPreferenceFields(prefs) }, { onConflict: 'expo_push_token' });
+    if (tokenError && isMissingPushPreferenceColumns(tokenError)) {
+      const fallback = await supabase.from('push_tokens')
+        .upsert(baseTokenRow, { onConflict: 'expo_push_token' });
+      tokenError = fallback.error;
+    }
     if (tokenError) throw tokenError;
 
     // Keep this device's token locally so device-local sign-out can revoke

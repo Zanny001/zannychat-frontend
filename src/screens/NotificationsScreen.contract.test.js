@@ -12,7 +12,7 @@ test('push registration respects the persisted master preference on app startup'
 });
 
 test('push registration only reports success after the token is saved', () => {
-  assert.match(service, /const \{ error: tokenError \} = await supabase/);
+  assert.match(service, /let \{ error: tokenError \} = await supabase\.from\('push_tokens'\)/);
   assert.match(service, /if \(tokenError\) throw tokenError/);
   assert.match(service, /const \{ data: authData, error: authError \} = await supabase\.auth\.getUser\(\)/);
 });
@@ -59,4 +59,23 @@ test('notification settings use a Crown Aurora control-center hierarchy', () => 
   assert.match(screen, /MAKE ROOM FOR QUIET/);
   assert.match(screen, /CONVERSATION CONTROL/);
   assert.match(screen, /Choose how ZannyChat reaches you/);
+});
+
+
+test('support updates can be muted per device and background sound preferences are synced', () => {
+  const prefs = fs.readFileSync(new URL('../services/notificationPrefs.js', import.meta.url), 'utf8');
+  assert.match(prefs, /supportUpdatesEnabled: true/);
+  assert.match(screen, /label="Support updates"/);
+  assert.match(screen, /supportUpdatesEnabled/);
+  assert.match(screen, /syncPushNotificationPreferences\(next\)/);
+  assert.match(service, /support_updates_enabled: prefs\.supportUpdatesEnabled !== false/);
+  assert.match(service, /sound_enabled: prefs\.soundEnabled !== false/);
+});
+
+test('quiet hours are synced to the backend using the device timezone', () => {
+  assert.match(service, /quiet_hours_enabled: Boolean\(prefs\.quietHoursEnabled\)/);
+  assert.match(service, /quiet_hours_start: \/\^\(\[01\]\[0-9\]\|2\[0-3\]\):\[0-5\]\[0-9\]\$\/\.test\(prefs\.quietHoursStart/);
+  assert.match(service, /quiet_hours_end: \/\^\(\[01\]\[0-9\]\|2\[0-3\]\):\[0-5\]\[0-9\]\$\/\.test\(prefs\.quietHoursEnd/);
+  assert.match(service, /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/);
+  assert.match(screen, /Background message and support notifications remain visible but are sent silently during quiet hours/);
 });

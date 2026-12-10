@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Switch, TextInput, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Switch, TextInput, Alert, Platform, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
 import { getNotificationPrefs, getNotificationPrefsPersistenceError, loadNotificationPrefs, setNotificationPrefs } from '../services/notificationPrefs';
-import { registerForPushNotifications, unregisterPushNotifications } from '../services/notifications';
+import { registerForPushNotifications, unregisterPushNotifications, syncPushNotificationPreferences } from '../services/notifications';
 import { SUPABASE_ENABLED } from '../services/supabaseClient';
 import { parseClockTime } from '../utils/quietHours';
 
@@ -28,6 +28,7 @@ export default function NotificationsScreen({ navigation }) {
   const [pushRegistrationState, setPushRegistrationState] = useState('unknown');
   const [pushActionBusy, setPushActionBusy] = useState(false);
   const [persistenceError, setPersistenceError] = useState(getNotificationPrefsPersistenceError());
+  const [pushPreferenceSyncError, setPushPreferenceSyncError] = useState('');
 
   useEffect(() => {
     loadNotificationPrefs().then((loaded) => {
@@ -43,6 +44,17 @@ export default function NotificationsScreen({ navigation }) {
     setPrefs({ ...next });
     const storageError = getNotificationPrefsPersistenceError();
     setPersistenceError(storageError);
+    const preferenceKeys = ['soundEnabled', 'supportUpdatesEnabled', 'quietHoursEnabled', 'quietHoursStart', 'quietHoursEnd'];
+    const shouldSync = next.pushEnabled && Platform.OS !== 'web'
+      && preferenceKeys.some((key) => Object.prototype.hasOwnProperty.call(patch || {}, key));
+    if (shouldSync) {
+      try {
+        const synced = await syncPushNotificationPreferences(next);
+        setPushPreferenceSyncError(synced ? '' : 'Background notification preferences will sync when this device has a registered push token.');
+      } catch (error) {
+        setPushPreferenceSyncError(error?.message || 'Background notification preferences could not be synced. Check your connection and retry.');
+      }
+    }
     return !storageError;
   }
 
@@ -72,6 +84,7 @@ export default function NotificationsScreen({ navigation }) {
         if (!saved) return;
         const token = await registerForPushNotifications();
         setPushRegistrationState(token ? 'registered' : 'not_registered');
+        if (token) setPushPreferenceSyncError('');
         if (!token) {
           Alert.alert(
             'Push not registered yet',
@@ -147,6 +160,7 @@ export default function NotificationsScreen({ navigation }) {
           </View>
           <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Choose how ZannyChat reaches you, then set quiet hours for the moments that deserve your focus.</Text>
         </GlassCard>
+        {pushPreferenceSyncError ? <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.persistenceWarning, { backgroundColor: colors.surface, borderColor: colors.warning, marginBottom: spacing.md }]}><Ionicons name="alert-circle-outline" size={20} color={colors.warning} /><View style={{ flex: 1, minWidth: 0, marginHorizontal: spacing.sm }}><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Background preferences not synced</Text><Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19, marginTop: 3 }]}>{pushPreferenceSyncError}</Text></View></View> : null}
         {persistenceError ? (
           <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.persistenceWarning, { backgroundColor: colors.surface, borderColor: colors.warning, marginBottom: spacing.md }]}>
             <Ionicons name="alert-circle-outline" size={20} color={colors.warning} />
@@ -192,6 +206,13 @@ export default function NotificationsScreen({ navigation }) {
             onValueChange={(v) => update({ bannersEnabled: v })}
           />
           <PrefRow
+            icon="chatbox-ellipses-outline"
+            label="Support updates"
+            detail="Receive replies to your support requests on this device"
+            value={prefs.supportUpdatesEnabled !== false}
+            onValueChange={(v) => update({ supportUpdatesEnabled: v })}
+          />
+          <PrefRow
             icon="volume-high-outline"
             label="Sounds"
             detail="Play a sound with incoming notifications"
@@ -208,7 +229,7 @@ export default function NotificationsScreen({ navigation }) {
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1, minWidth: 0, marginRight: spacing.md }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Quiet hours</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Silence banners and sounds while the app is open</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Silence regular message and support alerts during your chosen hours. Calls can still ring.</Text>
             </View>
             <Switch
               value={Boolean(prefs.quietHoursEnabled)}
@@ -251,7 +272,7 @@ export default function NotificationsScreen({ navigation }) {
             </View>
           </View>
           <Text style={[typography.caption, { color: colors.textSecondary, marginTop: spacing.sm, lineHeight: 19 }]}>
-            Uses your device's local time. This only suppresses banners and sounds while ZannyChat is open; background push alerts are controlled by your device and notification service.
+            Uses your device's local time. Background message and support notifications remain visible but are sent silently during quiet hours. Incoming calls can still ring.
           </Text>
           </GlassCard>
         </View>

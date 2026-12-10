@@ -8,6 +8,8 @@ import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
 import { createSupportCase, getSupportCase, listSupportCases, replySupportCase, setSupportCaseState, uploadSupportCaseAttachment, removeSupportCaseAttachment } from '../services/supportService';
+import { getCurrentUser } from '../services/api';
+import { loadSupportReadState, markSupportCaseRead, hasUnreadSupportActivity } from '../services/supportReadState';
 
 // The third dead Profile row from the audit, now a real screen: a
 // small FAQ (the questions a new user actually hits — demo mode, mood
@@ -36,6 +38,11 @@ const FAQ = [
 ];
 
 const SUPPORT_CATEGORIES = ['account', 'billing', 'live', 'calls', 'privacy', 'bug', 'other'];
+const SUPPORT_CUSTOMER_QUICK_REPLIES = [
+  { label: 'Still happening', message: 'The issue is still happening. I can share more details if needed.' },
+  { label: 'I’ll try that', message: 'Thank you. I’ll try those steps and update you here.' },
+  { label: 'Issue resolved', message: 'That resolved the issue. Thank you for your help.' },
+];
 
 export default function HelpScreen({ navigation, route }) {
   const { colors, spacing, typography, layout } = useTheme();
@@ -45,6 +52,9 @@ export default function HelpScreen({ navigation, route }) {
   const [showArchivedCases, setShowArchivedCases] = useState(false);
   const [supportLoading, setSupportLoading] = useState(true);
   const [supportError, setSupportError] = useState('');
+  const [supportNotice, setSupportNotice] = useState('');
+  const [supportUserId, setSupportUserId] = useState(null);
+  const [supportReadState, setSupportReadState] = useState({});
   const [showSupportForm, setShowSupportForm] = useState(false);
   const [supportSubject, setSupportSubject] = useState('');
   const [supportCategory, setSupportCategory] = useState('account');
@@ -54,6 +64,8 @@ export default function HelpScreen({ navigation, route }) {
   const [supportMessages, setSupportMessages] = useState([]);
   const [supportReply, setSupportReply] = useState('');
   const [supportReplying, setSupportReplying] = useState(false);
+  const [supportAttachmentProgress, setSupportAttachmentProgress] = useState('');
+  const [supportDownloadingAttachmentKey, setSupportDownloadingAttachmentKey] = useState('');
   const [supportReplyAttachments, setSupportReplyAttachments] = useState([]);
   const [supportAttachmentPicking, setSupportAttachmentPicking] = useState(false);
   const visibleFaq = FAQ.map((item, index) => ({ item, index })).filter(({ item }) => !faqSearch.trim() || (item.q + ' ' + item.a).toLowerCase().includes(faqSearch.trim().toLowerCase()));
@@ -75,18 +87,33 @@ export default function HelpScreen({ navigation, route }) {
   useEffect(() => { refreshSupportCases(); }, [refreshSupportCases]);
 
   useEffect(() => {
+    let active = true;
+    getCurrentUser().then(async (user) => {
+      if (!active) return;
+      const userId = user?.id || null;
+      setSupportUserId(userId);
+      const state = await loadSupportReadState(userId);
+      if (active) setSupportReadState(state);
+    }).catch(() => {
+      if (active) setSupportUserId(null);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const caseId = route?.params?.supportCaseId;
     if (!caseId) return undefined;
     let active = true;
-    getSupportCase(caseId).then((result) => {
+    getSupportCase(caseId).then(async (result) => {
       if (!active) return;
       setSelectedSupportCase(result.case);
       setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
+      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, caseId, result.case?.last_activity_at || result.case?.created_at));
     }).catch((error) => {
       if (active) setSupportError(error?.message || 'Could not open the support request from your notification.');
     });
     return () => { active = false; };
-  }, [route?.params?.supportCaseId]);
+  }, [route?.params?.supportCaseId, supportUserId]);
 
   async function handleCreateSupportCase() {
     const subject = supportSubject.trim();
@@ -101,8 +128,22 @@ export default function HelpScreen({ navigation, route }) {
       setSupportSubject('');
       setSupportMessage('');
       setShowSupportForm(false);
+      setSupportError('');
+      setSupportNotice('Your request #' + result.case.case_number + ' has been received. Loading its acknowledgement…');
       await refreshSupportCases();
-      Alert.alert('Request received', 'Your support case #' + result.case.case_number + ' has been created. You can follow replies here.');
+      try {
+        const detail = await getSupportCase(result.case.case_id);
+        setSelectedSupportCase(detail.case);
+        setSupportMessages(Array.isArray(detail.messages) ? detail.messages : []);
+        if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, result.case.case_id, detail.case?.last_activity_at || detail.case?.created_at));
+        const acknowledgementVisible = Array.isArray(detail.messages)
+          && detail.messages.some((entry) => entry.author_type === 'system');
+        setSupportNotice(acknowledgementVisible
+          ? 'Your request has been received. The automated acknowledgement is visible below; a human support officer has not reviewed it yet.'
+          : 'Your request #' + result.case.case_number + ' has been received. Open this conversation to follow updates.');
+      } catch (_) {
+        setSupportNotice('Your request #' + result.case.case_number + ' was created. The conversation could not be loaded just now; open it from My Support Requests to view updates.');
+      }
     } catch (error) {
       Alert.alert('Could not create request', error?.message || 'Please try again when your connection is stable.');
     } finally {
@@ -121,6 +162,7 @@ export default function HelpScreen({ navigation, route }) {
       const result = await getSupportCase(item.case_id);
       setSelectedSupportCase(result.case);
       setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
+      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, item.case_id, result.case?.last_activity_at || result.case?.created_at || item.last_activity_at));
     } catch (error) {
       Alert.alert('Could not open request', error?.message || 'Please try again.');
     }
@@ -178,13 +220,32 @@ export default function HelpScreen({ navigation, route }) {
     }
   }
 
+  async function handleOpenSupportAttachment(attachment) {
+    if (!attachment?.signedUrl) return;
+    const key = String(attachment.path || attachment.name || '');
+    setSupportDownloadingAttachmentKey(key);
+    try {
+      await Linking.openURL(attachment.signedUrl);
+    } catch (_) {
+      Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.');
+    } finally {
+      setSupportDownloadingAttachmentKey('');
+    }
+  }
+
   async function handleReplySupportCase() {
     const message = supportReply.trim() || (supportReplyAttachments.length ? 'Shared an attachment.' : '');
     if (!selectedSupportCase || (!message && supportReplyAttachments.length === 0)) return;
     setSupportReplying(true);
     const uploaded = [];
     try {
-      for (const asset of supportReplyAttachments) uploaded.push(await uploadSupportCaseAttachment(selectedSupportCase.case_id, asset));
+      if (supportReplyAttachments.length) {
+        for (let index = 0; index < supportReplyAttachments.length; index += 1) {
+          setSupportAttachmentProgress('Uploading file ' + (index + 1) + ' of ' + supportReplyAttachments.length + '…');
+          uploaded.push(await uploadSupportCaseAttachment(selectedSupportCase.case_id, supportReplyAttachments[index]));
+        }
+      }
+      setSupportAttachmentProgress('Sending reply…');
       await replySupportCase(selectedSupportCase.case_id, message, uploaded);
       setSupportReply('');
       setSupportReplyAttachments([]);
@@ -195,6 +256,7 @@ export default function HelpScreen({ navigation, route }) {
       Alert.alert('Reply not sent', error?.message || 'Please try again.');
     } finally {
       setSupportReplying(false);
+      setSupportAttachmentProgress('');
     }
   }
 
@@ -282,6 +344,7 @@ export default function HelpScreen({ navigation, route }) {
               <Text style={[typography.caption, { color: colors.onPrimary || '#fff', fontWeight: '900' }]}>{showSupportForm ? 'Cancel' : 'New request'}</Text>
             </TouchableOpacity>
           </View>
+          {supportNotice ? <View accessibilityRole="status" accessibilityLiveRegion="polite" style={{ padding: spacing.md, borderRadius: 12, borderWidth: 1, borderColor: colors.primary + '55', backgroundColor: colors.primary + '12', flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}><Ionicons name="checkmark-circle-outline" size={19} color={colors.primary} /><Text style={[typography.caption, { color: colors.textPrimary, flex: 1, lineHeight: 19 }]}>{supportNotice}</Text></View> : null}
           {showSupportForm ? (
             <View style={{ gap: spacing.sm }}>
               <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '800' }]}>WHAT DO YOU NEED HELP WITH?</Text>
@@ -322,7 +385,7 @@ export default function HelpScreen({ navigation, route }) {
                     <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>#{item.case_number} · {item.subject}</Text>
                     <Text style={[typography.small, { color: colors.primary, textTransform: 'capitalize' }]}>{String(item.status).replaceAll('_', ' ')}</Text>
                   </View>
-                  <Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize' }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}><Text style={[typography.small, { color: colors.textSecondary, textTransform: 'capitalize', flex: 1 }]}>{item.category} · Updated {new Date(item.last_activity_at).toLocaleDateString()}</Text>{!selected && !showArchivedCases && hasUnreadSupportActivity(item, supportReadState) ? <Text style={[typography.small, { color: colors.primary, fontWeight: '900' }]}>NEW ACTIVITY</Text> : null}</View>
                 </TouchableOpacity>
                 {showArchivedCases ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }}>
@@ -351,13 +414,13 @@ export default function HelpScreen({ navigation, route }) {
                 <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{entry.author_type === 'system' ? 'ZannyChat automated acknowledgement' : entry.author_type === 'staff' ? 'ZannyChat Support' : 'You'} · {new Date(entry.created_at).toLocaleString()}</Text>
                 <Text style={[typography.caption, { color: colors.textPrimary, lineHeight: 19 }]}>{entry.body}</Text>
                 {Array.isArray(entry.attachments) ? entry.attachments.map((attachment, index) => (
-                  <TouchableOpacity key={attachment.path || index} disabled={!attachment.signedUrl} onPress={() => Linking.openURL(attachment.signedUrl).catch(() => Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.'))} accessibilityRole="button" accessibilityLabel={'Open support attachment ' + attachment.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surface, opacity: attachment.signedUrl ? 1 : 0.55 }}>
+                  <TouchableOpacity key={attachment.path || index} disabled={!attachment.signedUrl || supportDownloadingAttachmentKey === String(attachment.path || attachment.name || '')} onPress={() => handleOpenSupportAttachment(attachment)} accessibilityRole="button" accessibilityLabel={'Open support attachment ' + attachment.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surface, opacity: attachment.signedUrl ? 1 : 0.55 }}>
                     <Ionicons name="document-attach-outline" size={18} color={colors.accent} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text numberOfLines={1} style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>{attachment.name}</Text>
-                      <Text style={[typography.small, { color: colors.textSecondary }]}>{Math.max(1, Math.round(Number(attachment.size || 0) / 1024))} KB · {attachment.signedUrl ? 'Secure download' : 'Link unavailable'}</Text>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{Math.max(1, Math.round(Number(attachment.size || 0) / 1024))} KB · {!attachment.signedUrl ? 'Link unavailable' : supportDownloadingAttachmentKey === String(attachment.path || attachment.name || '') ? 'Opening secure download…' : 'Secure download'}</Text>
                     </View>
-                    <Ionicons name="download-outline" size={17} color={colors.primary} />
+                    <Ionicons name={supportDownloadingAttachmentKey === String(attachment.path || attachment.name || '') ? 'hourglass-outline' : 'download-outline'} size={17} color={colors.primary} />
                   </TouchableOpacity>
                 )) : null}
               </View>)}
@@ -369,6 +432,7 @@ export default function HelpScreen({ navigation, route }) {
                     <TouchableOpacity onPress={() => setSupportReplyAttachments((items) => items.filter((_, itemIndex) => itemIndex !== index))} accessibilityRole="button" accessibilityLabel={'Remove attachment ' + asset.name} style={{ minWidth: 42, minHeight: 42, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close-circle-outline" size={18} color={colors.textSecondary} /></TouchableOpacity>
                   </View>)}
                 </View> : null}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{SUPPORT_CUSTOMER_QUICK_REPLIES.map((item) => <TouchableOpacity key={item.label} onPress={() => setSupportReply(item.message)} accessibilityRole="button" accessibilityLabel={'Use quick reply: ' + item.label} style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: 99, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background }}><Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>{item.label}</Text></TouchableOpacity>)}</View>
                 <TextInput value={supportReply} onChangeText={setSupportReply} multiline maxLength={5000} placeholder="Write a reply…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Reply to support request" style={[typography.body, { color: colors.textPrimary, minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: spacing.sm }]} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
                   <TouchableOpacity onPress={handlePickSupportAttachments} disabled={supportReplying || supportAttachmentPicking || supportReplyAttachments.length >= 5} accessibilityRole="button" accessibilityLabel="Attach files to support reply" style={{ minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 11, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, opacity: supportReplying || supportAttachmentPicking ? 0.5 : 1 }}>
@@ -378,7 +442,7 @@ export default function HelpScreen({ navigation, route }) {
                   <Text style={[typography.small, { color: colors.textSecondary, flex: 1, textAlign: 'right' }]}>Up to 5 files · 10 MiB each</Text>
                 </View>
                 <TouchableOpacity onPress={handleReplySupportCase} disabled={supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0)} accessibilityRole="button" accessibilityLabel="Send support reply" style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: supportReplying || (!supportReply.trim() && supportReplyAttachments.length === 0) ? 0.55 : 1 }}>
-                  <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? 'Sending…' : 'Send reply'}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#fff' }]}>{supportReplying ? (supportAttachmentProgress || 'Sending…') : 'Send reply'}</Text>
                 </TouchableOpacity>
               </View>}
             </View>

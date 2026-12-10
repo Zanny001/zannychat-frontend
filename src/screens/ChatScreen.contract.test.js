@@ -180,3 +180,14 @@ test('chat quick replies survive a rejected smart-reply request', () => {
   assert.match(screen, /\.catch\(\(error\) => \{/);
   assert.match(screen, /setSuggestions\(QUICK_REPLY_FALLBACKS\)/);
 });
+
+
+test('chat history clearing is explicitly confirmed, account-scoped, and recoverable', () => {
+  assert.match(screen, /Clear chat history for you\?/);
+  assert.match(screen, /This hides existing messages only from your account/);
+  assert.match(screen, /Clear history for me/);
+  assert.match(screen, /Restore cleared history/);
+  assert.match(screen, /handleClearConversationHistory/);
+  assert.match(screen, /handleRestoreConversationHistory/);
+  assert.match(screen, /resetTimeline\(\)/);
+});

@@ -1184,6 +1184,31 @@ export async function deleteConversationForCurrentUser(conversationId) {
   }
 }
 
+const CONVERSATION_HISTORY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function callConversationHistoryRpc(functionName, conversationId) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Chat history management requires a connected ZannyChat account.');
+  if (!CONVERSATION_HISTORY_UUID.test(String(conversationId || ''))) throw new Error('The conversation identifier is invalid.');
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!authData?.user?.id) throw new Error('Sign in to manage this chat history.');
+  const { data, error } = await supabase.rpc(functionName, { p_conversation_id: conversationId });
+  if (error) throw error;
+  return Number(data) || 0;
+}
+
+export async function clearConversationHistoryForCurrentUser(conversationId) {
+  return callConversationHistoryRpc('clear_my_conversation_history', conversationId);
+}
+
+export async function restoreConversationHistoryForCurrentUser(conversationId) {
+  return callConversationHistoryRpc('restore_my_conversation_history', conversationId);
+}
+
+export async function getHiddenConversationHistoryCount(conversationId) {
+  return callConversationHistoryRpc('get_my_hidden_conversation_history_count', conversationId);
+}
+
 // Called when ChatScreen gains focus — zeroes this conversation's
 // unread count for the current user by advancing their own
 // last_read_at, and (in a 1:1) is what the other person's "seen" tick

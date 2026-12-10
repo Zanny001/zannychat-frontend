@@ -62,6 +62,9 @@ import {
   toggleReaction,
   sendTyping,
   setConversationFlags,
+  clearConversationHistoryForCurrentUser,
+  restoreConversationHistoryForCurrentUser,
+  getHiddenConversationHistoryCount,
   blockUser,
   reportUser,
 } from '../services/api';
@@ -587,6 +590,63 @@ export default function ChatScreen({ route, navigation }) {
     if (next) navigation.goBack(); // archived chats leave the main list — going back shows that immediately
   }
 
+  function handleClearConversationHistory() {
+    Alert.alert(
+      'Clear chat history for you?',
+      'This hides existing messages only from your account. It does not delete messages or attachments for other participants, and ZannyChat retains the records. You can restore this history later from this chat menu.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear history',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const hiddenCount = await clearConversationHistoryForCurrentUser(conversation.id);
+              resetTimeline();
+              Alert.alert('History cleared', hiddenCount > 0
+                ? hiddenCount + ' messages are now hidden from your account. Use “Restore cleared history” in this chat menu to bring them back.'
+                : 'There were no visible messages to clear.');
+            } catch (error) {
+              Alert.alert('Could not clear history', error?.message || 'Please try again.');
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  async function handleRestoreConversationHistory() {
+    try {
+      const hiddenCount = await getHiddenConversationHistoryCount(conversation.id);
+      if (!hiddenCount) {
+        Alert.alert('Nothing to restore', 'This chat has no previously cleared history on your account.');
+        return;
+      }
+      Alert.alert(
+        'Restore cleared history?',
+        hiddenCount + ' previously hidden messages will become visible in this chat again.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Restore history',
+            onPress: async () => {
+              try {
+                const restoredCount = await restoreConversationHistoryForCurrentUser(conversation.id);
+                resetTimeline();
+                navigation.goBack();
+                Alert.alert('History restored', restoredCount + ' messages are available again. Reopen this chat to view them.');
+              } catch (error) {
+                Alert.alert('Could not restore history', error?.message || 'Please try again.');
+              }
+            },
+          },
+        ],
+      );
+    } catch (error) {
+      Alert.alert('Could not check chat history', error?.message || 'Please try again.');
+    }
+  }
+
   function handleBlockUser() {
     const peer = display.participant;
     if (!peer?.id) return;
@@ -1108,6 +1168,19 @@ export default function ChatScreen({ route, navigation }) {
       label: flags.isArchived ? 'Unarchive conversation' : 'Archive conversation',
       icon: 'archive-outline',
       onPress: () => { setActiveSheet(null); handleToggleArchive(); },
+    },
+    {
+      key: 'clear-history',
+      label: 'Clear history for me',
+      icon: 'eye-off-outline',
+      destructive: true,
+      onPress: () => { setActiveSheet(null); handleClearConversationHistory(); },
+    },
+    {
+      key: 'restore-history',
+      label: 'Restore cleared history',
+      icon: 'refresh-outline',
+      onPress: () => { setActiveSheet(null); handleRestoreConversationHistory(); },
     },
     ...(!display.isGroup && display.participant?.id
       ? [
