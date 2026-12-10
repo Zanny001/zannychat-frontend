@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { getLiveCreatorPayoutReviewQueue, reviewLiveCreatorPayoutProfile } from '../services/liveEconomyService';
+import { getLiveCreatorPayoutReviewQueue, reviewLiveCreatorPayoutProfile, getLiveCreatorPayoutRequestReviewQueue, reviewLiveCreatorPayoutRequest } from '../services/liveEconomyService';
+import PayoutRequestReviewCard from '../components/PayoutRequestReviewCard';
 
 function ReviewCard({ item, colors, typography, draft, onDraft, onDecision, busy }) {
   const fieldStyle = { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 11, paddingHorizontal: 11, color: colors.textPrimary, backgroundColor: colors.background };
@@ -47,6 +48,10 @@ function ReviewCard({ item, colors, typography, draft, onDraft, onDecision, busy
 export default function LivePayoutReviewScreen({ navigation }) {
   const { colors, spacing, typography, layout } = useTheme();
   const [reviews, setReviews] = useState([]);
+  const [payoutRequests, setPayoutRequests] = useState([]);
+  const [payoutDrafts, setPayoutDrafts] = useState({});
+  const [payoutQueueError, setPayoutQueueError] = useState('');
+  const [busyPayoutId, setBusyPayoutId] = useState('');
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
@@ -56,22 +61,38 @@ export default function LivePayoutReviewScreen({ navigation }) {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    try {
-      const result = await getLiveCreatorPayoutReviewQueue();
-      const list = Array.isArray(result?.reviews) ? result.reviews : [];
+    setPayoutQueueError('');
+    const [identityResult, payoutResult] = await Promise.allSettled([
+      getLiveCreatorPayoutReviewQueue(),
+      getLiveCreatorPayoutRequestReviewQueue(),
+    ]);
+    if (identityResult.status === 'fulfilled') {
+      const list = Array.isArray(identityResult.value?.reviews) ? identityResult.value.reviews : [];
       setReviews(list);
       setDrafts((current) => {
-        const next = { ...current };
+        const nextDrafts = { ...current };
         list.forEach((item) => {
-          if (!next[item.creator_id]) next[item.creator_id] = { provider: '', reference: '', payoutHold: item.payout_hold === true };
+          if (!nextDrafts[item.creator_id]) nextDrafts[item.creator_id] = { provider: '', reference: '', payoutHold: item.payout_hold === true };
         });
-        return next;
+        return nextDrafts;
       });
-    } catch (loadError) {
-      setError(loadError?.message || 'The payout review queue could not be loaded.');
-    } finally {
-      setLoading(false);
+    } else {
+      setError(identityResult.reason?.message || 'The payout verification queue could not be loaded.');
     }
+    if (payoutResult.status === 'fulfilled') {
+      const list = Array.isArray(payoutResult.value?.payouts) ? payoutResult.value.payouts : [];
+      setPayoutRequests(list);
+      setPayoutDrafts((current) => {
+        const nextDrafts = { ...current };
+        list.forEach((item) => {
+          if (typeof nextDrafts[item.id] !== 'string') nextDrafts[item.id] = '';
+        });
+        return nextDrafts;
+      });
+    } else {
+      setPayoutQueueError(payoutResult.reason?.message || 'The creator withdrawal approval queue could not be loaded.');
+    }
+    setLoading(false);
   }, []);
 
   useFocusEffect(useCallback(() => { load(); return undefined; }, [load]));
@@ -129,6 +150,38 @@ export default function LivePayoutReviewScreen({ navigation }) {
           <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh review queue" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
             <Ionicons name="refresh" size={19} color={colors.primary} />
           </TouchableOpacity>
+        </View>
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={{ color: colors.textPrimary, fontWeight: '900', fontSize: 17 }}>Creator withdrawal approvals</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Finance review · ZannyPay settlement</Text>
+            </View>
+            <Text style={{ color: colors.primary, fontWeight: '900' }}>{payoutRequests.length} pending</Text>
+          </View>
+          <View style={{ padding: 13, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Two separate decisions</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 4 }]}>Identity verification does not approve a withdrawal. Each payout is reviewed separately, with a required reason and an immutable audit entry. Approval submits only the already-reserved amount to ZannyPay.</Text>
+          </View>
+          {payoutQueueError ? <Text accessibilityRole="alert" style={{ color: colors.danger || '#D65A72', fontWeight: '700' }}>{payoutQueueError}</Text> : null}
+          {loading ? <View style={{ padding: 18, alignItems: 'center' }}><ActivityIndicator color={colors.primary} /><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 8 }]}>Loading withdrawal approvals…</Text></View>
+            : payoutRequests.length ? payoutRequests.map((item) => (
+              <PayoutRequestReviewCard
+                key={item.id}
+                item={item}
+                colors={colors}
+                typography={typography}
+                reason={payoutDrafts[item.id] || ''}
+                onReason={(value) => setPayoutDrafts((current) => ({ ...current, [item.id]: value }))}
+                onDecision={(decision) => decidePayout(item, decision)}
+                busy={busyPayoutId === item.id}
+              />
+            ))
+              : <View style={{ padding: 18, borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center' }}>
+                <Ionicons name="shield-checkmark-outline" size={27} color={colors.primary} />
+                <Text style={{ color: colors.textPrimary, fontWeight: '900', marginTop: 7 }}>No withdrawals awaiting approval</Text>
+                <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', marginTop: 4 }]}>New creator withdrawals will appear here after eligibility and balance checks pass.</Text>
+              </View>}
         </View>
         <View style={{ padding: 14, borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
           <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Evidence handling</Text>
