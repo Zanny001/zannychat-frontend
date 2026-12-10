@@ -673,11 +673,11 @@ export default function ChatListScreen({ navigation }) {
             </View>
             <Text style={[typography.body, { color: colors.textPrimary, lineHeight: 23 }]}>You’ve been invited to join the ZannyChat operations team as <Text style={{ fontWeight: '800', color: colors.primary }}>{String(crownAccessInvite?.role_key || 'team member').replace(/_/g, ' ')}</Text>.</Text>
             <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Review the responsibilities and accept or decline securely. This invitation is also available in Notifications.</Text>
-            <TouchableOpacity onPress={() => { setCrownPromptVisible(false); navigation.navigate('Notifications'); }} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
+            <TouchableOpacity onPress={() => { setCrownPromptVisible(false); navigation.navigate('Notifications'); }} accessibilityRole="button" accessibilityLabel="Review staff invitation" style={{ minHeight: 50, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
               <Ionicons name="notifications-outline" size={19} color={colors.onPrimary} />
               <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>Review staff invitation</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setCrownPromptVisible(false)} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.caption, { color: colors.textSecondary }]}>I’ll review it later</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setCrownPromptVisible(false)} accessibilityRole="button" accessibilityLabel="I’ll review the staff invitation later" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.caption, { color: colors.textSecondary }]}>I’ll review it later</Text></TouchableOpacity>
           </View>
         </View>
       </Modal>
