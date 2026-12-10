@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert, TextInput } from 'react-native';
+import { openExternalUrl } from '../utils/openExternalUrl';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -225,7 +226,7 @@ export default function HelpScreen({ navigation, route }) {
     const key = String(attachment.path || attachment.name || '');
     setSupportDownloadingAttachmentKey(key);
     try {
-      await Linking.openURL(attachment.signedUrl);
+      await openExternalUrl(attachment.signedUrl);
     } catch (_) {
       Alert.alert('Could not open file', 'The secure file link may have expired. Refresh this support request and try again.');
     } finally {
@@ -267,7 +268,7 @@ export default function HelpScreen({ navigation, route }) {
       return;
     }
     try {
-      await Linking.openURL(`mailto:${supportEmail}?subject=ZannyChat%20support`);
+      await openExternalUrl(`mailto:${supportEmail}?subject=ZannyChat%20support`);
     } catch (err) {
       Alert.alert('No mail app', 'No email app is set up on this device.');
     }
@@ -276,7 +277,7 @@ export default function HelpScreen({ navigation, route }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
       <Header title="Help" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
         <GlassCard glow contentStyle={{ gap: spacing.md, paddingVertical: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: 56, height: 56, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
