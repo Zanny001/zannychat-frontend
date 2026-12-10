@@ -2,7 +2,7 @@ import { backendFetch, BACKEND_ENABLED } from './backendClient';
 import { supabase, SUPABASE_ENABLED } from './supabaseClient';
 
 export async function listMyStaffInvitations() {
-  if (!BACKEND_ENABLED || !SUPABASE_ENABLED || !supabase) return [];
+  if (!BACKEND_ENABLED || !SUPABASE_ENABLED || !supabase) throw new Error('Sign in to a connected ZannyChat account to view staff invitations.');
   const result = await backendFetch('/admin-auth/invitations/mine', { method: 'GET' });
   return Array.isArray(result?.invitations) ? result.invitations : [];
 }
