@@ -136,6 +136,41 @@ export default function LivePayoutReviewScreen({ navigation }) {
     ]);
   };
 
+  const decidePayout = (item, decision) => {
+    const reason = payoutDrafts[item.id] || '';
+    if (reason.trim().length < 10 || reason.trim().length > 500) {
+      setPayoutQueueError('Enter a 10–500 character reason for this payout decision.');
+      return;
+    }
+    const title = decision === 'approve' ? 'Approve and submit this withdrawal?' : 'Reject this withdrawal?';
+    const detail = decision === 'approve'
+      ? 'This submits the exact reserved payout to ZannyPay. Check the amount and masked beneficiary details before confirming.'
+      : 'This cancels the payout request and releases the creator’s reserved earnings.';
+    Alert.alert(title, detail, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Confirm', style: decision === 'reject' ? 'destructive' : 'default', onPress: async () => {
+        setBusyPayoutId(item.id);
+        setPayoutQueueError('');
+        setNotice('');
+        try {
+          const result = await reviewLiveCreatorPayoutRequest(item.id, { decision, reason: reason.trim() });
+          setNotice(decision === 'reject'
+            ? 'Withdrawal rejected. Reserved creator earnings have been released.'
+            : result?.payout?.submissionBlocked
+              ? 'Withdrawal approved, but ZannyPay is not enabled. No transfer was submitted; the payout remains held safely.'
+              : result?.payout?.reconciliationPending
+                ? 'Withdrawal approved. ZannyPay confirmation is pending reconciliation.'
+                : 'Withdrawal approved and submitted to ZannyPay.');
+          await load();
+        } catch (reviewError) {
+          setPayoutQueueError(reviewError?.message || 'The withdrawal decision could not be saved.');
+        } finally {
+          setBusyPayoutId('');
+        }
+      } },
+    ]);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xxl || 32, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', gap: spacing.md }}>
@@ -144,7 +179,7 @@ export default function LivePayoutReviewScreen({ navigation }) {
             <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={[typography.title, { color: colors.textPrimary, fontWeight: '900' }]}>Payout verification review</Text>
+            <Text style={[typography.title, { color: colors.textPrimary, fontWeight: '900' }]}>Payout operations review</Text>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>Restricted operations · audited decisions</Text>
           </View>
           <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh review queue" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
