@@ -237,3 +237,14 @@ export function setLiveSparkCataloguePackageActive(provider, packageId, active) 
 export function getLiveEconomyReconciliation() {
   return backendFetch('/live/admin/economy-reconciliation');
 }
+
+export function getLiveCreatorPayoutRequestReviewQueue() {
+  return backendFetch('/live/admin/payout-review/payouts/queue');
+}
+
+export function reviewLiveCreatorPayoutRequest(payoutId, { decision, reason }) {
+  return backendFetch('/live/admin/payout-review/payouts/' + encodeURIComponent(payoutId) + '/decision', {
+    method: 'POST',
+    body: JSON.stringify({ decision, reason }),
+  });
+}
