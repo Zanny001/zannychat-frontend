@@ -115,3 +115,13 @@ test('Crown Access pending invitations proactively open a private chat-home prom
   assert.match(screen, /navigation\.navigate\('Notifications'\)/);
   assert.match(screen, /lastCrownPromptIdRef/);
 });
+
+
+test('Crown Access pending invitations proactively open a private chat-home prompt', () => {
+  assert.match(screen, /listMyStaffInvitations/);
+  assert.match(screen, /setInterval\(checkInvitations, 45000\)/);
+  assert.match(screen, /You have a staff invitation/);
+  assert.match(screen, /Review staff invitation/);
+  assert.match(screen, /navigation\.navigate\('Notifications'\)/);
+  assert.match(screen, /lastCrownPromptIdRef/);
+});
