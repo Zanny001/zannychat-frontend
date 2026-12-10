@@ -21,12 +21,8 @@ export async function acceptMyStaffInvitation(inviteId, password) {
   if (error) throw error;
   const accessToken = data?.session?.access_token;
   if (!accessToken) throw new Error('Your session has expired. Sign in again to accept this invitation.');
-  const response = await fetch((process.env.EXPO_PUBLIC_BACKEND_URL || '').replace(/\/$/, '') + '/admin-auth/invitations/accept', {
+  return backendFetch('/admin-auth/invitations/accept', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ inviteId, accessToken, password }),
   });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'The staff invitation could not be accepted.');
-  return payload;
 }
