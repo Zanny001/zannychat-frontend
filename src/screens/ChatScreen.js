@@ -15,10 +15,10 @@ import {
   ActivityIndicator,
   Modal,
   Image,
-  Linking,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openExternalUrl } from '../utils/openExternalUrl';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase, SUPABASE_ENABLED } from '../services/supabaseClient';
@@ -958,7 +958,7 @@ export default function ChatScreen({ route, navigation }) {
   async function handleOpenFile(url) {
     if (!url) return;
     try {
-      await Linking.openURL(url);
+      await openExternalUrl(url);
     } catch (err) {
       Alert.alert("Couldn't open file", 'No app on this device can open that link.');
     }
