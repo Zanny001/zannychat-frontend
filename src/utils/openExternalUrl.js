@@ -8,6 +8,13 @@ import * as WebBrowser from 'expo-web-browser';
  * Only explicit http(s), mailto and tel schemes are accepted. This prevents
  * arbitrary custom schemes from being launched by untrusted message content.
  */
+export function classifyExternalUrl(value) {
+  const destination = String(value || '').trim();
+  if (/^https?:\\/\\//i.test(destination)) return 'web';
+  if (/^(mailto|tel):/i.test(destination)) return 'system';
+  return null;
+}
+
 export async function openExternalUrl(value) {
   const destination = String(value || '').trim();
   if (!destination) throw new Error('A destination URL is required.');
