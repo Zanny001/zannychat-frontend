@@ -9,6 +9,7 @@ import { getNotificationPrefs, getNotificationPrefsPersistenceError, loadNotific
 import { registerForPushNotifications, unregisterPushNotifications, syncPushNotificationPreferences } from '../services/notifications';
 import { SUPABASE_ENABLED } from '../services/supabaseClient';
 import { parseClockTime } from '../utils/quietHours';
+import CrownAccessInvitations from '../components/CrownAccessInvitations';
 
 // The second of the three dead Profile rows from the audit, now real.
 // Every toggle here does something true:
@@ -149,6 +150,7 @@ export default function NotificationsScreen({ navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
       <Header title="Notifications" onBack={() => navigation.goBack()} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+        <CrownAccessInvitations />
         <GlassCard glow contentStyle={{ gap: spacing.md, paddingVertical: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: 54, height: 54, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}><Ionicons name="notifications-outline" size={27} color={colors.primary} /></View>
