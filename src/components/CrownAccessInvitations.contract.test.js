@@ -30,9 +30,9 @@ test('member actions use the authenticated backend transport', () => {
 
 
 test('successful Crown Access acceptance presents a direct admin portal sign-in link', () => {
-  assert.match(component, /setPortalReady\\(true\\)/);
-  assert.match(component, /https:\\/\\/zannychat-admin\\.vercel\\.app\\/sign-in/);
-  assert.match(component, /Open ZannyChat Admin/);
-  assert.match(component, /Linking\\.openURL/);
-  assert.match(component, /separate password you just created/);
+  assert.ok(component.includes('setPortalReady(true)'));
+  assert.ok(component.includes('https://zannychat-admin.vercel.app/sign-in'));
+  assert.ok(component.includes('Open ZannyChat Admin'));
+  assert.ok(component.includes('Linking.openURL'));
+  assert.ok(component.includes('separate password you just created'));
 });
