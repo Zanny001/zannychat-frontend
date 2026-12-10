@@ -105,3 +105,13 @@ test('Crown Aurora inbox keeps the header compact and its primary actions touch-
   assert.match(screen, /cameraBtn: \{ width: 48, height: 48/);
   assert.match(screen, /newChatBtn: \{ width: 48, height: 48/);
 });
+
+
+test('Crown Access pending invitations proactively open a private chat-home prompt', () => {
+  assert.match(screen, /listMyStaffInvitations/);
+  assert.match(screen, /setInterval\(checkInvitations, 45000\)/);
+  assert.match(screen, /You have a staff invitation/);
+  assert.match(screen, /Review staff invitation/);
+  assert.match(screen, /navigation\.navigate\('Notifications'\)/);
+  assert.match(screen, /lastCrownPromptIdRef/);
+});
