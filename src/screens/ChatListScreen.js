@@ -20,6 +20,7 @@ import { filterByChatFolder } from '../utils/chatFolders';
 import { loadChatFolders } from '../services/chatFolders';
 import { listActiveStatuses, resolveStatusUserProfiles } from '../services/statusUpdates';
 import { readSeenStatusIds } from '../utils/statusSeen';
+import { listMyStaffInvitations } from '../services/staffInvitations';
 import { buildStoryTrayGroups } from '../utils/storyTray';
 
 // All / Unread / Favorites / Groups / Archived — the same category set
@@ -62,7 +63,43 @@ export default function ChatListScreen({ navigation }) {
   const loadMoreRequestRef = useRef(0);
   const focusRequestRef = useRef(0);
   const activeUserIdRef = useRef(undefined);
+  const [crownAccessInvite, setCrownAccessInvite] = useState(null);
+  const [crownPromptVisible, setCrownPromptVisible] = useState(false);
+  const lastCrownPromptIdRef = useRef('');
 
+
+
+  // Surface private staff invitations on the Chats home screen. Poll only
+  // while focused and let the authenticated backend scope the invitation.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    let checking = false;
+    const checkInvitations = async () => {
+      if (checking || !SUPABASE_ENABLED || !ownProfile?.id) return;
+      checking = true;
+      try {
+        const invitations = await listMyStaffInvitations();
+        if (!active) return;
+        const pending = (Array.isArray(invitations) ? invitations : []).find((item) => item && item.id && item.status === 'pending');
+        if (!pending) {
+          setCrownAccessInvite(null);
+          return;
+        }
+        setCrownAccessInvite(pending);
+        if (lastCrownPromptIdRef.current !== pending.id) {
+          lastCrownPromptIdRef.current = pending.id;
+          setCrownPromptVisible(true);
+        }
+      } catch (_) {
+        // The dedicated Notifications screen remains the retry surface.
+      } finally {
+        checking = false;
+      }
+    };
+    checkInvitations();
+    const timer = setInterval(checkInvitations, 45000);
+    return () => { active = false; clearInterval(timer); };
+  }, [ownProfile?.id]));
 
   // Real presence: every "online" dot used to be mock data (the
   // profiles.online column existed but nothing ever set it). Now the
@@ -621,6 +658,29 @@ export default function ChatListScreen({ navigation }) {
         }
       />
       </View>
+
+
+      <Modal visible={crownPromptVisible && Boolean(crownAccessInvite)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setCrownPromptVisible(false)}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(3, 5, 18, 0.78)' }}>
+          <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.55), gap: spacing.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{ width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.14), borderWidth: 1, borderColor: colors.border }}><Ionicons name="shield-checkmark" size={26} color={colors.primary} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.2 }]}>CROWN ACCESS · PRIVATE</Text>
+                <Text style={[typography.heading, { color: colors.textPrimary, fontSize: 21 }]}>You have a staff invitation</Text>
+              </View>
+              <TouchableOpacity onPress={() => setCrownPromptVisible(false)} accessibilityRole="button" accessibilityLabel="Dismiss staff invitation reminder" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={21} color={colors.textSecondary} /></TouchableOpacity>
+            </View>
+            <Text style={[typography.body, { color: colors.textPrimary, lineHeight: 23 }]}>You’ve been invited to join the ZannyChat operations team as <Text style={{ fontWeight: '800', color: colors.primary }}>{String(crownAccessInvite?.role_key || 'team member').replace(/_/g, ' ')}</Text>.</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Review the responsibilities and accept or decline securely. This invitation is also available in Notifications.</Text>
+            <TouchableOpacity onPress={() => { setCrownPromptVisible(false); navigation.navigate('Notifications'); }} accessibilityRole="button" accessibilityLabel="Review staff invitation" style={{ minHeight: 50, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
+              <Ionicons name="notifications-outline" size={19} color={colors.onPrimary} />
+              <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>Review staff invitation</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setCrownPromptVisible(false)} accessibilityRole="button" accessibilityLabel="I’ll review the staff invitation later" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.caption, { color: colors.textSecondary }]}>I’ll review it later</Text></TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* Long-press actions — the audit noted favoriting was
           long-press-only with zero visible hint; the sheet now also
