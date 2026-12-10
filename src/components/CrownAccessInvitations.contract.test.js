@@ -1,11 +1,13 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const component = fs.readFileSync(path.join(__dirname, './CrownAccessInvitations.js'), 'utf8');
-const service = fs.readFileSync(path.join(__dirname, '../services/staffInvitations.js'), 'utf8');
-const screen = fs.readFileSync(path.join(__dirname, '../screens/NotificationsScreen.js'), 'utf8');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const component = fs.readFileSync(path.join(here, './CrownAccessInvitations.js'), 'utf8');
+const service = fs.readFileSync(path.join(here, '../services/staffInvitations.js'), 'utf8');
+const screen = fs.readFileSync(path.join(here, '../screens/NotificationsScreen.js'), 'utf8');
 
 test('Crown Access invitations are surfaced in the member notification center', () => {
   assert.match(screen, /CrownAccessInvitations/);
@@ -17,7 +19,7 @@ test('Crown Access invitations are surfaced in the member notification center', 
 test('acceptance provisions a separate strong administrator password', () => {
   assert.match(component, /password\.length < 16/);
   assert.match(component, /normal ZannyChat password will not be changed/);
-  assert.match(service, /accept_platform_admin_invite|invitations\/accept/);
+  assert.match(service, /invitations\/accept/);
 });
 
 test('member actions use the authenticated backend transport', () => {
