@@ -75,7 +75,7 @@ export default function ChatListScreen({ navigation }) {
     let active = true;
     let checking = false;
     const checkInvitations = async () => {
-      if (checking || !SUPABASE_ENABLED || !activeUserIdRef.current) return;
+      if (checking || !SUPABASE_ENABLED || !ownProfile?.id) return;
       checking = true;
       try {
         const invitations = await listMyStaffInvitations();
