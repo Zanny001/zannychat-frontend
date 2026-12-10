@@ -108,7 +108,7 @@ export default function HelpScreen({ navigation, route }) {
       if (!active) return;
       setSelectedSupportCase(result.case);
       setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
-      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, caseId));
+      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, caseId, result.case?.last_activity_at || result.case?.created_at));
     }).catch((error) => {
       if (active) setSupportError(error?.message || 'Could not open the support request from your notification.');
     });
@@ -135,7 +135,7 @@ export default function HelpScreen({ navigation, route }) {
         const detail = await getSupportCase(result.case.case_id);
         setSelectedSupportCase(detail.case);
         setSupportMessages(Array.isArray(detail.messages) ? detail.messages : []);
-        if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, result.case.case_id));
+        if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, result.case.case_id, detail.case?.last_activity_at || detail.case?.created_at));
         const acknowledgementVisible = Array.isArray(detail.messages)
           && detail.messages.some((entry) => entry.author_type === 'system');
         setSupportNotice(acknowledgementVisible
@@ -162,7 +162,7 @@ export default function HelpScreen({ navigation, route }) {
       const result = await getSupportCase(item.case_id);
       setSelectedSupportCase(result.case);
       setSupportMessages(Array.isArray(result.messages) ? result.messages : []);
-      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, item.case_id));
+      if (supportUserId) setSupportReadState(await markSupportCaseRead(supportUserId, item.case_id, result.case?.last_activity_at || result.case?.created_at || item.last_activity_at));
     } catch (error) {
       Alert.alert('Could not open request', error?.message || 'Please try again.');
     }
