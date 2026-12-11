@@ -301,3 +301,11 @@ test('asynchronous media draft copies are discarded when the active account chan
   assert.ok(screen.includes('activeStatusDraftUserRef.current !== draftUserId'));
   assert.ok(screen.includes('deleteStatusDraftMedia(FileSystem, draftUserId, saved.mediaUri)'));
 });
+
+test('saved Status drafts can be discarded with confirmation and local media cleanup', () => {
+  assert.ok(screen.includes('Discard saved Status draft?'));
+  assert.ok(screen.includes('Discard draft'));
+  assert.ok(screen.includes('deleteStatusDraftMedia(FileSystem, myProfile.id, savedMedia.uri)'));
+  assert.ok(screen.includes('clearStatusDraft(AsyncStorage, myProfile.id)'));
+  assert.ok(screen.includes('Discard saved draft'));
+});
