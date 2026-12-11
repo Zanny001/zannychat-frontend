@@ -1,0 +1,127 @@
+# ZannyChat Status — Crown Aurora 22-Area Milestone
+
+**Status:** Active implementation milestone  
+**Baseline:** `main` at kickoff; implementation branch `feat/status-crown-aurora-22-area`  
+**Product direction:** Crown Aurora — midnight navy, restrained violet/cyan aurora, selective crown gold, Manrope/Space Grotesk, responsive iOS/Android layouts.
+
+## Product promise
+
+A complete social storytelling ecosystem in which creators can publish confidently and viewers can discover, watch, react, reply, manage their experience, and trust the privacy and reliability of every interaction.
+
+This is a product scope, not a requirement to create 22 separate navigation routes. Consolidate related states into coherent flows.
+
+## 22 experience areas
+
+1. Status Home & Discovery — My Status, unseen/recent/viewed grouping, search, filters, timestamps, loading/empty/offline states.
+2. Story Viewer — full-screen photo/video/text playback, segmented progress, tap navigation, hold-to-pause, swipe/close, next-story flow, media preloading and resume.
+3. Status Creation Studio — camera/gallery/text, caption, preview, safe media editing, drafts, publishing progress and truthful success/failure.
+4. Privacy & Audience — contacts, excluded contacts, selected contacts, audience preview and clear scope/expiry explanations.
+5. My Status & Insights — own story sequence, viewer receipts, reactions/replies, per-item actions and deletion.
+6. Archive & Highlights — private archive, calendar/grid, curated profile Highlights and explicit retention/deletion controls.
+7. Reactions & Replies — throttled reactions, paginated replies, conversation handoff, permission-aware sharing and mentions.
+8. Status Settings — media/data preferences, playback, muted contacts and theme-aware controls.
+9. End-to-End Experience — reliable lifecycle from draft through publish, viewing, expiry, deletion and cleanup.
+10. AI Studio — optional caption assistance, tone rewrites, translation, smart layouts and enhancement; explicit consent, provider disclosure and graceful no-AI fallback.
+11. Advanced Video Editor — trim/split/reorder, captions, overlays, voiceover, speed and preview; staged delivery and device-performance constraints.
+12. Status Discovery & Communities — separately permissioned public creator content, category discovery and ranking; never expose private contact statuses.
+13. Close Friends & Custom Circles — reusable audience groups, membership preview and server-enforced recipient eligibility.
+14. Scheduling & Draft Manager — durable drafts, schedule/calendar, edit/cancel, retry and timezone clarity.
+15. Collaboration — owner-controlled shared stories, invitation/acceptance, contributor attribution, revocation and moderation.
+16. Business & Creator Status — business profile integration, product/service showcases, enquiry actions and measured creator insights.
+17. Reliability & Recovery — resumable/retryable uploads where supported, queue states, idempotent publishing, draft recovery and media optimisation.
+18. Safety & Moderation — report, block, mute, content warnings, abuse controls, moderation review and appeal.
+19. Accessibility & Inclusive Storytelling — screen readers, scalable text, contrast, captions, reduced motion, focus and touch targets.
+20. Advanced Notifications — preference controls, quiet hours, grouping, favourites and frequency limits.
+21. Privacy Transparency Centre — per-status audience explanation, view-receipt explanation, data/retention/deletion clarity and honest screenshot limitations.
+22. Global & Multilingual Experience — locale-aware dates, translation on demand, language support and RTL layouts.
+
+## Viewer experience is a first-class workstream
+
+The viewer is not a single screen. It includes:
+- Entry from Updates, contact profile and permitted discovery surfaces.
+- Immersive photo, video and text viewers.
+- Progress, pause/resume, tap/hold/swipe gestures and accessible alternatives.
+- Reliable preloading, media retry and expiry-aware navigation.
+- Quick reactions, expanded reactions and private reply handoff.
+- Owner profile and permitted public discovery.
+- Mute, report, block and content-warning actions.
+- Viewer preferences, seen/unseen state and resume position.
+- Data saver, captions, translation, reduced motion and screen-reader support.
+
+Do not let optional overlays obscure story content. Gesture actions must have accessible button alternatives. Do not claim screenshot prevention.
+
+## Existing frontend foundation to preserve
+
+The current `src/screens/StatusUpdatesScreen.js` and `src/services/statusUpdates.js` already implement substantial functionality:
+- Text, image and video status publishing.
+- Contact, excluded-contact and selected-contact audiences.
+- Per-account local drafts and selected audience persistence.
+- Status grouping, search/filtering, seen/unseen markers and realtime refresh.
+- Viewer pause/resume, progress, auto-advance/navigation and expiry-aware close.
+- Signed private media URL refresh and retry paths.
+- Reactions, paginated replies and conversation reply flow.
+- Mute/exclusion controls, audience eligibility and fail-closed privacy loading.
+- Own-status view counts and media cleanup.
+- Status duration preferences.
+
+Existing supporting utilities/tests include status audience, grouping, navigation, progress, expiry, seen state, draft storage, media recovery/path safety, privacy loading, reaction interaction, realtime, reply pagination and visibility. Extend these rather than duplicating them.
+
+## Delivery sequence
+
+### Gate 0 — Audit and architecture
+- Inventory current screen states, navigation entry points, service APIs, migrations, RLS policies, tests and production behavior.
+- Map every requirement to existing implementation, gap, owner and acceptance test.
+- Establish viewer/creator component boundaries and shared design tokens.
+- Do not change production data or apply migrations during audit.
+
+### Gate 1 — Core viewer and home polish
+- Improve Status home and viewer with Crown Aurora design system.
+- Add missing viewer controls and accessible alternatives.
+- Preserve current status APIs, audience rules, expiry and receipts.
+- Add focused unit/contract tests and device verification.
+
+### Gate 2 — Creation and lifecycle
+- Improve creation studio, media preview, upload state, drafts, retries and truthful confirmation.
+- Add staged video editing capabilities only where supported by stable libraries/device performance.
+- Preserve current file limits and server validations unless separately justified and tested.
+
+### Gate 3 — Privacy, safety and memory
+- Extend custom circles, archive/Highlights and sharing permissions only with server-side enforcement.
+- Add moderation/reporting and privacy transparency.
+- Retention and deletion semantics must be explicit and tested end-to-end.
+
+### Gate 4 — Growth and intelligence
+- Public discovery, business/creator surfaces, collaboration, scheduling, AI and multilingual features.
+- Require moderation, consent, abuse prevention, quotas, observability and graceful provider failure before release.
+
+## Non-negotiable engineering rules
+
+- Preserve all existing status functionality and backward compatibility.
+- Server-side RLS/authorization is the security boundary; client filters are defense in depth only.
+- Private media stays in private storage with short-lived signed URLs.
+- Audience checks must cover status rows, media, view receipts, reactions, replies, sharing and every new derived surface.
+- Expiry must be server-enforced and consistently applied to every read/action.
+- No fabricated viewer counts, fake publish success, decorative dead controls or placeholder features.
+- No public discovery of private/contact-only content.
+- Avoid expensive full-screen video preloading; bound concurrency and release media resources.
+- Respect reduced motion, accessibility, low-memory devices and poor networks.
+- No production migrations or destructive data changes without migration tests, review and explicit rollout plan.
+
+## Acceptance and release gates
+
+- Frontend unit/contract tests for every changed flow.
+- Backend authorization and migration tests for every new capability.
+- Android and iOS device verification, including low-end Android.
+- Light/dark themes, safe areas, keyboard, accessibility, offline and slow-network states.
+- Two-account tests for contacts, excluded contacts, selected audiences, blocks, mutes, receipts, reactions and replies.
+- Upload interruption/retry, duplicate-submit, expired-media and deletion-cleanup tests.
+- Performance checks for story transition latency, memory, media decoding and list virtualization.
+- Clean CI, preview validation, production smoke test and post-deploy monitoring.
+- Merge only verified changes into `main`; keep the milestone branch focused and checkpointed.
+
+## Kickoff audit findings
+
+- Frontend `main` contains a mature single-screen Status implementation and extensive status-specific utilities/tests.
+- Backend `main` contains migrations for text/media/video statuses, view receipts, reactions, replies, realtime, mutes, selected audiences, exclusions and server-enforced expiry.
+- Therefore the milestone is an extension and redesign of a real feature, not a greenfield replacement.
+- Exact gaps, route ownership and schema/API requirements must be confirmed by completing Gate 0 before feature code or migrations are introduced.
