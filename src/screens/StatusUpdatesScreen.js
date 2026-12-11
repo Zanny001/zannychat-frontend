@@ -70,6 +70,7 @@ async function saveStatusMedia(uri, kind) {
 
 export default function StatusUpdatesScreen({ navigation, route }) {
   const { colors, spacing, radii, typography, layout } = useTheme();
+  const statusCirclesEnabled = String(process.env.EXPO_PUBLIC_STATUS_CIRCLES_ENABLED || '').trim().toLowerCase() === 'true';
   const [text, setText] = useState('');
   const [captionTone, setCaptionTone] = useState('natural');
   const [captionSuggestions, setCaptionSuggestions] = useState([]);
@@ -942,7 +943,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     try {
       const [exclusions, circles, muted] = await Promise.all([
         listStatusExclusions().catch(() => excludedUsers),
-        listStatusAudienceCircles().catch(() => statusCircles),
+        statusCirclesEnabled ? listStatusAudienceCircles().catch(() => statusCircles) : Promise.resolve([]),
         listMutedStatusUsers().catch(() => mutedUsers),
       ]);
       setExcludedUsers(exclusions || []);
@@ -988,6 +989,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const openCircleManager = async () => {
+    if (!statusCirclesEnabled) { Alert.alert('Private circles are not available yet', 'This feature will appear after the Status audience-circle service is enabled for this release.'); return; }
     setPrivacyMode('circles');
     setPrivacyLoadError('');
     setPrivacySearch('');
@@ -1562,7 +1564,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Privacy controls</Text>
               <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); loadPrivacyContacts(); }} accessibilityRole="button" accessibilityLabel="Manage excluded Status contacts" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage excluded contacts ({excludedUsers.length})</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); openCircleManager(); }} accessibilityRole="button" accessibilityLabel="Manage private Status audience circles" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage private circles ({statusCircles.length})</Text></TouchableOpacity>
+              {statusCirclesEnabled ? <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); openCircleManager(); }} accessibilityRole="button" accessibilityLabel="Manage private Status audience circles" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage private circles ({statusCircles.length})</Text></TouchableOpacity> : null}
             </View>
             {mutedUsers.length ? <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Muted accounts</Text>
