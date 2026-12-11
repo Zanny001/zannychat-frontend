@@ -669,6 +669,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const openArchiveManager = async () => {
+    if (String(process.env.EXPO_PUBLIC_STATUS_ARCHIVE_ENABLED || '').trim().toLowerCase() !== 'true') {
+      Alert.alert('Archive is not enabled yet', 'Archive and Highlights will be enabled after the secure backend migration and rollout.');
+      return;
+    }
     setArchiveManagerOpen(true);
     setArchiveBusy(true);
     try {
@@ -868,6 +872,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const openScheduledStatusManager = async () => {
+    if (String(process.env.EXPO_PUBLIC_STATUS_SCHEDULING_ENABLED || '').trim().toLowerCase() !== 'true') {
+      Alert.alert('Scheduling is not enabled yet', 'Scheduled publishing will be enabled after the secure backend migration and rollout.');
+      return;
+    }
     setScheduleManagerOpen(true);
     setScheduleManagerBusy(true);
     try {
@@ -1067,7 +1075,13 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           <Text style={[typography.small, { color: colors.primary }]}>Archive &amp; Highlights</Text>
         </TouchableOpacity>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
-          <TouchableOpacity onPress={() => setScheduleEnabled((old) => !old)} accessibilityRole="switch" accessibilityLabel="Schedule this status" accessibilityState={{ checked: scheduleEnabled }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
+          <TouchableOpacity onPress={() => {
+            if (String(process.env.EXPO_PUBLIC_STATUS_SCHEDULING_ENABLED || '').trim().toLowerCase() !== 'true') {
+              Alert.alert('Scheduling is not enabled yet', 'Scheduled publishing will be enabled after the secure backend migration and rollout.');
+              return;
+            }
+            setScheduleEnabled((old) => !old);
+          }} accessibilityRole="switch" accessibilityLabel="Schedule this status" accessibilityState={{ checked: scheduleEnabled }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
             <Ionicons name={scheduleEnabled ? 'time' : 'time-outline'} size={19} color={scheduleEnabled ? colors.primary : colors.textSecondary} />
             <Text style={[typography.bodyStrong, { color: scheduleEnabled ? colors.primary : colors.textSecondary }]}>{scheduleEnabled ? 'Scheduling enabled' : 'Schedule for later'}</Text>
           </TouchableOpacity>
