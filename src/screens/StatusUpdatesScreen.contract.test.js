@@ -358,6 +358,9 @@ test('Public Status discovery is explicit opt-in and each public post remains a 
   assert.ok(screen.includes('setStatusDiscoveryEnabled'));
   assert.ok(screen.includes('listPublicStatusFeed'));
   assert.ok(screen.includes('Public discovery'));
+  assert.ok(screen.includes('Public: discoverable by signed-in ZannyChat accounts only'));
+  assert.ok(screen.includes('Disable public discovery'));
+  assert.ok(screen.includes('privacyCentreOpen'));
   assert.ok(screen.includes('Nothing is published publicly until you choose Public for a specific update.'));
   assert.ok(screen.includes("value: 'public', label: 'Public'"));
   assert.ok(screen.includes("audience === 'public' ? <Text"));
