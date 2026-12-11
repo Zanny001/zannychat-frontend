@@ -171,3 +171,24 @@ The first runtime-code slice is deliberately focused:
 4. Preserve media retry, signed URL refresh, expiry closure, own-status insights/replies, reaction idempotency and account-switch cleanup.
 5. Add viewer contract tests for all controls and regression cases before merging.
 6. Keep the new component behind the existing `StatusUpdatesScreen` route so navigation and deep links remain unchanged.
+
+## Runtime implementation checkpoint — immersive viewer slice
+
+Commit: `f3700c60819b7ca31befb67d6c7263bc8f937352`
+
+Updated the existing Status viewer modal in `StatusUpdatesScreen.js` on the milestone branch:
+- Crown Aurora dark immersive canvas with profile/author and expiry context.
+- Per-story segmented progress presentation for the active author's sequence.
+- Full-height image presentation and centered text-story card.
+- Accessible previous/next touch zones with press-and-hold pause behavior and explicit pause/resume control.
+- Existing media retry, save-to-library, reaction, private reply, own-status reply list, display-duration preference and expiry close paths retained.
+- Reused existing Expo Video player, theme spacing/typography, Ionicons and current status service callbacks; no new dependencies.
+
+Preview deployment was observed in BUILDING state at checkpoint time. The Vercel preview integration check was successful; frontend quality checks had not yet returned a completed result. Do not merge this runtime change until the full frontend workflow and preview smoke/device verification pass.
+
+### Known remaining viewer work
+- Validate the viewer on physical Android and iOS, plus web if supported by this screen.
+- Confirm tap zones, pause semantics, keyboard/back behavior and reduced-motion/screen-reader behavior.
+- Validate text, image, video, failed media, expired media, multi-item sequences, own status and account switching.
+- Add explicit viewer action sheet and user-configurable viewer preferences only after their permission/API contracts are verified.
+- Consider extraction into a dedicated component after contract coverage is in place; avoid risky simultaneous component extraction and visual refactor.
