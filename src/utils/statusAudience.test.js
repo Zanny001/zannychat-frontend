@@ -19,3 +19,9 @@ test('rejects recipient IDs for non-selected audiences and unknown modes', () =>
   assert.throws(() => normalizeStatusAudience('contacts', ['alice']), /only valid/);
   assert.throws(() => normalizeStatusAudience('everyone'), /valid status audience/);
 });
+
+test('selected audience accepts circle-only selection but rejects circles for public or private audiences', () => {
+  assert.deepEqual(normalizeStatusAudience('selected_contacts', [], ['circle-1']), []);
+  assert.throws(() => normalizeStatusAudience('contacts', [], ['circle-1']), /only valid/);
+  assert.throws(() => normalizeStatusAudience('selected_contacts', [], []), /at least one contact/);
+});
