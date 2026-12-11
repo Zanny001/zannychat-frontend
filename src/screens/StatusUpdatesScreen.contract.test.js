@@ -89,6 +89,8 @@ test('account changes clear Status reactions, replies, privacy selections and ac
   assert.ok(screen.includes('setStatusPaused(false)'));
   assert.ok(screen.includes('setPublicDiscoveryEnabled(false)'));
   assert.ok(screen.includes('setPublicStatuses([])'));
+  assert.ok(screen.includes('setPublicFeedCursor(null)'));
+  assert.ok(screen.includes('setPublicFeedHasMore(false)'));
   assert.ok(screen.includes("setPublicFeedError('')"));
   assert.ok(screen.includes('setMediaLoadError(false)'));
   assert.ok(screen.includes('requestedStoryOpenRef.current = null'));
@@ -369,6 +371,10 @@ test('Public Status discovery is explicit opt-in and each public post remains a 
   assert.ok(screen.includes('loadPublicDiscovery();'));
   assert.ok(screen.includes('accessibilityLabel="Retry public Status discovery"'));
   assert.ok(screen.includes('openStatus(item)'));
+  assert.ok(screen.includes('loadMorePublicStatuses'));
+  assert.ok(screen.includes('publicFeedHasMore'));
+  assert.ok(screen.includes('accessibilityLabel="Load more public Status updates"'));
+  assert.ok(service.includes('nextCursor: response?.nextCursor || null'));
 });
 
 test('Public Status discovery client uses authenticated backend endpoints and normalizes feed rows for the viewer', () => {
