@@ -217,3 +217,16 @@ test('Status composer supports scheduled publishing and private queue management
   assert.ok(screen.includes('await scheduleStatus({'));
   assert.ok(screen.includes('scheduledFor: scheduleDate.toISOString()'));
 });
+
+test('Status privacy transparency centre explains visibility, privacy precedence and screenshot limits', () => {
+  assert.ok(screen.includes('Status privacy centre'));
+  assert.ok(screen.includes('Who can view a status?'));
+  assert.ok(screen.includes('Blocks and exclusions take precedence'));
+  assert.ok(screen.includes('private bucket'));
+  assert.ok(screen.includes('cannot guarantee screenshot prevention'));
+  assert.ok(screen.includes('Manage excluded Status contacts'));
+  assert.ok(screen.includes('Manage private Status audience circles'));
+  assert.ok(screen.includes('Muting changes what appears in your feed'));
+  assert.ok(screen.includes('openPrivacyCentre'));
+  assert.ok(screen.includes('setPrivacyCentreOpen(false)'));
+});
