@@ -298,3 +298,12 @@ The following areas remain product requirements, not shipped capabilities: archi
 - Remaining product gaps: public creator discovery, collaboration, business/creator publishing, advanced video editing, advanced notification preferences, and broader locale/RTL polish. These require separate server-enforced contracts and/or native capability validation; do not expose placeholder controls.
 - Release gates still outstanding: physical Android and iOS verification (including low-end Android), screen reader/reduced-motion checks, two-account privacy regression, interrupted upload/schedule/expiry/deletion tests, preview interaction validation, paired production migration review/apply, deliberate feature-flag enablement, production smoke test and post-deploy monitoring.
 - Latest verified stop point: CI green at `c861af5`; ready preview available; no merge or production migration performed. Resume by closing the remaining product gaps and release gates, then merge paired changes in dependency-safe order.
+
+
+## Checkpoint — viewer pause-state correction (2026-12-11)
+
+- Corrected a subtle gesture-state regression: on long-hold, the viewer now remains paused after the finger is released. A normal tap still advances/rewinds; opening the next story resets playback according to the OS reduced-motion preference.
+- Added a contract assertion covering both left and right touch-zone release callbacks.
+- Commit: `2f5f5e37e1f6e77ea008c008d3155b294b40fa4a` (screen fix `147024e`, test `2f5f5e3`).
+- Exact-head Premium Status/LIVE quality run `48826514057` is running; Advanced calling client checks `48826513724` are running. The immediately preceding checkpoint's quality passed, but it does not certify this correction.
+- No merge, production deployment, or migration apply. Continue to preserve the PR draft state until exact-head CI and the full device/privacy/accessibility/release gates are satisfied.
