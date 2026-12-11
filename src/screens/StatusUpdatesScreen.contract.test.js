@@ -295,3 +295,9 @@ test('Status composer persists selected media locally per account and restores i
   assert.ok(screen.includes('deleteStatusDraftMedia(FileSystem, myProfile?.id, persistedDraftMedia.uri)'));
   assert.ok(screen.includes('media is saved in a private, account-scoped device draft when supported'));
 });
+
+test('asynchronous media draft copies are discarded when the active account changes', () => {
+  assert.ok(screen.includes('activeStatusDraftUserRef.current = myProfile?.id || null'));
+  assert.ok(screen.includes('activeStatusDraftUserRef.current !== draftUserId'));
+  assert.ok(screen.includes('deleteStatusDraftMedia(FileSystem, draftUserId, saved.mediaUri)'));
+});
