@@ -406,7 +406,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         const asset = result.assets[0];
         const saved = await persistStatusDraftMedia(FileSystem, myProfile?.id, asset, 'image');
         const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
-        if (previous) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
+        if (previous && saved) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
         setPhoto(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
         setVideo(null);
         if (!saved) Alert.alert('Media draft not saved', 'You can still publish this photo now, but it will not be restored if the app closes.');
@@ -524,6 +524,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds);
         setStatuses((old) => [item, ...old]);
       }
+      const persistedDraftMedia = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
+      if (persistedDraftMedia) await deleteStatusDraftMedia(FileSystem, myProfile?.id, persistedDraftMedia.uri);
       setText(''); setPhoto(null); setVideo(null); setSelectedCircleIds([]);
       setScheduleEnabled(false);
       await clearStatusDraft(AsyncStorage, myProfile?.id); setStatusDraftSaved(false);
@@ -1157,7 +1159,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       </View>
       <GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
         <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Create a story</Text>
-        <Text style={[typography.caption, { color: colors.textSecondary }]}>{!myProfile?.id ? 'Sign in to create a status' : !statusDraftReady ? 'Loading your saved draft…' : statusDraftSaved ? 'Draft saved on this device' : 'Text drafts save automatically on this device'} · selected media is not saved in drafts</Text>
+        <Text style={[typography.caption, { color: colors.textSecondary }]}>{!myProfile?.id ? 'Sign in to create a status' : !statusDraftReady ? 'Loading your saved draft…' : statusDraftSaved ? 'Draft saved on this device' : 'Text drafts save automatically on this device'} · selected media is saved in a private, account-scoped device draft when supported</Text>
         <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => { captionRequestRef.current += 1; setText(v.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); setCaptionGenerating(false); }} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
         <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right' }]}>{text.length}/{STATUS_TEXT_LIMIT}</Text>
         <View style={{ gap: spacing.xs }}>
