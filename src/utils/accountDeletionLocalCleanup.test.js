@@ -33,7 +33,7 @@ test('permanent account deletion clears account-scoped local content before loca
 test('status screen loads, saves and clears drafts using the signed-in profile ID', async () => {
   const source = await readFile(new URL('../screens/StatusUpdatesScreen.js', import.meta.url), 'utf8');
   assert.match(source, /readStatusDraft\(AsyncStorage, userId\)/);
-  assert.match(source, /writeStatusDraft\(AsyncStorage, myProfile\.id/);
+  assert.match(source, /writeStatusDraft\(AsyncStorage, userId/);
   assert.match(source, /clearStatusDraft\(AsyncStorage, myProfile\?\.id\)/);
   assert.match(source, /\[myProfile\?\.id\]/);
 });
