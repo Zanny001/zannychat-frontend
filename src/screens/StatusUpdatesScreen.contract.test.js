@@ -260,3 +260,13 @@ test('Status translation is opt-in, provider-disclosed and keeps the original te
   for (const language of ['English', 'Hausa', 'Yoruba', 'Igbo', 'French', 'Arabic', 'Spanish', 'Portuguese', 'Swahili', 'Chinese']) assert.ok(screen.includes(language));
   assert.ok(screen.includes('requestId === statusOpenRequestRef.current'));
 });
+
+test('AI Studio caption suggestions are optional, provider-disclosed and never auto-published', () => {
+  assert.ok(screen.includes('Use AI Studio?'));
+  assert.ok(screen.includes('Your caption text will be sent to ZannyChat’s AI provider'));
+  assert.ok(screen.includes('It is not published automatically'));
+  assert.ok(screen.includes('Polish caption with AI Studio'));
+  assert.ok(screen.includes('Use this caption'));
+  assert.ok(screen.includes("backendFetch('/ai/status-caption'") === false);
+  assert.ok(screen.includes('suggestStatusCaptions(sourceText, captionTone)'));
+});
