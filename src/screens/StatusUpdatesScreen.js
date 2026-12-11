@@ -28,7 +28,7 @@ import { clearStatusDraft, readStatusDraft, writeStatusDraft } from '../utils/st
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
-import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, translateStatusText, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
+import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, translateStatusText, suggestStatusCaptions, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
 
 function StatusVideo({ uri, height = '65%', paused = false, onError }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; if (!paused) instance.play(); });
@@ -70,6 +70,9 @@ async function saveStatusMedia(uri, kind) {
 export default function StatusUpdatesScreen({ navigation, route }) {
   const { colors, spacing, radii, typography, layout } = useTheme();
   const [text, setText] = useState('');
+  const [captionTone, setCaptionTone] = useState('natural');
+  const [captionSuggestions, setCaptionSuggestions] = useState([]);
+  const [captionGenerating, setCaptionGenerating] = useState(false);
   const statusTextInputRef = useRef(null);
   const [audience, setAudience] = useState('contacts');
   const [expiryHours, setExpiryHours] = useState(24);
@@ -274,6 +277,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setStatusHighlights([]);
     setArchiveSelectedIds([]);
     setHighlightTitle('');
+    setCaptionSuggestions([]);
+    setCaptionGenerating(false);
     setArchiveBusy(false);
     setArchivePreview(null);
     setScheduledForInput(toLocalDateTimeInput(Date.now() + 60 * 60 * 1000));
@@ -553,6 +558,28 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   }, [route?.params?.userId, loading, groupedStatuses, seenStatusIds, openStatus, navigation]);
 
   const handleStatusVideoError = useCallback(() => setMediaLoadError(true), []);
+
+  const requestCaptionSuggestions = () => {
+    const sourceText = text.trim();
+    if (!sourceText || captionGenerating) return;
+    Alert.alert(
+      'Use AI Studio?',
+      'Your caption text will be sent to ZannyChat’s AI provider to create three rewrite suggestions. It is not published automatically; you choose whether to use one.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Continue', onPress: async () => {
+          setCaptionGenerating(true);
+          setCaptionSuggestions([]);
+          try {
+            const suggestions = await suggestStatusCaptions(sourceText, captionTone);
+            setCaptionSuggestions(suggestions);
+          } catch (error) {
+            Alert.alert('AI Studio unavailable', error?.message || 'Your original caption is unchanged. Please try again later.');
+          } finally { setCaptionGenerating(false); }
+        } },
+      ]
+    );
+  };
 
   const requestStatusTranslation = () => {
     if (!viewing?.text || translatingStatusId === viewing.id) return;
@@ -1084,8 +1111,26 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       <GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
         <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Create a story</Text>
         <Text style={[typography.caption, { color: colors.textSecondary }]}>{!myProfile?.id ? 'Sign in to create a status' : !statusDraftReady ? 'Loading your saved draft…' : statusDraftSaved ? 'Draft saved on this device' : 'Text drafts save automatically on this device'} · selected media is not saved in drafts</Text>
-        <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => setText(v.slice(0, STATUS_TEXT_LIMIT))} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
+        <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => { setText(v.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); }} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
         <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right' }]}>{text.length}/{STATUS_TEXT_LIMIT}</Text>
+        <View style={{ gap: spacing.xs }}>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>AI Studio is optional. Your caption is sent to the AI provider only after you choose Continue.</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+            {['natural', 'warm', 'playful', 'professional', 'concise'].map((tone) => <TouchableOpacity key={tone} onPress={() => setCaptionTone(tone)} accessibilityRole="radio" accessibilityLabel={`AI caption tone: ${tone}`} accessibilityState={{ selected: captionTone === tone }} style={{ minHeight: 38, paddingHorizontal: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: captionTone === tone ? colors.primary : colors.border, backgroundColor: captionTone === tone ? `${colors.primary}18` : colors.surface, justifyContent: 'center' }}>
+              <Text style={[typography.caption, { color: captionTone === tone ? colors.primary : colors.textSecondary }]}>{tone[0].toUpperCase() + tone.slice(1)}</Text>
+            </TouchableOpacity>)}
+          </ScrollView>
+          <TouchableOpacity onPress={requestCaptionSuggestions} disabled={!text.trim() || captionGenerating || !statusComposerReady} accessibilityRole="button" accessibilityLabel="Improve Status caption with AI Studio" accessibilityState={{ disabled: !text.trim() || captionGenerating || !statusComposerReady, busy: captionGenerating }} style={{ minHeight: 46, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}>
+            {captionGenerating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="sparkles-outline" size={17} color={colors.primary} />}
+            <Text style={[typography.small, { color: colors.primary }]}>{captionGenerating ? 'Creating suggestions…' : 'Polish caption with AI Studio'}</Text>
+          </TouchableOpacity>
+          {captionSuggestions.map((suggestion, index) => <View key={`caption-${index}`} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm, gap: spacing.xs }}>
+            <Text style={[typography.body, { color: colors.textPrimary }]}>{suggestion}</Text>
+            <TouchableOpacity onPress={() => { setText(suggestion.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); }} accessibilityRole="button" accessibilityLabel={`Use AI caption suggestion ${index + 1}`} style={{ minHeight: 42, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+              <Text style={[typography.small, { color: colors.primary }]}>Use this caption</Text>
+            </TouchableOpacity>
+          </View>)}
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
           <TouchableOpacity onPress={chooseCamera} disabled={!statusComposerReady} accessibilityRole="button" accessibilityLabel="Take a status photo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm, minHeight: 48 }}>
             <Ionicons name="camera-outline" size={18} color={colors.primary} />
