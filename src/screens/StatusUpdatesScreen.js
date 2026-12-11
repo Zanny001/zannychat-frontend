@@ -107,6 +107,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [statusUserNames, setStatusUserNames] = useState({});
   const [privacyContacts, setPrivacyContacts] = useState([]);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
+  const [privacyCentreOpen, setPrivacyCentreOpen] = useState(false);
   const [excludedUsers, setExcludedUsers] = useState([]);
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [privacyLoadError, setPrivacyLoadError] = useState('');
@@ -256,6 +257,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setScheduledStatuses([]);
     setScheduleManagerOpen(false);
     setScheduleManagerBusy(false);
+    setPrivacyCentreOpen(false);
     setScheduledForInput(toLocalDateTimeInput(Date.now() + 60 * 60 * 1000));
     // Never display the previous account's local read markers or viewer
     // preferences while the next account's records are loading.
@@ -646,6 +648,22 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const unmuteOwner = async (userId) => { try { await unmuteStatusUser(userId); setMutedUsers((old) => old.filter((row) => row.muted_user_id !== userId)); await refresh(); } catch (e) { Alert.alert('Could not unmute statuses', e?.message || 'Please try again.'); } };
 
+  const openPrivacyCentre = async () => {
+    setPrivacyCentreOpen(true);
+    try {
+      const [exclusions, circles, muted] = await Promise.all([
+        listStatusExclusions().catch(() => excludedUsers),
+        listStatusAudienceCircles().catch(() => statusCircles),
+        listMutedStatusUsers().catch(() => mutedUsers),
+      ]);
+      setExcludedUsers(exclusions || []);
+      setStatusCircles(circles || []);
+      setMutedUsers(muted || []);
+    } catch (_) {
+      // The centre remains useful with the last successfully loaded privacy state.
+    }
+  };
+
   const loadPrivacyContacts = async () => {
     setPrivacyMode('exclude');
     setPrivacyLoadError('');
@@ -950,6 +968,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {[{ value: 'contacts', label: 'My contacts', icon: 'people-outline' }, { value: 'selected_contacts', label: 'Selected', icon: 'people-circle-outline' }, { value: 'only_me', label: 'Only me', icon: 'lock-closed-outline' }].map((option) => <TouchableOpacity key={option.value} onPress={() => setAudience(option.value)} disabled={!statusComposerReady} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: audience === option.value, disabled: !statusComposerReady }} style={{ flex: 1, minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: audience === option.value ? colors.primary : colors.border, backgroundColor: audience === option.value ? `${colors.primary}18` : colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs }}><Ionicons name={option.icon} size={16} color={audience === option.value ? colors.primary : colors.textSecondary} /><Text style={[typography.small, { color: colors.textPrimary, marginLeft: 6 }]}>{option.label}</Text></TouchableOpacity>)}
         </View>
         {audience === 'selected_contacts' ? <View style={{ gap: spacing.xs }}><Text style={[typography.caption, { color: colors.textSecondary }]}>{selectedAudienceIds.length} selected contact{selectedAudienceIds.length === 1 ? '' : 's'} can see this status. Other contacts will not be able to view it.</Text><TouchableOpacity onPress={loadSelectedAudienceContacts} disabled={privacyBusy || !statusComposerReady} accessibilityRole="button" accessibilityLabel="Choose status audience contacts" accessibilityState={{ disabled: privacyBusy || !statusComposerReady, busy: privacyBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{privacyBusy ? 'Loading contacts…' : 'Choose contacts or group members'}</Text></TouchableOpacity></View> : null}
+        <TouchableOpacity onPress={openPrivacyCentre} accessibilityRole="button" accessibilityLabel="Open Status privacy transparency centre" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, marginTop: spacing.xs }}>
+          <Ionicons name="shield-checkmark-outline" size={17} color={colors.primary} />
+          <Text style={[typography.small, { color: colors.primary }]}>Privacy transparency centre</Text>
+        </TouchableOpacity>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
           <TouchableOpacity onPress={() => setScheduleEnabled((old) => !old)} accessibilityRole="switch" accessibilityLabel="Schedule this status" accessibilityState={{ checked: scheduleEnabled }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
             <Ionicons name={scheduleEnabled ? 'time' : 'time-outline'} size={19} color={scheduleEnabled ? colors.primary : colors.textSecondary} />
@@ -1086,6 +1108,55 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {privacyMode === 'select' ? <TouchableOpacity onPress={() => setPrivacyModalOpen(false)} accessibilityRole="button" accessibilityLabel="Done selecting status audience" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done selecting</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && activeCircleId ? <TouchableOpacity onPress={saveCircleMembers} disabled={privacyBusy || !!privacyLoadError} accessibilityRole="button" accessibilityLabel="Save custom audience circle members" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: privacyBusy ? 0.5 : 1 }}><Text style={[typography.bodyStrong, { color: colors.background }] }>{privacyBusy ? 'Saving…' : 'Save circle members'}</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && !activeCircleId ? <TouchableOpacity onPress={() => { setPrivacyMode('select'); setPrivacySearch(''); }} accessibilityRole="button" accessibilityLabel="Done managing custom circles" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done managing circles</Text></TouchableOpacity> : null}
+        </View>
+      </View>
+    </Modal>
+    <Modal visible={privacyCentreOpen} transparent animationType="slide" onRequestClose={() => setPrivacyCentreOpen(false)}>
+      <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
+        <View style={{ maxHeight: '86%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Status privacy centre</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Understand and manage who can see your stories.</Text>
+            </View>
+            <TouchableOpacity onPress={() => setPrivacyCentreOpen(false)} accessibilityRole="button" accessibilityLabel="Close Status privacy centre" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={{ gap: spacing.md }}>
+            <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
+              <Text style={[typography.small, { color: colors.primary }]}>NEXT STATUS</Text>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                {audience === 'only_me' ? 'Only you' : audience === 'selected_contacts' ? 'Selected contacts and chosen circles' : 'Eligible conversation contacts'}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Expires after {expiryHours} hours. Active Status visibility is checked on the server when someone opens it.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>{selectedAudienceIds.length} directly selected · {selectedCircleIds.length} selected circle(s) · {excludedUsers.length} excluded · {mutedUsers.length} muted.</Text>
+            </View>
+            <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Who can view a status?</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>• My contacts: people with an eligible conversation connection, unless blocked or excluded.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>• Selected contacts: only the recipients saved with that status; selected circles are expanded into the same private recipient list.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>• Only me: visible only to your account.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Blocks and exclusions take precedence over contacts and circles. Changing a reusable circle does not rewrite audiences of statuses already published.</Text>
+            </View>
+            <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Private by design</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Status media is stored in a private bucket. Access is checked against the status owner, audience, blocks, exclusions and expiry. Scheduled statuses remain hidden until the delivery worker publishes them.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Your own viewer list and counts are private to you. Replies are private conversations, not public comments.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>People who can view a status may still capture or share what they see. The app cannot guarantee screenshot prevention.</Text>
+            </View>
+            <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Privacy controls</Text>
+              <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); loadPrivacyContacts(); }} accessibilityRole="button" accessibilityLabel="Manage excluded Status contacts" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage excluded contacts ({excludedUsers.length})</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); openCircleManager(); }} accessibilityRole="button" accessibilityLabel="Manage private Status audience circles" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage private circles ({statusCircles.length})</Text></TouchableOpacity>
+            </View>
+            {mutedUsers.length ? <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Muted accounts</Text>
+              {mutedUsers.map((row) => <View key={row.muted_user_id} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>{statusUserNames[row.muted_user_id] || `Account ${String(row.muted_user_id || '').slice(0, 8)}`}</Text>
+                <TouchableOpacity onPress={() => unmuteOwner(row.muted_user_id)} accessibilityRole="button" accessibilityLabel="Unmute Status account" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.primary }]}>Unmute</Text></TouchableOpacity>
+              </View>)}
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Muting changes what appears in your feed; it does not block an account from seeing your statuses.</Text>
+            </View> : null}
+          </ScrollView>
         </View>
       </View>
     </Modal>
