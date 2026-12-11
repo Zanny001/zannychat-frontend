@@ -420,8 +420,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       const item = photo
         ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
         : video
-          ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds)
-          : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds);
+          ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
+          : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds);
       setStatuses((old) => [item, ...old]); setText(''); setPhoto(null); setVideo(null); setSelectedCircleIds([]);
       await clearStatusDraft(AsyncStorage, myProfile?.id); setStatusDraftSaved(false);
       setPublishSuccess(`Status published successfully. It expires in ${expiryHours} hours.`);
