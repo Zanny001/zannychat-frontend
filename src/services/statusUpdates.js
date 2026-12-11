@@ -748,3 +748,44 @@ export async function resolveStatusUserNames(userIds) {
   if (error) throw error;
   return Object.fromEntries((data || []).map((profile) => [profile.id, String(profile.name || 'ZannyChat user').trim() || 'ZannyChat user']));
 }
+
+export async function getStatusDiscoverySettings() {
+  if (!BACKEND_ENABLED) throw new Error('Public Status discovery requires an authenticated backend connection.');
+  const response = await backendFetch('/status/discovery/settings');
+  return { discoverable: response?.discoverable === true, updatedAt: response?.updatedAt || null };
+}
+
+export async function setStatusDiscoveryEnabled(discoverable) {
+  if (!BACKEND_ENABLED) throw new Error('Public Status discovery requires an authenticated backend connection.');
+  if (typeof discoverable !== 'boolean') throw new Error('Choose whether public Status discovery is enabled.');
+  const response = await backendFetch('/status/discovery/settings', {
+    method: 'PUT',
+    body: JSON.stringify({ discoverable }),
+  });
+  return { discoverable: response?.discoverable === true, updatedAt: response?.updatedAt || null };
+}
+
+export async function listPublicStatusFeed(limit = 20, before = null) {
+  if (!BACKEND_ENABLED) throw new Error('Public Status discovery requires an authenticated backend connection.');
+  const params = new URLSearchParams({ limit: String(Math.max(1, Math.min(30, Number(limit) || 20))) });
+  if (before) params.set('before', String(before));
+  const response = await backendFetch(`/status/discovery/feed?${params.toString()}`);
+  const rows = Array.isArray(response?.statuses) ? response.statuses : [];
+  return {
+    statuses: rows.map((row) => ({
+      id: row.id,
+      user_id: row.creator?.id,
+      creator_name: row.creator?.name || 'ZannyChat creator',
+      creator_avatar_url: row.creator?.avatarUrl || null,
+      text: row.text || '',
+      media_kind: row.mediaKind || null,
+      media_url: row.mediaUrl || null,
+      media_path: null,
+      audience: 'public',
+      created_at: row.createdAt,
+      expires_at: row.expiresAt,
+      is_own: false,
+    })),
+    nextCursor: response?.nextCursor || null,
+  };
+}
