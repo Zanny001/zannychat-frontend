@@ -305,8 +305,8 @@ test('asynchronous media draft copies are discarded when the active account chan
 test('saved Status drafts can be discarded with confirmation and local media cleanup', () => {
   assert.ok(screen.includes('Discard saved Status draft?'));
   assert.ok(screen.includes('Discard draft'));
-  assert.ok(screen.includes('deleteStatusDraftMedia(FileSystem, myProfile.id, savedMedia.uri)'));
-  assert.ok(screen.includes('clearStatusDraft(AsyncStorage, myProfile.id)'));
+  assert.ok(screen.includes('deleteStatusDraftMedia(FileSystem, userId, savedMedia.uri)'));
+  assert.ok(screen.includes('clearStatusDraft(AsyncStorage, userId)'));
   assert.ok(screen.includes('Discard saved draft'));
 });
 
