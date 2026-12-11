@@ -314,3 +314,11 @@ test('draft save and discard callbacks cannot overwrite a newly active account',
   assert.ok(screen.includes('if (activeStatusDraftUserRef.current === userId) setStatusDraftSaved'));
   assert.ok(screen.includes('if (activeStatusDraftUserRef.current !== userId) return'));
 });
+
+test('immersive Status viewer respects the operating-system reduced-motion preference', () => {
+  assert.ok(screen.includes('AccessibilityInfo.isReduceMotionEnabled()'));
+  assert.ok(screen.includes("AccessibilityInfo.addEventListener('reduceMotionChanged'"));
+  assert.ok(screen.includes('setStatusPaused(Boolean(reduceMotionEnabled))'));
+  assert.ok(screen.includes('Reduced motion is enabled · playback is paused'));
+  assert.ok(screen.includes('subscription?.remove?.()'));
+});
