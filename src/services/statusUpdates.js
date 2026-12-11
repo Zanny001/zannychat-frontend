@@ -16,6 +16,22 @@ export function subscribeToStatusChanges(onChange) {
   return () => { supabase.removeChannel(channel).catch(() => {}); };
 }
 
+export async function suggestStatusCaptions(text, tone = 'natural') {
+  if (!BACKEND_ENABLED) throw new Error('AI caption polish requires an authenticated backend connection.');
+  if (typeof text !== 'string' || !text.trim() || text.length > 1200) {
+    throw new Error('Caption text must contain 1–1,200 characters.');
+  }
+  const response = await backendFetch('/ai/status-caption', {
+    method: 'POST',
+    body: JSON.stringify({ text, tone }),
+  });
+  const suggestions = Array.isArray(response?.suggestions)
+    ? response.suggestions.filter((value) => typeof value === 'string' && value.trim()).slice(0, 3)
+    : [];
+  if (!suggestions.length) throw new Error('The AI Studio did not return usable caption suggestions.');
+  return suggestions;
+}
+
 export async function translateStatusText(text, targetLanguage = 'English') {
   if (!BACKEND_ENABLED) throw new Error('Status translation requires an authenticated backend connection.');
   if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
