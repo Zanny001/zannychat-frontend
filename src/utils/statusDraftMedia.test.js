@@ -31,6 +31,8 @@ test('draft media cleanup refuses to delete outside the current account draft di
     deleteAsync: async (uri, options) => { deleted = [uri, options]; },
   };
   assert.equal(await deleteStatusDraftMedia(fs, 'user-a', 'file:///documents/status-media/other.jpg'), false);
+  assert.equal(await deleteStatusDraftMedia(fs, 'user-a', 'file:///documents/status-drafts/user-a/../other.jpg'), false);
+  assert.equal(await deleteStatusDraftMedia(fs, 'user-a', 'file:///documents/status-drafts/user-a/nested/photo.jpg'), false);
   assert.equal(deleted, null);
   const path = 'file:///documents/status-drafts/user-a/photo.jpg';
   assert.equal(await deleteStatusDraftMedia(fs, 'user-a', path), true);
