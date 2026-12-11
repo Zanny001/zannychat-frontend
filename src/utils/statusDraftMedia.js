@@ -1,0 +1,59 @@
+const MIME_EXTENSIONS = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
+  'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif',
+  'video/mp4': 'mp4', 'video/quicktime': 'mov',
+};
+
+function normalizeExtension(asset, kind) {
+  const mime = String(asset?.mimeType || '').toLowerCase();
+  if (MIME_EXTENSIONS[mime]) return MIME_EXTENSIONS[mime];
+  const name = String(asset?.fileName || asset?.uri || '').split(/[?#]/)[0];
+  const extension = name.split('.').pop()?.toLowerCase();
+  const allowed = kind === 'image'
+    ? ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif']
+    : ['mp4', 'mov'];
+  if (allowed.includes(extension)) return extension === 'jpeg' ? 'jpg' : extension;
+  return kind === 'image' ? 'jpg' : 'mp4';
+}
+
+function accountDraftDirectory(fileSystem, userId) {
+  if (!fileSystem?.documentDirectory || !userId) return null;
+  const root = fileSystem.documentDirectory.endsWith('/') ? fileSystem.documentDirectory : `${fileSystem.documentDirectory}/`;
+  return `${root}status-drafts/${encodeURIComponent(String(userId))}/`;
+}
+
+export async function persistStatusDraftMedia(fileSystem, userId, asset, kind) {
+  if (!['image', 'video'].includes(kind) || typeof asset?.uri !== 'string' || !asset.uri) return null;
+  const directory = accountDraftDirectory(fileSystem, userId);
+  if (!directory || typeof fileSystem.copyAsync !== 'function' || typeof fileSystem.makeDirectoryAsync !== 'function') return null;
+  const extension = normalizeExtension(asset, kind);
+  const filename = `${kind}-${Date.now()}.${extension}`;
+  const uri = `${directory}${filename}`;
+  try {
+    await fileSystem.makeDirectoryAsync(directory, { intermediates: true });
+    await fileSystem.copyAsync({ from: asset.uri, to: uri });
+    if (typeof fileSystem.getInfoAsync === 'function') {
+      const info = await fileSystem.getInfoAsync(uri);
+      if (!info?.exists) return null;
+    }
+    return { mediaKind: kind, mediaUri: uri, mediaFileName: asset.fileName || filename, draftPersistent: true };
+  } catch (error) {
+    console.warn('[status-draft] selected media could not be copied into the account draft:', error?.message || error);
+    return null;
+  }
+}
+
+export async function deleteStatusDraftMedia(fileSystem, userId, mediaUri) {
+  const directory = accountDraftDirectory(fileSystem, userId);
+  if (!directory || typeof mediaUri !== 'string' || !mediaUri.startsWith(directory)
+      || typeof fileSystem.deleteAsync !== 'function') return false;
+  try {
+    const info = typeof fileSystem.getInfoAsync === 'function' ? await fileSystem.getInfoAsync(mediaUri) : { exists: true };
+    if (!info?.exists) return true;
+    await fileSystem.deleteAsync(mediaUri, { idempotent: true });
+    return true;
+  } catch (error) {
+    console.warn('[status-draft] local media cleanup will retry:', error?.message || error);
+    return false;
+  }
+}
