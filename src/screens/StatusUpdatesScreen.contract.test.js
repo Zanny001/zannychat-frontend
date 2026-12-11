@@ -309,3 +309,8 @@ test('saved Status drafts can be discarded with confirmation and local media cle
   assert.ok(screen.includes('clearStatusDraft(AsyncStorage, myProfile.id)'));
   assert.ok(screen.includes('Discard saved draft'));
 });
+
+test('draft save and discard callbacks cannot overwrite a newly active account', () => {
+  assert.ok(screen.includes('if (activeStatusDraftUserRef.current === userId) setStatusDraftSaved'));
+  assert.ok(screen.includes('if (activeStatusDraftUserRef.current !== userId) return'));
+});
