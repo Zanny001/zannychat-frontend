@@ -252,6 +252,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setActiveCircleId(null);
     setCircleMemberIds([]);
     setNewCircleName('');
+    setScheduleEnabled(false);
+    setScheduledStatuses([]);
+    setScheduleManagerOpen(false);
+    setScheduleManagerBusy(false);
+    setScheduledForInput(toLocalDateTimeInput(Date.now() + 60 * 60 * 1000));
     // Never display the previous account's local read markers or viewer
     // preferences while the next account's records are loading.
     seenStatusIdsRef.current = [];
