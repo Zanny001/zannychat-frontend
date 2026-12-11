@@ -226,3 +226,14 @@ The following areas remain product requirements, not shipped capabilities: archi
 - `64bebd45a82447e97fc4c757f06d094b18f6a41f` and `2d1927e70744a834c6fe17a4b4a18416ad09f749` extend the existing safety report API wrapper and add a confirmed Report Status action to the viewer. The UI truthfully states that reports are received for review, not that the content is automatically removed.
 - `55cd972236980f57d10483b30e7f7cfd3b2a0e24` adds a contract test for the report action.
 - The previous frontend workflow exposed one outdated auto-advance source assertion after the close path was hardened; it was updated in `9254c60`. The latest head has fresh CI runs queued. Preview deployment and device verification remain outstanding.
+
+
+### Runtime checkpoint — custom audience circle studio (2026-12-11)
+
+- The Status privacy modal now supports private named circles, create/delete, member editing and circle selection for selected-contact Status publishing.
+- Frontend services list/create/rename/delete circles, load members, and use the validated `replace_status_audience_circle_members` RPC. Publishing resolves selected circle members immediately before creating the status, deduplicates them with directly selected contacts, and writes the existing per-status recipient snapshot.
+- Circle-only audience publishing is supported; an empty circle cannot publish a selected-contact status. Photos, videos and text all use the same recipient expansion and validation.
+- Account changes clear circle data, member edits and selected circle IDs. Deleting a circle does not change audiences of statuses already published.
+- The UI keeps circles owner-only. Membership management is bounded to 100 and server-validated against conversation contact relationships and bidirectional blocks. Existing Status visibility remains authoritative for expiry and exclusions.
+- New frontend contract tests cover circle management and selected-circle publishing; the latest full CI and preview checks for these new circle changes are pending.
+- Backend migration `20261211102000_status_audience_circles.sql` has not been applied to production. Do not enable this feature on production until the migration workflow succeeds.
