@@ -192,3 +192,18 @@ Preview deployment was observed in BUILDING state at checkpoint time. The Vercel
 - Validate text, image, video, failed media, expired media, multi-item sequences, own status and account switching.
 - Add explicit viewer action sheet and user-configurable viewer preferences only after their permission/API contracts are verified.
 - Consider extraction into a dedicated component after contract coverage is in place; avoid risky simultaneous component extraction and visual refactor.
+
+
+### Runtime checkpoint — viewer hardening and action access (2026-12-11)
+
+Latest frontend milestone commits:
+- `b20d0e359b5471733d2b156282d13f26aab92ce6` — viewer modal/accessibility/touch-target correction.
+- `1281e88f23c53c1f4aa2863f063a65d4a3b344e1` — viewer contract coverage for progress, navigation, recovery, replies, pause and duration controls.
+- `39a17ac0ba1acba1d61047043683b617e240eb04` — existing account mute action surfaced in the immersive viewer.
+- `54f789f972e034e56d9f8e4a7ebf03a491560ac5` — contract coverage for the viewer mute action.
+
+The viewer uses the existing confirmation-based mute service; no new moderation/report API is implied. The PR remains a draft. CI was triggered for the latest head; all required jobs must complete successfully before promotion. Physical-device verification remains outstanding.
+
+### Release boundary — features not yet implemented
+
+The following areas remain product requirements, not shipped capabilities: archive and Highlights persistence, custom audience circles, scheduled publishing, collaboration, public creator discovery, business/creator publishing, status reporting and moderation workflows, translation/caption artifacts, AI-assisted creation, and dedicated notification/privacy transparency experiences. These require explicit backend contracts, authorization and retention rules, UI implementation, automated regression coverage and device verification. Public discovery must be opt-in and must never query or expose private contact-only statuses.
