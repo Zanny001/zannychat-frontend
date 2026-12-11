@@ -626,6 +626,27 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const handleStatusVideoError = useCallback(() => setMediaLoadError(true), []);
 
+  const discardStatusDraft = () => {
+    if (!myProfile?.id || saving) return;
+    Alert.alert('Discard saved Status draft?', 'This removes the saved text, audience selection and any locally copied draft media for this account. It does not affect published statuses.', [
+      { text: 'Keep draft', style: 'cancel' },
+      { text: 'Discard draft', style: 'destructive', onPress: async () => {
+        const savedMedia = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
+        if (savedMedia) await deleteStatusDraftMedia(FileSystem, myProfile.id, savedMedia.uri);
+        await clearStatusDraft(AsyncStorage, myProfile.id);
+        setText('');
+        setPhoto(null);
+        setVideo(null);
+        setAudience('contacts');
+        setExpiryHours(24);
+        setSelectedAudienceIds([]);
+        setSelectedCircleIds([]);
+        setCaptionSuggestions([]);
+        setStatusDraftSaved(false);
+      } },
+    ]);
+  };
+
   const requestCaptionSuggestions = () => {
     const sourceText = text.trim();
     if (!sourceText || captionGenerating) return;
@@ -1182,6 +1203,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       <GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
         <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Create a story</Text>
         <Text style={[typography.caption, { color: colors.textSecondary }]}>{!myProfile?.id ? 'Sign in to create a status' : !statusDraftReady ? 'Loading your saved draft…' : statusDraftSaved ? 'Draft saved on this device' : 'Text drafts save automatically on this device'} · selected media is saved in a private, account-scoped device draft when supported</Text>
+        {statusDraftSaved ? <TouchableOpacity onPress={discardStatusDraft} disabled={!statusComposerReady || saving} accessibilityRole="button" accessibilityLabel="Discard saved Status draft" accessibilityState={{ disabled: !statusComposerReady || saving }} style={{ minHeight: 42, alignSelf: 'flex-end', justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+          <Text style={[typography.caption, { color: colors.danger }]}>Discard saved draft</Text>
+        </TouchableOpacity> : null}
         <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => { captionRequestRef.current += 1; setText(v.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); setCaptionGenerating(false); }} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
         <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right' }]}>{text.length}/{STATUS_TEXT_LIMIT}</Text>
         <View style={{ gap: spacing.xs }}>
