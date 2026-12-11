@@ -114,6 +114,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [privacyContacts, setPrivacyContacts] = useState([]);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [privacyCentreOpen, setPrivacyCentreOpen] = useState(false);
+  const [privacyStatus, setPrivacyStatus] = useState(null);
   const [archiveManagerOpen, setArchiveManagerOpen] = useState(false);
   const [archiveView, setArchiveView] = useState('archive');
   const [archiveItems, setArchiveItems] = useState([]);
@@ -812,7 +813,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     ]);
   };
 
-  const openPrivacyCentre = async () => {
+  const openPrivacyCentre = async (status = null) => {
+    setPrivacyStatus(status?.is_own ? status : null);
     setPrivacyCentreOpen(true);
     try {
       const [exclusions, circles, muted] = await Promise.all([
@@ -1402,16 +1404,21 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Status privacy centre</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>Understand and manage who can see your stories.</Text>
             </View>
-            <TouchableOpacity onPress={() => setPrivacyCentreOpen(false)} accessibilityRole="button" accessibilityLabel="Close Status privacy centre" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
+            <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); setPrivacyStatus(null); }} accessibilityRole="button" accessibilityLabel="Close Status privacy centre" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
           </View>
           <ScrollView contentContainerStyle={{ gap: spacing.md }}>
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
-              <Text style={[typography.small, { color: colors.primary }]}>NEXT STATUS</Text>
+              <Text style={[typography.small, { color: colors.primary }]}>{privacyStatus ? 'THIS PUBLISHED STATUS' : 'NEXT STATUS'}</Text>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-                {audience === 'only_me' ? 'Only you' : audience === 'selected_contacts' ? 'Selected contacts and chosen circles' : 'Eligible conversation contacts'}
+                {privacyStatus
+                  ? privacyStatus.audience === 'only_me' ? 'Only you' : privacyStatus.audience === 'selected_contacts' ? 'The saved selected-contact recipient list' : 'Eligible conversation contacts'
+                  : audience === 'only_me' ? 'Only you' : audience === 'selected_contacts' ? 'Selected contacts and chosen circles' : 'Eligible conversation contacts'}
               </Text>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>Expires after {expiryHours} hours. Active Status visibility is checked on the server when someone opens it.</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>{selectedAudienceIds.length} directly selected · {selectedCircleIds.length} selected circle(s) · {excludedUsers.length} excluded · {mutedUsers.length} muted.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                {privacyStatus ? `Expires ${new Date(privacyStatus.expires_at).toLocaleString()}. The saved audience is checked by the server when someone opens it.` : `Expires after ${expiryHours} hours. Active Status visibility is checked on the server when someone opens it.`}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>{selectedAudienceIds.length} directly selected for the next status · {selectedCircleIds.length} selected circle(s) · {excludedUsers.length} excluded · {mutedUsers.length} muted.</Text>
+              {privacyStatus?.audience === 'selected_contacts' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This status uses the recipient snapshot saved when it was published. Editing a reusable circle now does not change this status.</Text> : null}
             </View>
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Who can view a status?</Text>
@@ -1486,6 +1493,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             {(viewing.media_kind === 'image' || viewing.media_kind === 'video') && viewing.media_url ? <TouchableOpacity onPress={() => saveStatusMedia(viewing.media_url, viewing.media_kind)} accessibilityRole="button" accessibilityLabel="Save status media to device" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="download-outline" size={21} color="#FFFFFF" /></TouchableOpacity> : null}
             {!viewing.is_own ? <TouchableOpacity onPress={() => reportStatus(viewing)} accessibilityRole="button" accessibilityLabel="Report this status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
             {!viewing.is_own ? <TouchableOpacity onPress={() => muteOwner(viewing)} accessibilityRole="button" accessibilityLabel="Mute this account’s statuses" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="volume-mute-outline" size={20} color="#FFFFFF" /></TouchableOpacity> : null}
+            {viewing.is_own ? <TouchableOpacity onPress={() => openPrivacyCentre(viewing)} accessibilityRole="button" accessibilityLabel="Explain who can see this Status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="shield-checkmark-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
             <TouchableOpacity onPress={() => setStatusPaused((paused) => !paused)} accessibilityRole="button" accessibilityLabel={statusPaused ? 'Resume status playback' : 'Pause status playback'} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={statusPaused ? 'play' : 'pause'} size={21} color="#FFFFFF" /></TouchableOpacity>
             <TouchableOpacity onPress={() => { statusOpenRequestRef.current += 1; setViewing(null); setStatusPaused(false); }} accessibilityRole="button" accessibilityLabel="Close status viewer" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={26} color="#FFFFFF" /></TouchableOpacity>
           </View>
