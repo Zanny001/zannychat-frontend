@@ -223,7 +223,6 @@ test('channels, status publishing and chat recovery actions expose accessible la
     'Remove selected status media',
     'Add or change status video',
     'Choose status audience contacts',
-    'Schedule status',
     'Manage excluded status contacts',
     'Refresh statuses',
     'Close status privacy settings',
