@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { persistStatusDraftMedia, deleteStatusDraftMedia } from './statusDraftMedia.js';
+import { persistStatusDraftMedia, deleteStatusDraftMedia, clearStatusDraftMediaForUser } from './statusDraftMedia.js';
 
 test('selected Status media is copied into an account-specific draft directory', async () => {
   const calls = [];
@@ -41,4 +41,21 @@ test('draft media persistence fails closed when storage or account identity is u
   assert.equal(await persistStatusDraftMedia({}, 'user-a', { uri: 'file:///cache/a.jpg' }, 'image'), null);
   assert.equal(await persistStatusDraftMedia({ documentDirectory: 'file:///' }, null, { uri: 'file:///cache/a.jpg' }, 'image'), null);
   assert.equal(await persistStatusDraftMedia({ documentDirectory: 'file:///' }, 'user-a', { uri: 'file:///cache/a.jpg' }, 'audio'), null);
+});
+
+test('account deletion clears every local media draft in only that account directory', async () => {
+  const removed = [];
+  const fs = {
+    documentDirectory: 'file:///documents/',
+    getInfoAsync: async () => ({ exists: true }),
+    readDirectoryAsync: async () => ['photo.jpg', 'video.mp4'],
+    deleteAsync: async (uri, options) => { removed.push([uri, options]); },
+  };
+  assert.equal(await clearStatusDraftMediaForUser(fs, 'user-a'), true);
+  assert.deepEqual(removed, [
+    ['file:///documents/status-drafts/user-a/photo.jpg', { idempotent: true }],
+    ['file:///documents/status-drafts/user-a/video.mp4', { idempotent: true }],
+    ['file:///documents/status-drafts/user-a/', { idempotent: true }],
+  ]);
+  assert.equal(await clearStatusDraftMediaForUser(fs, 'user-b'), true);
 });
