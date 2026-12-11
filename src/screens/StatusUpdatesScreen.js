@@ -667,6 +667,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     const [archives, highlights] = await Promise.all([listStatusArchives(), listStatusHighlights()]);
     setArchiveItems(archives);
     setStatusHighlights(highlights);
+    if (archivePreview?.archive_id) {
+      const refreshed = archives.find((item) => item.archive_id === archivePreview.archive_id)
+        || highlights.flatMap((highlight) => highlight.items || []).find((item) => item.archive_id === archivePreview.archive_id);
+      if (refreshed) setArchivePreview(refreshed);
+    }
     setArchiveSelectedIds((old) => old.filter((id) => archives.some((item) => item.archive_id === id)));
   };
 
@@ -1250,11 +1255,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.small, { color: colors.primary }]}>Save to device</Text>
             </TouchableOpacity> : null}
           </View> : null}
-          <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+          {archivePreview ? null : <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
             {['archive', 'highlights'].map((view) => <TouchableOpacity key={view} onPress={() => setArchiveView(view)} accessibilityRole="tab" accessibilityLabel={view === 'archive' ? 'Archive tab' : 'Highlights tab'} accessibilityState={{ selected: archiveView === view }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: archiveView === view ? colors.primary : colors.background }}>
               <Text style={[typography.small, { color: archiveView === view ? colors.onPrimary : colors.textSecondary }]}>{view === 'archive' ? `Archive (${archiveItems.length})` : `Highlights (${statusHighlights.length})`}</Text>
             </TouchableOpacity>)}
-          </View>
+          </View>}
           {archivePreview ? null : archiveView === 'archive' ? <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }}>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>Archive retains expired Statuses for up to 365 days. Select up to 20 items to create a private Highlight.</Text>
             <TouchableOpacity onPress={async () => { setArchiveBusy(true); try { const result = await archiveExpiredStatuses(); await refreshArchiveManager(); if (result?.failed || result?.more) Alert.alert('Archive partially complete', 'Some source statuses were kept for a safe retry.'); } catch (e) { Alert.alert('Archive unavailable', e?.message || 'Please try again.'); } finally { setArchiveBusy(false); } }} disabled={archiveBusy} accessibilityRole="button" accessibilityLabel="Archive expired statuses now" style={{ minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' }}>
