@@ -416,7 +416,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           return;
         }
         const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
-        if (previous && saved) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
+        if (previous) await deleteStatusDraftMedia(FileSystem, draftUserId, previous.uri);
         setPhoto(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
         setVideo(null);
         if (!saved) Alert.alert('Media draft not saved', 'You can still publish this photo now, but it will not be restored if the app closes.');
@@ -438,7 +438,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           return;
         }
         const previous = video?.draftPersistent ? video : photo?.draftPersistent ? photo : null;
-        if (previous && saved) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
+        if (previous) await deleteStatusDraftMedia(FileSystem, draftUserId, previous.uri);
         setVideo(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
         setPhoto(null);
         if (!saved) Alert.alert('Media draft not saved', 'You can still publish this video now, but it will not be restored if the app closes.');
@@ -502,7 +502,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           return;
         }
         const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
-        if (previous && saved) await deleteStatusDraftMedia(FileSystem, draftUserId, previous.uri);
+        if (previous) await deleteStatusDraftMedia(FileSystem, draftUserId, previous.uri);
         setPhoto(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
         setVideo(null);
         if (!saved) Alert.alert('Media draft not saved', 'You can still publish this photo now, but it will not be restored if the app closes.');
