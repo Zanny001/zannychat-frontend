@@ -279,3 +279,9 @@ test('privacy transparency centre explains the saved audience and expiry for the
   assert.ok(screen.includes('Editing a reusable circle now does not change this status'));
   assert.ok(screen.includes('setPrivacyStatus(null)'));
 });
+
+test('AI caption results cannot overwrite edits or a different signed-in account', () => {
+  assert.ok(screen.includes('captionRequestRef.current += 1'));
+  assert.ok(screen.includes('requestId === captionRequestRef.current'));
+  assert.ok(screen.includes('setCaptionGenerating(false)'));
+});
