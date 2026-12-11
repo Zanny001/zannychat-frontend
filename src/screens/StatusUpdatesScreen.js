@@ -28,7 +28,7 @@ import { clearStatusDraft, readStatusDraft, writeStatusDraft } from '../utils/st
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
-import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
+import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
 
 function StatusVideo({ uri, height = '65%', paused = false, onError }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; if (!paused) instance.play(); });
@@ -44,6 +44,12 @@ function StatusVideo({ uri, height = '65%', paused = false, onError }) {
     return () => subscription?.remove?.();
   }, [player, onError]);
   return <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height }} />;
+}
+
+function toLocalDateTimeInput(value) {
+  const date = new Date(value);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
 }
 
 function ageLabel(value) {
@@ -112,6 +118,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [activeCircleId, setActiveCircleId] = useState(null);
   const [circleMemberIds, setCircleMemberIds] = useState([]);
   const [newCircleName, setNewCircleName] = useState('');
+  const [scheduleEnabled, setScheduleEnabled] = useState(false);
+  const [scheduledForInput, setScheduledForInput] = useState(() => toLocalDateTimeInput(Date.now() + 60 * 60 * 1000));
+  const [scheduledStatuses, setScheduledStatuses] = useState([]);
+  const [scheduleManagerOpen, setScheduleManagerOpen] = useState(false);
+  const [scheduleManagerBusy, setScheduleManagerBusy] = useState(false);
   const [seenStatusIds, setSeenStatusIds] = useState([]);
   const seenStatusIdsRef = useRef([]);
   const requestedStoryOpenRef = useRef(null);
@@ -417,14 +428,35 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         const [latestContacts, latestExclusions] = await Promise.all([listStatusContacts(), listStatusExclusions()]);
         audienceRecipientIds = resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions, publishCircleIds);
       }
-      const item = photo
-        ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
-        : video
-          ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
-          : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds);
-      setStatuses((old) => [item, ...old]); setText(''); setPhoto(null); setVideo(null); setSelectedCircleIds([]);
+      let item;
+      if (scheduleEnabled) {
+        const scheduleDate = new Date(scheduledForInput);
+        if (!Number.isFinite(scheduleDate.getTime())) throw new Error('Enter a valid scheduled date and time.');
+        item = await scheduleStatus({
+          text: normalized,
+          audience,
+          selectedContactIds: audienceRecipientIds,
+          selectedCircleIds: publishCircleIds,
+          expiryHours,
+          scheduledFor: scheduleDate.toISOString(),
+          mediaKind: photo ? 'image' : video ? 'video' : null,
+          asset: photo || video || null,
+        });
+        setScheduledStatuses((old) => [item, ...old].sort((a, b) => new Date(a.scheduled_for) - new Date(b.scheduled_for)));
+      } else {
+        item = photo
+          ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
+          : video
+            ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
+            : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds);
+        setStatuses((old) => [item, ...old]);
+      }
+      setText(''); setPhoto(null); setVideo(null); setSelectedCircleIds([]);
+      setScheduleEnabled(false);
       await clearStatusDraft(AsyncStorage, myProfile?.id); setStatusDraftSaved(false);
-      setPublishSuccess(`Status published successfully. It expires in ${expiryHours} hours.`);
+      setPublishSuccess(scheduleEnabled
+        ? `Status scheduled for ${new Date(item.scheduled_for).toLocaleString()}. It will be shared when the scheduled time arrives.`
+        : `Status published successfully. It expires in ${expiryHours} hours.`);
     } catch (e) {
       const message = e?.message || 'Please try again.';
       setPublishError(message);
@@ -722,6 +754,33 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     ]);
   };
 
+  const openScheduledStatusManager = async () => {
+    setScheduleManagerOpen(true);
+    setScheduleManagerBusy(true);
+    try {
+      const rows = await listScheduledStatuses();
+      setScheduledStatuses(rows);
+    } catch (e) {
+      Alert.alert('Scheduled statuses unavailable', e?.message || 'Please try again.');
+    } finally { setScheduleManagerBusy(false); }
+  };
+
+  const cancelScheduledStatusItem = (item) => {
+    if (!item?.status_id || scheduleManagerBusy) return;
+    Alert.alert('Cancel scheduled status?', 'This status will not be published. Its uploaded media will be removed.', [
+      { text: 'Keep scheduled', style: 'cancel' },
+      { text: 'Cancel status', style: 'destructive', onPress: async () => {
+        setScheduleManagerBusy(true);
+        try {
+          await cancelScheduledStatus(item.status_id);
+          setScheduledStatuses((old) => old.filter((row) => row.status_id !== item.status_id));
+        } catch (e) {
+          Alert.alert('Could not cancel scheduled status', e?.message || 'Please try again.');
+        } finally { setScheduleManagerBusy(false); }
+      } },
+    ]);
+  };
+
   const toggleSelectedCircle = (circle) => {
     if (!circle?.id) return;
     setSelectedCircleIds((old) => old.includes(circle.id) ? old.filter((id) => id !== circle.id) : [...old, circle.id]);
@@ -886,9 +945,23 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {[{ value: 'contacts', label: 'My contacts', icon: 'people-outline' }, { value: 'selected_contacts', label: 'Selected', icon: 'people-circle-outline' }, { value: 'only_me', label: 'Only me', icon: 'lock-closed-outline' }].map((option) => <TouchableOpacity key={option.value} onPress={() => setAudience(option.value)} disabled={!statusComposerReady} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: audience === option.value, disabled: !statusComposerReady }} style={{ flex: 1, minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: audience === option.value ? colors.primary : colors.border, backgroundColor: audience === option.value ? `${colors.primary}18` : colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs }}><Ionicons name={option.icon} size={16} color={audience === option.value ? colors.primary : colors.textSecondary} /><Text style={[typography.small, { color: colors.textPrimary, marginLeft: 6 }]}>{option.label}</Text></TouchableOpacity>)}
         </View>
         {audience === 'selected_contacts' ? <View style={{ gap: spacing.xs }}><Text style={[typography.caption, { color: colors.textSecondary }]}>{selectedAudienceIds.length} selected contact{selectedAudienceIds.length === 1 ? '' : 's'} can see this status. Other contacts will not be able to view it.</Text><TouchableOpacity onPress={loadSelectedAudienceContacts} disabled={privacyBusy || !statusComposerReady} accessibilityRole="button" accessibilityLabel="Choose status audience contacts" accessibilityState={{ disabled: privacyBusy || !statusComposerReady, busy: privacyBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{privacyBusy ? 'Loading contacts…' : 'Choose contacts or group members'}</Text></TouchableOpacity></View> : null}
-        <TouchableOpacity onPress={publish} disabled={!statusComposerReady || saving || (!text.trim() && !photo && !video) || (audience === 'selected_contacts' && selectedAudienceIds.length === 0)} accessibilityRole="button" accessibilityLabel="Publish status" accessibilityState={{ disabled: !statusComposerReady || saving || (!text.trim() && !photo && !video) || (audience === 'selected_contacts' && selectedAudienceIds.length === 0), busy: saving }} style={{ minHeight: 48, borderRadius: radii.md, backgroundColor: !statusComposerReady || saving || (!text.trim() && !photo && !video) || (audience === 'selected_contacts' && selectedAudienceIds.length === 0) ? colors.border : colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-          {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="paper-plane-outline" size={17} color={colors.onPrimary} />}
-          <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{saving ? 'Publishing…' : 'Publish status'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
+          <TouchableOpacity onPress={() => setScheduleEnabled((old) => !old)} accessibilityRole="switch" accessibilityLabel="Schedule this status" accessibilityState={{ checked: scheduleEnabled }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
+            <Ionicons name={scheduleEnabled ? 'time' : 'time-outline'} size={19} color={scheduleEnabled ? colors.primary : colors.textSecondary} />
+            <Text style={[typography.bodyStrong, { color: scheduleEnabled ? colors.primary : colors.textSecondary }]}>{scheduleEnabled ? 'Scheduling enabled' : 'Schedule for later'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={openScheduledStatusManager} accessibilityRole="button" accessibilityLabel="Open scheduled statuses" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}>
+            <Text style={[typography.small, { color: colors.primary }]}>Scheduled ({scheduledStatuses.length})</Text>
+          </TouchableOpacity>
+        </View>
+        {scheduleEnabled ? <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.sm, gap: spacing.xs }}>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>Choose your device-local date and time. Scheduling requires 5 minutes to 30 days notice.</Text>
+          <TextInput value={scheduledForInput} onChangeText={setScheduledForInput} placeholder="YYYY-MM-DDTHH:mm" placeholderTextColor={colors.textSecondary} accessibilityLabel="Scheduled status date and time" autoCapitalize="none" autoCorrect={false} style={[typography.body, { color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, minWidth: 0, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }]} />
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>Example: 2026-12-12T09:30 (local time)</Text>
+        </View> : null}
+        <TouchableOpacity onPress={publish} disabled={!statusComposerReady || saving || (!text.trim() && !photo && !video) || (audience === 'selected_contacts' && selectedAudienceIds.length === 0 && selectedCircleIds.length === 0)} accessibilityRole="button" accessibilityLabel={scheduleEnabled ? 'Schedule status' : 'Publish status'} accessibilityState={{ disabled: !statusComposerReady || saving || (!text.trim() && !photo && !video) || (audience === 'selected_contacts' && selectedAudienceIds.length === 0 && selectedCircleIds.length === 0), busy: saving }} style={{ minHeight: 48, borderRadius: radii.md, backgroundColor: !statusComposerReady || saving || (!text.trim() && !photo && !video) || (audience === 'selected_contacts' && selectedAudienceIds.length === 0 && selectedCircleIds.length === 0) ? colors.border : colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+          {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name={scheduleEnabled ? 'time-outline' : 'paper-plane-outline'} size={17} color={colors.onPrimary} />}
+          <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{saving ? (scheduleEnabled ? 'Scheduling…' : 'Publishing…') : (scheduleEnabled ? 'Schedule status' : 'Publish status')}</Text>
         </TouchableOpacity>
       </GlassCard>
       {discoverStatuses.length > 0 ? (
@@ -1008,6 +1081,30 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {privacyMode === 'select' ? <TouchableOpacity onPress={() => setPrivacyModalOpen(false)} accessibilityRole="button" accessibilityLabel="Done selecting status audience" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done selecting</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && activeCircleId ? <TouchableOpacity onPress={saveCircleMembers} disabled={privacyBusy || !!privacyLoadError} accessibilityRole="button" accessibilityLabel="Save custom audience circle members" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: privacyBusy ? 0.5 : 1 }}><Text style={[typography.bodyStrong, { color: colors.background }] }>{privacyBusy ? 'Saving…' : 'Save circle members'}</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && !activeCircleId ? <TouchableOpacity onPress={() => { setPrivacyMode('select'); setPrivacySearch(''); }} accessibilityRole="button" accessibilityLabel="Done managing custom circles" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done managing circles</Text></TouchableOpacity> : null}
+        </View>
+      </View>
+    </Modal>
+    <Modal visible={scheduleManagerOpen} transparent animationType="slide" onRequestClose={() => setScheduleManagerOpen(false)}>
+      <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
+        <View style={{ maxHeight: '78%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Scheduled statuses</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Private until the scheduled time. Unready media is never published.</Text>
+            </View>
+            <TouchableOpacity onPress={() => setScheduleManagerOpen(false)} accessibilityRole="button" accessibilityLabel="Close scheduled statuses" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
+          </View>
+          <ScrollView>
+            {scheduleManagerBusy ? <ActivityIndicator color={colors.primary} /> : null}
+            {!scheduleManagerBusy && scheduledStatuses.length === 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.lg }]}>No scheduled statuses. Your scheduled posts will appear here.</Text> : null}
+            {scheduledStatuses.map((item) => <View key={item.status_id} style={{ paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.xs }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>{item.status_text || (item.media_kind === 'video' ? 'Video status' : item.media_kind === 'image' ? 'Photo status' : 'Text status')}</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Scheduled for {new Date(item.scheduled_for).toLocaleString()}</Text>
+              <Text style={[typography.caption, { color: item.state === 'expired' ? colors.error : colors.textSecondary }]}>{item.state === 'expired' ? 'Expired before publication' : item.ready ? 'Ready to publish at the scheduled time' : 'Waiting for media upload'}</Text>
+              <TouchableOpacity onPress={() => cancelScheduledStatusItem(item)} disabled={scheduleManagerBusy} accessibilityRole="button" accessibilityLabel="Cancel scheduled status" style={{ minHeight: 48, alignItems: 'flex-start', justifyContent: 'center' }}><Text style={[typography.small, { color: colors.error }]}>Cancel scheduled status</Text></TouchableOpacity>
+            </View>)}
+          </ScrollView>
+          <TouchableOpacity onPress={openScheduledStatusManager} disabled={scheduleManagerBusy} accessibilityRole="button" accessibilityLabel="Refresh scheduled statuses" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: spacing.sm }}><Text style={[typography.bodyStrong, { color: colors.primary }]}>Refresh</Text></TouchableOpacity>
         </View>
       </View>
     </Modal>
