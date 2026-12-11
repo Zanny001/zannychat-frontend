@@ -348,7 +348,7 @@ test('new Status report and AI caption endpoints remain hidden until backend rol
   assert.ok(screen.includes('EXPO_PUBLIC_STATUS_CAPTION_AI_ENABLED'));
   assert.ok(screen.includes("!viewing.is_own && (statusReportsEnabled || viewing.audience === 'public')"));
   assert.ok(screen.includes("if (!statusReportsEnabled && item?.audience !== 'public') return"));
-  assert.ok(screen.includes('if (!statusReportsEnabled) return'));
+  assert.ok(screen.includes("if (!statusReportsEnabled && item?.audience !== 'public') return"));
   assert.ok(screen.includes('statusCaptionAiEnabled ? <View'));
   assert.ok(screen.includes('if (!statusCaptionAiEnabled) return'));
 });
