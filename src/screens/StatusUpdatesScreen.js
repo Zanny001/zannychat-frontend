@@ -834,7 +834,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     { text: 'Mute statuses', onPress: async () => { try { await muteStatusUser(item.user_id); setMutedUsers((old) => old.some((row) => row.muted_user_id === item.user_id) ? old : [{ muted_user_id: item.user_id, created_at: new Date().toISOString() }, ...old]); setStatuses((old) => old.filter((row) => row.user_id !== item.user_id)); } catch (e) { Alert.alert('Could not mute statuses', e?.message || 'Please try again.'); } } },
   ]);
 
-  const reportStatus = (item) => Alert.alert('Report this status?', 'Your report will be sent to ZannyChat for review. Reporting does not automatically remove the status.', [
+  const reportStatus = (item) => {
+    if (!statusReportsEnabled) return;
+    return Alert.alert('Report this status?', 'Your report will be sent to ZannyChat for review. Reporting does not automatically remove the status.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Report status', style: 'destructive', onPress: async () => {
       try {
@@ -844,7 +846,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         Alert.alert('Could not send report', e?.message || 'Please try again.');
       }
     } },
-  ]);
+    ]);
+  };
 
   const unmuteOwner = async (userId) => { try { await unmuteStatusUser(userId); setMutedUsers((old) => old.filter((row) => row.muted_user_id !== userId)); await refresh(); } catch (e) { Alert.alert('Could not unmute statuses', e?.message || 'Please try again.'); } };
 
@@ -1622,7 +1625,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={{ color: '#C5BDD7', fontSize: 11, marginTop: 2 }}>{ageLabel(viewing.created_at)} · expires {new Date(viewing.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
             </View>
             {(viewing.media_kind === 'image' || viewing.media_kind === 'video') && viewing.media_url ? <TouchableOpacity onPress={() => saveStatusMedia(viewing.media_url, viewing.media_kind)} accessibilityRole="button" accessibilityLabel="Save status media to device" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="download-outline" size={21} color="#FFFFFF" /></TouchableOpacity> : null}
-            {!viewing.is_own ? <TouchableOpacity onPress={() => reportStatus(viewing)} accessibilityRole="button" accessibilityLabel="Report this status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
+            {!viewing.is_own && statusReportsEnabled ? <TouchableOpacity onPress={() => reportStatus(viewing)} accessibilityRole="button" accessibilityLabel="Report this status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
             {!viewing.is_own ? <TouchableOpacity onPress={() => muteOwner(viewing)} accessibilityRole="button" accessibilityLabel="Mute this account’s statuses" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="volume-mute-outline" size={20} color="#FFFFFF" /></TouchableOpacity> : null}
             {viewing.is_own ? <TouchableOpacity onPress={() => openPrivacyCentre(viewing)} accessibilityRole="button" accessibilityLabel="Explain who can see this Status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="shield-checkmark-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
             <TouchableOpacity onPress={() => setStatusPaused((paused) => !paused)} accessibilityRole="button" accessibilityLabel={statusPaused ? 'Resume status playback' : 'Pause status playback'} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={statusPaused ? 'play' : 'pause'} size={21} color="#FFFFFF" /></TouchableOpacity>
