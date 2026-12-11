@@ -307,3 +307,14 @@ The following areas remain product requirements, not shipped capabilities: archi
 - Commit: `2f5f5e37e1f6e77ea008c008d3155b294b40fa4a` (screen fix `147024e`, test `2f5f5e3`).
 - Exact-head Premium Status/LIVE quality run `48826514057` is running; Advanced calling client checks `48826513724` are running. The immediately preceding checkpoint's quality passed, but it does not certify this correction.
 - No merge, production deployment, or migration apply. Continue to preserve the PR draft state until exact-head CI and the full device/privacy/accessibility/release gates are satisfied.
+
+
+## Status activity notification preferences — 2026-12-11
+
+- Notifications settings now expose independent per-device controls for Status replies and Status reactions.
+- Preference changes persist locally and sync to registered push tokens with status_replies_enabled and status_reactions_enabled fields. Older database schemas fall back safely until the paired additive migration is applied.
+- Foreground banners and sounds honor each Status activity preference, shared sound preference and quiet hours. Android has dedicated privacy-conscious Status activity and silent channels.
+- Tapping a Status reply/reaction notification routes into the Status Updates screen; duplicate taps are deduplicated by activity type and status ID.
+- Status reply/reaction payloads intentionally carry only status ID and activity type; no private Status text, reply body or media URL is exposed in notification content.
+- Exact frontend quality workflow passed at commit 55badb3c51920a4d1bdf1997e63dece5eae72686. The separate Advanced Calling client workflow remains in progress at this checkpoint.
+- Physical-device push delivery, lock-screen privacy, notification permission denial, background/terminated-state routing and two-account visibility remain mandatory manual release checks.
