@@ -1625,8 +1625,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.small, { color: colors.primary }]}>{privacyStatus ? 'THIS PUBLISHED STATUS' : 'NEXT STATUS'}</Text>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
                 {privacyStatus
-                  ? privacyStatus.audience === 'only_me' ? 'Only you' : privacyStatus.audience === 'selected_contacts' ? 'The saved selected-contact recipient list' : 'Eligible conversation contacts'
-                  : audience === 'only_me' ? 'Only you' : audience === 'selected_contacts' ? 'Selected contacts and chosen circles' : 'Eligible conversation contacts'}
+                  ? privacyStatus.audience === 'public' ? 'Public discovery' : privacyStatus.audience === 'only_me' ? 'Only you' : privacyStatus.audience === 'selected_contacts' ? 'The saved selected-contact recipient list' : 'Eligible conversation contacts'
+                  : audience === 'public' ? 'Public discovery' : audience === 'only_me' ? 'Only you' : audience === 'selected_contacts' ? 'Selected contacts and chosen circles' : 'Eligible conversation contacts'}
               </Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>
                 {privacyStatus ? `Expires ${new Date(privacyStatus.expires_at).toLocaleString()}. The saved audience is checked by the server when someone opens it.` : `Expires after ${expiryHours} hours. Active Status visibility is checked on the server when someone opens it.`}
@@ -1639,6 +1639,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.caption, { color: colors.textSecondary }]}>• My contacts: people with an eligible conversation connection, unless blocked or excluded.</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>• Selected contacts: only the recipients saved with that status; selected circles are expanded into the same private recipient list.</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>• Only me: visible only to your account.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>• Public: discoverable by signed-in ZannyChat accounts only when you explicitly enable public discovery and choose Public for that individual status. Blocks and exclusions still apply; turning discovery off hides your public statuses.</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>Blocks and exclusions take precedence over contacts and circles. Changing a reusable circle does not rewrite audiences of statuses already published.</Text>
             </View>
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
@@ -1649,6 +1650,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             </View>
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Privacy controls</Text>
+              <TouchableOpacity onPress={togglePublicDiscovery} disabled={publicDiscoveryBusy} accessibilityRole="switch" accessibilityLabel="Allow my Status updates in public discovery" accessibilityState={{ checked: publicDiscoveryEnabled, disabled: publicDiscoveryBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{publicDiscoveryBusy ? 'Saving public discovery…' : publicDiscoveryEnabled ? 'Disable public discovery' : 'Enable public discovery'}</Text></TouchableOpacity>
               <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); loadPrivacyContacts(); }} accessibilityRole="button" accessibilityLabel="Manage excluded Status contacts" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage excluded contacts ({excludedUsers.length})</Text></TouchableOpacity>
               {statusCirclesEnabled ? <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); openCircleManager(); }} accessibilityRole="button" accessibilityLabel="Manage private Status audience circles" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage private circles ({statusCircles.length})</Text></TouchableOpacity> : null}
             </View>
