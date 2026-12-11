@@ -151,3 +151,23 @@ Existing supporting utilities/tests include status audience, grouping, navigatio
 4. Verify the existing viewer data contracts and receipts/reaction/reply APIs before adding viewer-specific features.
 5. Add contract tests before refactoring; preserve account-switch cleanup and request race protections.
 6. Inventory native/web differences and available Expo libraries before choosing editor, animation, haptics, captions or AI dependencies.
+
+## Navigation, theme and dependency reuse audit
+
+- Status is already mounted as the `Updates` tab and `StatusUpdates` root-stack route in `src/navigation/AppNavigator.js`. Keep both entry points and their deep-link/navigation behavior intact.
+- The existing design system already contains the `royalNeon` / “Crown Aurora” mood as the default theme, with midnight ink, violet signal, cyan thread and restrained gold. Reuse the existing semantic theme tokens and light-mode resolution rather than hardcoding a second palette.
+- Manrope and Space Grotesk font packages are already installed.
+- Existing dependencies include Expo Camera, Image Picker, Video, Blur, Media Library, Sharing, Contacts, Notifications, React Native Gesture Handler, Reanimated, SVG and safe-area support.
+- Do not add duplicate gesture, animation, camera, media or typography dependencies. Audit exact APIs and native/web compatibility before changing configuration or adding any package.
+- `Header` and `GlassCard` already provide theme-aware blur/tinted surfaces and should be reused selectively; avoid stacking expensive blur surfaces over full-screen video.
+- Existing UI uses Expo Video and already has error recovery. New viewer work should preserve the video player's lifecycle and avoid unnecessary player recreation.
+
+## First implementation slice — planned
+
+The first runtime-code slice is deliberately focused:
+1. Extract a dedicated `StatusStoryViewer` from the current screen modal while preserving existing service calls and lifecycle semantics.
+2. Introduce Crown Aurora immersive layout: author/time header, segmented sequence progress, edge tap zones, accessible Previous/Next alternatives, pause/resume, bottom reactions/reply, and a contextual actions sheet.
+3. Add safe gesture handling for tap zones, press-and-hold pause and vertical dismissal, with reduced-motion and screen-reader alternatives.
+4. Preserve media retry, signed URL refresh, expiry closure, own-status insights/replies, reaction idempotency and account-switch cleanup.
+5. Add viewer contract tests for all controls and regression cases before merging.
+6. Keep the new component behind the existing `StatusUpdatesScreen` route so navigation and deep links remain unchanged.
