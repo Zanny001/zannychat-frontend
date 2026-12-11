@@ -48,6 +48,8 @@ export async function deleteStatusDraftMedia(fileSystem, userId, mediaUri) {
   const directory = accountDraftDirectory(fileSystem, userId);
   if (!directory || typeof mediaUri !== 'string' || !mediaUri.startsWith(directory)
       || typeof fileSystem.deleteAsync !== 'function') return false;
+  const filename = mediaUri.slice(directory.length);
+  if (!filename || filename.includes('/') || filename.includes('\\') || filename.includes('..')) return false;
   try {
     const info = typeof fileSystem.getInfoAsync === 'function' ? await fileSystem.getInfoAsync(mediaUri) : { exists: true };
     if (!info?.exists) return true;
