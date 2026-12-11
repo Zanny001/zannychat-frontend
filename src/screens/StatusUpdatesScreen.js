@@ -236,12 +236,15 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   useEffect(() => {
     if (!myProfile?.id || !statusDraftReady) return;
+    const userId = myProfile.id;
     const timer = setTimeout(() => {
       const draftMedia = photo?.draftPersistent
         ? { mediaKind: 'image', mediaUri: photo.uri, mediaFileName: photo.fileName }
         : video?.draftPersistent ? { mediaKind: 'video', mediaUri: video.uri, mediaFileName: video.fileName } : {};
-      writeStatusDraft(AsyncStorage, myProfile.id, { text, audience, expiryHours, selectedAudienceIds, ...draftMedia })
-        .then((saved) => setStatusDraftSaved(Boolean(saved && (text.trim() || draftMedia.mediaUri))));
+      writeStatusDraft(AsyncStorage, userId, { text, audience, expiryHours, selectedAudienceIds, ...draftMedia })
+        .then((saved) => {
+          if (activeStatusDraftUserRef.current === userId) setStatusDraftSaved(Boolean(saved && (text.trim() || draftMedia.mediaUri)));
+        });
     }, 450);
     return () => clearTimeout(timer);
   }, [myProfile?.id, statusDraftReady, text, audience, expiryHours, selectedAudienceIds, photo, video]);
@@ -628,12 +631,14 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const discardStatusDraft = () => {
     if (!myProfile?.id || saving) return;
+    const userId = myProfile.id;
     Alert.alert('Discard saved Status draft?', 'This removes the saved text, audience selection and any locally copied draft media for this account. It does not affect published statuses.', [
       { text: 'Keep draft', style: 'cancel' },
       { text: 'Discard draft', style: 'destructive', onPress: async () => {
         const savedMedia = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
-        if (savedMedia) await deleteStatusDraftMedia(FileSystem, myProfile.id, savedMedia.uri);
-        await clearStatusDraft(AsyncStorage, myProfile.id);
+        if (savedMedia) await deleteStatusDraftMedia(FileSystem, userId, savedMedia.uri);
+        await clearStatusDraft(AsyncStorage, userId);
+        if (activeStatusDraftUserRef.current !== userId) return;
         setText('');
         setPhoto(null);
         setVideo(null);
