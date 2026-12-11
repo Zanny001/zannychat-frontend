@@ -12,9 +12,9 @@ test('status composer exposes a selected-contact audience and picker', () => {
 });
 
 test('text, photo and video publishing persist the selected audience recipients', () => {
-  assert.match(screen, /publishPhotoStatus\\(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds\\)/);
-  assert.match(screen, /publishVideoStatus\\(video, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds\\)/);
-  assert.match(screen, /publishTextStatus\\(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds\\)/);
+  assert.ok(screen.includes('publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)'));
+  assert.ok(screen.includes('publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)'));
+  assert.ok(screen.includes('publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)'));
   assert.match(service, /status_audience_recipients/);
   assert.match(service, /normalizeStatusAudience/);
 });
@@ -39,5 +39,5 @@ test('selected audience picker excludes contacts blocked by Story privacy and cl
 test('publishing selected-audience statuses rechecks latest contacts and exclusions before sending', () => {
   assert.match(screen, /resolveStatusPublishAudience/);
   assert.match(screen, /Promise\.all\(\[listStatusContacts\(\), listStatusExclusions\(\)\]\)/);
-  assert.match(screen, /audienceRecipientIds = resolveStatusPublishAudience\(audience, selectedAudienceIds, latestContacts, latestExclusions\)/);
+  assert.ok(screen.includes('audienceRecipientIds = resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions, publishCircleIds)'));
 });
