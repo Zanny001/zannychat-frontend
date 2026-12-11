@@ -25,3 +25,8 @@ test('selected audience accepts circle-only selection but rejects circles for pu
   assert.throws(() => normalizeStatusAudience('contacts', [], ['circle-1']), /only valid/);
   assert.throws(() => normalizeStatusAudience('selected_contacts', [], []), /at least one contact/);
 });
+
+test('public audience is accepted only as an explicit audience choice', () => {
+  assert.ok(STATUS_AUDIENCES.includes('public'));
+  assert.deepEqual(normalizeStatusAudience('public'), []);
+});
