@@ -348,3 +348,25 @@ test('new Status report and AI caption endpoints remain hidden until backend rol
   assert.ok(screen.includes('statusCaptionAiEnabled ? <View'));
   assert.ok(screen.includes('if (!statusCaptionAiEnabled) return'));
 });
+
+test('Public Status discovery is explicit opt-in and each public post remains a separate audience choice', () => {
+  assert.ok(screen.includes('getStatusDiscoverySettings'));
+  assert.ok(screen.includes('setStatusDiscoveryEnabled'));
+  assert.ok(screen.includes('listPublicStatusFeed'));
+  assert.ok(screen.includes('Public discovery'));
+  assert.ok(screen.includes('Nothing is published publicly until you choose Public for a specific update.'));
+  assert.ok(screen.includes("value: 'public', label: 'Public'"));
+  assert.ok(screen.includes("audience === 'public' ? <Text"));
+  assert.ok(screen.includes('setAudience(\'contacts\')'));
+  assert.ok(screen.includes('loadPublicDiscovery();'));
+  assert.ok(screen.includes('openStatus(item)'));
+});
+
+test('Public Status discovery client uses authenticated backend endpoints and normalizes feed rows for the viewer', () => {
+  assert.ok(service.includes("backendFetch('/status/discovery/settings')"));
+  assert.ok(service.includes("method: 'PUT'"));
+  assert.ok(service.includes("backendFetch(`/status/discovery/feed?"));
+  assert.ok(service.includes("audience: 'public'"));
+  assert.ok(service.includes('creator_name'));
+  assert.ok(service.includes('media_url'));
+});
