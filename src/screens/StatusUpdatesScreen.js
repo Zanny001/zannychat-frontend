@@ -28,7 +28,7 @@ import { clearStatusDraft, readStatusDraft, writeStatusDraft } from '../utils/st
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
-import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
+import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, translateStatusText, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
 
 function StatusVideo({ uri, height = '65%', paused = false, onError }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; if (!paused) instance.play(); });
@@ -88,6 +88,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [error, setError] = useState('');
   const [viewing, setViewing] = useState(null);
   const [statusPaused, setStatusPaused] = useState(false);
+  const [translatedStatus, setTranslatedStatus] = useState(null);
+  const [translatingStatusId, setTranslatingStatusId] = useState(null);
   const statusPauseBeforeTouchRef = useRef(false);
   const [statusProgress, setStatusProgress] = useState(0);
   const [mediaLoadError, setMediaLoadError] = useState(false);
@@ -494,6 +496,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       return;
     }
     setViewing(item);
+    setTranslatedStatus(null);
+    setTranslatingStatusId(null);
     setMediaLoadError(false);
     setRetryingMedia(false);
     if (item?.id) {
@@ -548,6 +552,31 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   }, [route?.params?.userId, loading, groupedStatuses, seenStatusIds, openStatus, navigation]);
 
   const handleStatusVideoError = useCallback(() => setMediaLoadError(true), []);
+
+  const requestStatusTranslation = () => {
+    if (!viewing?.text || translatingStatusId === viewing.id) return;
+    const statusId = viewing.id;
+    const sourceText = viewing.text;
+    const requestId = statusOpenRequestRef.current;
+    Alert.alert(
+      'Translate this Status?',
+      'The Status text will be sent to ZannyChat’s AI translation provider and translated into English. Your original text will remain visible.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Translate', onPress: async () => {
+          setTranslatingStatusId(statusId);
+          try {
+            const translated = await translateStatusText(sourceText, 'English');
+            if (requestId === statusOpenRequestRef.current) setTranslatedStatus({ statusId, text: translated, language: 'English' });
+          } catch (error) {
+            if (requestId === statusOpenRequestRef.current) Alert.alert('Translation unavailable', error?.message || 'Please try again later.');
+          } finally {
+            if (requestId === statusOpenRequestRef.current) setTranslatingStatusId(null);
+          }
+        } },
+      ]
+    );
+  };
 
   const retryStatusMedia = useCallback(async () => {
     const requestedStatusId = viewing?.id;
@@ -1418,7 +1447,13 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.md }}>
           {viewing?.media_kind === 'video' && viewing?.media_url && !mediaLoadError ? <StatusVideo uri={viewing.media_url} paused={statusPaused} onError={handleStatusVideoError} /> : null}
           {viewing?.media_kind === 'image' && viewing?.media_url && !mediaLoadError ? <Image key={`${viewing.id}:${viewing.media_url}`} source={{ uri: viewing.media_url }} accessibilityLabel="Opened status photo" onError={handleStatusVideoError} resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : null}
-          {viewing?.media_kind === 'text' || (viewing && !viewing.media_url && !['image', 'video'].includes(viewing.media_kind)) ? <View style={{ width: '100%', minHeight: '52%', borderRadius: 28, padding: spacing.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: '#211A36', borderWidth: 1, borderColor: '#8B70C955' }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 27, lineHeight: 37, fontWeight: '700' }}>{viewing.text}</Text></View> : null}
+          {viewing?.media_kind === 'text' || (viewing && !viewing.media_url && !['image', 'video'].includes(viewing.media_kind)) ? <View style={{ width: '100%', minHeight: '52%', borderRadius: 28, padding: spacing.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: '#211A36', borderWidth: 1, borderColor: '#8B70C955' }}>
+            <Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 27, lineHeight: 37, fontWeight: '700' }}>{viewing.text}</Text>
+            {translatedStatus?.statusId === viewing.id ? <View style={{ marginTop: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: '#FFFFFF30', width: '100%' }}>
+              <Text style={{ color: '#CDBBFF', textAlign: 'center', fontSize: 11, fontWeight: '700', marginBottom: spacing.xs }}>ENGLISH TRANSLATION</Text>
+              <Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 19, lineHeight: 28 }}>{translatedStatus.text}</Text>
+            </View> : null}
+          </View> : null}
           {viewing && (mediaLoadError || ((viewing.media_kind === 'image' || viewing.media_kind === 'video') && !viewing.media_url)) ? <View accessibilityRole="alert" style={{ alignItems: 'center', gap: spacing.sm, padding: spacing.lg }}><Ionicons name="cloud-offline-outline" size={34} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', textAlign: 'center' }}>This media could not be loaded.</Text><TouchableOpacity onPress={retryStatusMedia} disabled={retryingMedia} accessibilityRole="button" accessibilityLabel="Retry loading status media" style={{ minHeight: 48, minWidth: 120, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BCA6FF', borderRadius: 18, paddingHorizontal: spacing.md }}><Text style={{ color: '#FFFFFF' }}>{retryingMedia ? 'Retrying…' : 'Retry media'}</Text></TouchableOpacity></View> : null}
           {statusPaused && viewing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', backgroundColor: '#090711AA', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22 }}><Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Automatic progression paused</Text></View> : null}
           {viewing ? <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row' }}>
@@ -1427,6 +1462,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           </View> : null}
         </View>
         {viewing ? <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.sm }}>
+          {viewing?.text ? <TouchableOpacity onPress={requestStatusTranslation} disabled={translatingStatusId === viewing.id} accessibilityRole="button" accessibilityLabel={translatingStatusId === viewing.id ? 'Translating Status text' : 'Translate Status text into English'} accessibilityState={{ disabled: translatingStatusId === viewing.id, busy: translatingStatusId === viewing.id }} style={{ minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderColor: '#FFFFFF35', borderRadius: 18, paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
+            <Ionicons name="language-outline" size={17} color="#D7C8FF" />
+            <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '600' }}>{translatingStatusId === viewing.id ? 'Translating…' : translatedStatus?.statusId === viewing.id ? 'Translate again' : 'Translate to English'}</Text>
+          </TouchableOpacity> : null}
           {viewing && !viewing.is_own ? <View accessibilityLabel="Status reactions" style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 7, marginBottom: spacing.sm }}>{STATUS_REACTIONS.map((emoji) => { const mine = reactions[viewing.id]?.mine === emoji; const count = reactions[viewing.id]?.counts?.[emoji] || 0; const busy = reactingStatusIds.includes(viewing.id); return <TouchableOpacity key={emoji} disabled={busy} accessibilityRole="button" accessibilityState={{ selected: mine, disabled: busy }} accessibilityLabel={`React ${emoji}${count ? `, ${count} reactions` : ''}${mine ? ', selected' : ''}`} onPress={() => toggleStatusReaction(viewing.id, emoji, mine)} style={{ minWidth: 42, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, borderRadius: 18, borderWidth: 1, borderColor: mine ? '#BCA6FF' : '#FFFFFF35', backgroundColor: mine ? '#8C69D633' : '#FFFFFF0D', opacity: busy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontSize: 16 }}>{emoji}{count ? ` ${count}` : ''}</Text></TouchableOpacity>; })}</View> : null}
           {viewing && !viewing.is_own ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: '#FFFFFF12', borderWidth: 1, borderColor: '#FFFFFF30', borderRadius: 24, paddingLeft: 15, paddingRight: 6, paddingVertical: 5 }}>
             <TextInput value={replyText} onChangeText={(v) => setReplyText(v.slice(0, 1000))} placeholder="Reply privately…" placeholderTextColor="#C4BDD0" accessibilityLabel="Private status reply" multiline style={{ flex: 1, color: '#FFFFFF', minHeight: 42, maxHeight: 88, paddingTop: 10, minWidth: 0 }} />
