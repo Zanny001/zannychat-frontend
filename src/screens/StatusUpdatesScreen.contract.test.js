@@ -5,6 +5,7 @@ import fs from 'node:fs';
 const screen = fs.readFileSync(new URL('./StatusUpdatesScreen.js', import.meta.url), 'utf8');
 const service = fs.readFileSync(new URL('../services/statusUpdates.js', import.meta.url), 'utf8');
 const appConfig = fs.readFileSync(new URL('../../app.json', import.meta.url), 'utf8');
+const api = fs.readFileSync(new URL('../services/api.js', import.meta.url), 'utf8');
 
 test('Stories screen presents contact story rings and a privacy-safe contact discovery shelf', () => {
   assert.ok(screen.includes('friendStatusGroups'));
@@ -162,6 +163,16 @@ test('Immersive viewer exposes the existing confirmed mute flow for another acco
   assert.ok(screen.includes('accessibilityLabel="Mute this account’s statuses"'));
   assert.ok(screen.includes('function muteOwner') || screen.includes('const muteOwner'));
   assert.ok(screen.includes("muteStatusUser(item.user_id)"));
+});
+
+test('Immersive viewer can file a confirmed status report through the authenticated safety API', () => {
+  assert.ok(screen.includes('import { getCurrentUser, reportUser } from \'../services/api\';'));
+  assert.ok(screen.includes('onPress={() => reportStatus(viewing)}'));
+  assert.ok(screen.includes('accessibilityLabel="Report this status"'));
+  assert.ok(screen.includes('Your report will be sent to ZannyChat for review.'));
+  assert.ok(screen.includes('await reportUser({ statusId: item.id })'));
+  assert.ok(api.includes('statusId = null'));
+  assert.ok(api.includes('JSON.stringify({ reportedUserId, messageId, statusId, reason })'));
 });
 
 test('Viewer touch navigation restores the pause state that existed before the touch', () => {
