@@ -304,6 +304,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setMutedUsers([]);
     setExcludedUsers([]);
     setStatusUserNames({});
+    setPublicDiscoveryEnabled(false);
+    setPublicStatuses([]);
+    setPublicFeedError('');
+    setPublicFeedLoading(false);
+    setPublicDiscoveryBusy(false);
     // Privacy controls can contain account-specific contacts and selected
     // recipients. Close and clear them before the next account is loaded.
     setPrivacyContacts([]);
