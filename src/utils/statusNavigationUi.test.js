@@ -14,7 +14,7 @@ test('status viewer automatically advances after content-specific dwell time', (
   assert.match(screen, /getStatusDurationMs\(viewing, statusDurations\)/);
   assert.match(screen, /setTimeout\(\(\) =>/);
   assert.match(screen, /return \(\) => clearTimeout\(timer\)/);
-  assert.match(screen, /if \(adjacent\) openStatus\(adjacent\);\s*else setViewing\(null\)/);
+  assert.match(screen, /if \(adjacent\) openStatus\(adjacent\);\s*else \{ statusOpenRequestRef\.current \+= 1; setViewing\(null\); \}/);
 });
 
 test('status viewer can pause and resume automatic progression accessibly', () => {
