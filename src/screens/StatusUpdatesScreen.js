@@ -491,8 +491,18 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       }
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.85 });
       if (!result.canceled && result.assets?.[0]) {
-        setPhoto(result.assets[0]);
+        const asset = result.assets[0];
+        const draftUserId = myProfile?.id;
+        const saved = await persistStatusDraftMedia(FileSystem, draftUserId, asset, 'image');
+        if (activeStatusDraftUserRef.current !== draftUserId) {
+          if (saved) await deleteStatusDraftMedia(FileSystem, draftUserId, saved.mediaUri);
+          return;
+        }
+        const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
+        if (previous && saved) await deleteStatusDraftMedia(FileSystem, draftUserId, previous.uri);
+        setPhoto(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
         setVideo(null);
+        if (!saved) Alert.alert('Media draft not saved', 'You can still publish this photo now, but it will not be restored if the app closes.');
         setPublishError('');
         setPublishSuccess('');
       }
