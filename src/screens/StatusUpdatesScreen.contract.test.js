@@ -170,3 +170,12 @@ test('Viewer touch navigation restores the pause state that existed before the t
   assert.ok(screen.includes('onPressOut={() => setStatusPaused(statusPauseBeforeTouchRef.current)}'));
   assert.equal((screen.match(/onPressOut={() => setStatusPaused\(false\)}/g) || []).length, 0);
 });
+
+test('Late own-status reply requests cannot overwrite the currently opened story', () => {
+  assert.ok(screen.includes('const statusOpenRequestRef = useRef(0)'));
+  assert.ok(screen.includes('const openRequestId = ++statusOpenRequestRef.current'));
+  assert.ok(screen.includes('if (openRequestId !== statusOpenRequestRef.current) return;'));
+  assert.ok(screen.includes('if (openRequestId === statusOpenRequestRef.current) setStatusUserNames'));
+  assert.ok(screen.includes('statusOpenRequestRef.current += 1; setViewing(null)'));
+  assert.ok(screen.includes('statusOpenRequestRef.current += 1;\n    statusRefreshRequestRef.current += 1;'));
+});
