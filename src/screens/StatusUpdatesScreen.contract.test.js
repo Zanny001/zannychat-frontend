@@ -287,8 +287,8 @@ test('AI caption results cannot overwrite edits or a different signed-in account
 });
 
 test('Status composer persists selected media locally per account and restores it safely', () => {
-  assert.ok(screen.includes('persistStatusDraftMedia(FileSystem, myProfile?.id, asset, \'image\')'));
-  assert.ok(screen.includes('persistStatusDraftMedia(FileSystem, myProfile?.id, asset, \'video\')'));
+  assert.ok(screen.includes('persistStatusDraftMedia(FileSystem, draftUserId, asset, \'image\')'));
+  assert.ok(screen.includes('persistStatusDraftMedia(FileSystem, draftUserId, asset, \'video\')'));
   assert.ok(screen.includes('FileSystem.getInfoAsync(draft.mediaUri)'));
   assert.ok(screen.includes('mediaRestored'));
   assert.ok(screen.includes('draftPersistent'));
