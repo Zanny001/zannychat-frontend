@@ -411,10 +411,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     if (!normalized && !photo && !video) { setPublishError('Write a status or choose a photo or video before publishing.'); return; }
     setSaving(true); setPublishError(''); setPublishSuccess('');
     try {
+      const publishCircleIds = audience === 'selected_contacts' ? selectedCircleIds : [];
       let audienceRecipientIds = [];
       if (audience === 'selected_contacts') {
         const [latestContacts, latestExclusions] = await Promise.all([listStatusContacts(), listStatusExclusions()]);
-        const publishCircleIds = audience === 'selected_contacts' ? selectedCircleIds : [];
         audienceRecipientIds = resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions, publishCircleIds);
       }
       const item = photo
