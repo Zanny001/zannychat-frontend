@@ -414,10 +414,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       let audienceRecipientIds = [];
       if (audience === 'selected_contacts') {
         const [latestContacts, latestExclusions] = await Promise.all([listStatusContacts(), listStatusExclusions()]);
-        audienceRecipientIds = resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions);
+        const publishCircleIds = audience === 'selected_contacts' ? selectedCircleIds : [];
+        audienceRecipientIds = resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions, publishCircleIds);
       }
       const item = photo
-        ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds)
+        ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds)
         : video
           ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds)
           : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds);
