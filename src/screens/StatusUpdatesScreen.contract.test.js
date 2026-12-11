@@ -145,6 +145,11 @@ test('Crown Aurora story viewer exposes segmented sequence progress and accessib
   assert.ok(screen.includes('accessibilityLabel="Previous status"'));
   assert.ok(screen.includes('accessibilityLabel="Next status"'));
   assert.ok(screen.includes('Tap sides to navigate · Hold to pause'));
+  assert.ok(screen.includes('const statusHoldTriggeredRef = useRef(false)'));
+  assert.ok(screen.includes('delayLongPress={350}'));
+  assert.ok(screen.includes('statusHoldTriggeredRef.current = true'));
+  assert.ok(screen.includes('if (statusHoldTriggeredRef.current)'));
+
 });
 
 test('Crown Aurora story viewer preserves media recovery, private reply and pause alternatives', () => {
