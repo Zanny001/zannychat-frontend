@@ -316,6 +316,7 @@ export async function scheduleStatus({
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth?.user?.id) throw new Error('Sign in to schedule a status.');
 
+  if (audience === 'public') throw new Error('Public Status cannot be scheduled yet. Publish it now or choose a private audience.');
   const baseSelectedIds = normalizeAudience(audience, selectedContactIds, selectedCircleIds);
   const circleMemberIds = audience === 'selected_contacts'
     ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
