@@ -331,3 +331,12 @@ test('custom Status circles stay hidden and unloaded until their production sche
   assert.ok(screen.includes("{statusCirclesEnabled ? <TouchableOpacity"));
   assert.ok(screen.includes('if (!statusCirclesEnabled)'));
 });
+
+test('new Status report and AI caption endpoints remain hidden until backend rollout flags are enabled', () => {
+  assert.ok(screen.includes('EXPO_PUBLIC_STATUS_REPORTS_ENABLED'));
+  assert.ok(screen.includes('EXPO_PUBLIC_STATUS_CAPTION_AI_ENABLED'));
+  assert.ok(screen.includes('!viewing.is_own && statusReportsEnabled'));
+  assert.ok(screen.includes('if (!statusReportsEnabled) return'));
+  assert.ok(screen.includes('statusCaptionAiEnabled ? <View'));
+  assert.ok(screen.includes('if (!statusCaptionAiEnabled) return'));
+});
