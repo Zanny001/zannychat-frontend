@@ -324,3 +324,10 @@ test('immersive Status viewer respects the operating-system reduced-motion prefe
   assert.ok(screen.includes('Reduced motion is enabled · playback is paused'));
   assert.ok(screen.includes('subscription?.remove?.()'));
 });
+
+test('custom Status circles stay hidden and unloaded until their production schema is enabled', () => {
+  assert.ok(screen.includes('EXPO_PUBLIC_STATUS_CIRCLES_ENABLED'));
+  assert.ok(screen.includes("statusCirclesEnabled ? listStatusAudienceCircles()"));
+  assert.ok(screen.includes("{statusCirclesEnabled ? <TouchableOpacity"));
+  assert.ok(screen.includes('if (!statusCirclesEnabled)'));
+});
