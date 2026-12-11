@@ -1639,7 +1639,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {viewing?.media_kind === 'text' || (viewing && !viewing.media_url && !['image', 'video'].includes(viewing.media_kind)) ? <View style={{ width: '100%', minHeight: '52%', borderRadius: 28, padding: spacing.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: '#211A36', borderWidth: 1, borderColor: '#8B70C955' }}>
             <Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 27, lineHeight: 37, fontWeight: '700' }}>{viewing.text}</Text>
             {translatedStatus?.statusId === viewing.id ? <View style={{ marginTop: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: '#FFFFFF30', width: '100%' }}>
-              <Text style={{ color: '#CDBBFF', textAlign: 'center', fontSize: 11, fontWeight: '700', marginBottom: spacing.xs }}>ENGLISH TRANSLATION</Text>
+              <Text style={{ color: '#CDBBFF', textAlign: 'center', fontSize: 11, fontWeight: '700', marginBottom: spacing.xs }}>{String(translationLanguage).toUpperCase()} TRANSLATION</Text>
               <Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 19, lineHeight: 28 }}>{translatedStatus.text}</Text>
             </View> : null}
           </View> : null}
