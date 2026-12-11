@@ -12,9 +12,9 @@ test('status composer exposes a selected-contact audience and picker', () => {
 });
 
 test('text, photo and video publishing persist the selected audience recipients', () => {
-  assert.match(screen, /publishPhotoStatus\(photo, normalized, audience, audienceRecipientIds, expiryHours\)/);
-  assert.match(screen, /publishVideoStatus\(video, normalized, audience, audienceRecipientIds, expiryHours\)/);
-  assert.match(screen, /publishTextStatus\(normalized, audience, audienceRecipientIds, expiryHours\)/);
+  assert.match(screen, /publishPhotoStatus\\(photo, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds\\)/);
+  assert.match(screen, /publishVideoStatus\\(video, normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds\\)/);
+  assert.match(screen, /publishTextStatus\\(normalized, audience, audienceRecipientIds, expiryHours, publishCircleIds\\)/);
   assert.match(service, /status_audience_recipients/);
   assert.match(service, /normalizeStatusAudience/);
 });
