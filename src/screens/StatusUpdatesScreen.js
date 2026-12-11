@@ -89,6 +89,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [viewing, setViewing] = useState(null);
   const [statusPaused, setStatusPaused] = useState(false);
   const [translatedStatus, setTranslatedStatus] = useState(null);
+  const [translationLanguage, setTranslationLanguage] = useState('English');
   const [translatingStatusId, setTranslatingStatusId] = useState(null);
   const statusPauseBeforeTouchRef = useRef(false);
   const [statusProgress, setStatusProgress] = useState(0);
@@ -560,14 +561,14 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     const requestId = statusOpenRequestRef.current;
     Alert.alert(
       'Translate this Status?',
-      'The Status text will be sent to ZannyChat’s AI translation provider and translated into English. Your original text will remain visible.',
+      'The Status text will be sent to ZannyChat’s AI translation provider and translated into ${translationLanguage}. Your original text will remain visible.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Translate', onPress: async () => {
           setTranslatingStatusId(statusId);
           try {
-            const translated = await translateStatusText(sourceText, 'English');
-            if (requestId === statusOpenRequestRef.current) setTranslatedStatus({ statusId, text: translated, language: 'English' });
+            const translated = await translateStatusText(sourceText, translationLanguage);
+            if (requestId === statusOpenRequestRef.current) setTranslatedStatus({ statusId, text: translated, language: translationLanguage });
           } catch (error) {
             if (requestId === statusOpenRequestRef.current) Alert.alert('Translation unavailable', error?.message || 'Please try again later.');
           } finally {
@@ -1462,10 +1463,17 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           </View> : null}
         </View>
         {viewing ? <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.sm }}>
-          {viewing?.text ? <TouchableOpacity onPress={requestStatusTranslation} disabled={translatingStatusId === viewing.id} accessibilityRole="button" accessibilityLabel={translatingStatusId === viewing.id ? 'Translating Status text' : 'Translate Status text into English'} accessibilityState={{ disabled: translatingStatusId === viewing.id, busy: translatingStatusId === viewing.id }} style={{ minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderColor: '#FFFFFF35', borderRadius: 18, paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
-            <Ionicons name="language-outline" size={17} color="#D7C8FF" />
-            <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '600' }}>{translatingStatusId === viewing.id ? 'Translating…' : translatedStatus?.statusId === viewing.id ? 'Translate again' : 'Translate to English'}</Text>
-          </TouchableOpacity> : null}
+          {viewing?.text ? <View style={{ marginBottom: spacing.sm, gap: spacing.xs }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+              {['English', 'Hausa', 'Yoruba', 'Igbo', 'French', 'Arabic', 'Spanish', 'Portuguese', 'Swahili', 'Chinese'].map((language) => <TouchableOpacity key={language} onPress={() => { setTranslationLanguage(language); setTranslatedStatus(null); }} accessibilityRole="radio" accessibilityLabel={`Translate Status into ${language}`} accessibilityState={{ selected: translationLanguage === language }} style={{ minHeight: 38, paddingHorizontal: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: translationLanguage === language ? '#BCA6FF' : '#FFFFFF35', backgroundColor: translationLanguage === language ? '#8C69D633' : '#FFFFFF0D', justifyContent: 'center' }}>
+                <Text style={{ color: translationLanguage === language ? '#FFFFFF' : '#C4BDD0', fontSize: 11, fontWeight: '600' }}>{language}</Text>
+              </TouchableOpacity>)}
+            </ScrollView>
+            <TouchableOpacity onPress={requestStatusTranslation} disabled={translatingStatusId === viewing.id} accessibilityRole="button" accessibilityLabel={translatingStatusId === viewing.id ? 'Translating Status text' : `Translate Status text into ${translationLanguage}`} accessibilityState={{ disabled: translatingStatusId === viewing.id, busy: translatingStatusId === viewing.id }} style={{ minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderColor: '#FFFFFF35', borderRadius: 18, paddingHorizontal: spacing.md }}>
+              <Ionicons name="language-outline" size={17} color="#D7C8FF" />
+              <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '600' }}>{translatingStatusId === viewing.id ? 'Translating…' : translatedStatus?.statusId === viewing.id ? 'Translate again' : `Translate to ${translationLanguage}`}</Text>
+            </TouchableOpacity>
+          </View> : null}
           {viewing && !viewing.is_own ? <View accessibilityLabel="Status reactions" style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 7, marginBottom: spacing.sm }}>{STATUS_REACTIONS.map((emoji) => { const mine = reactions[viewing.id]?.mine === emoji; const count = reactions[viewing.id]?.counts?.[emoji] || 0; const busy = reactingStatusIds.includes(viewing.id); return <TouchableOpacity key={emoji} disabled={busy} accessibilityRole="button" accessibilityState={{ selected: mine, disabled: busy }} accessibilityLabel={`React ${emoji}${count ? `, ${count} reactions` : ''}${mine ? ', selected' : ''}`} onPress={() => toggleStatusReaction(viewing.id, emoji, mine)} style={{ minWidth: 42, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, borderRadius: 18, borderWidth: 1, borderColor: mine ? '#BCA6FF' : '#FFFFFF35', backgroundColor: mine ? '#8C69D633' : '#FFFFFF0D', opacity: busy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontSize: 16 }}>{emoji}{count ? ` ${count}` : ''}</Text></TouchableOpacity>; })}</View> : null}
           {viewing && !viewing.is_own ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: '#FFFFFF12', borderWidth: 1, borderColor: '#FFFFFF30', borderRadius: 24, paddingLeft: 15, paddingRight: 6, paddingVertical: 5 }}>
             <TextInput value={replyText} onChangeText={(v) => setReplyText(v.slice(0, 1000))} placeholder="Reply privately…" placeholderTextColor="#C4BDD0" accessibilityLabel="Private status reply" multiline style={{ flex: 1, color: '#FFFFFF', minHeight: 42, maxHeight: 88, paddingTop: 10, minWidth: 0 }} />
