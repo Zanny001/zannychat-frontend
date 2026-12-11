@@ -327,3 +327,6 @@ The following areas remain product requirements, not shipped capabilities: archi
 - Public is offered as a per-post audience only after the owner enables discovery; scheduled publishing resets to a private audience because public scheduling is not yet supported.
 - Turning discovery off immediately removes Public from the composer and resets an in-progress Public draft to Contacts. Backend trigger and can_view_status remain the security boundary if a stale client tries to publish or view.
 - Community foundations reuse the existing public Channels system with owner/moderator roles and post reporting. Dedicated Status-in-community posting, community onboarding and moderation queue E2E remain open.
+
+- Public discovery opt-in is centralized in the Status privacy centre, with explicit explanation of public visibility, block/exclusion precedence and the effect of disabling discovery. The feed shelf links to that single control rather than duplicating switches.
+- Public Status viewer reports are available even when the older contact-Status report rollout flag is off, so public discovery always has a report path into the existing safety/admin queue.
