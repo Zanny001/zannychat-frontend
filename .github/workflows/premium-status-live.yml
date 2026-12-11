@@ -2,7 +2,7 @@ name: Premium status and LIVE quality
 
 on:
   push:
-    branches: [feat/premium-status-live-1.2.244, fix/livekit-remote-track-participant-stage]
+    branches: [feat/premium-status-live-1.2.244, fix/livekit-remote-track-participant-stage, feat/status-crown-aurora-22-area]
   pull_request:
     branches: [main, fix/livekit-remote-track-participant-stage]
 
