@@ -201,12 +201,13 @@ export async function publishTextStatus(text, audience = 'contacts', selectedCon
 export async function publishPhotoStatus(asset, caption = '', audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
   if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
   if (!asset?.uri && !asset?.file) throw new Error('Choose a photo first.');
-  const baseSelectedIds = normalizeAudience(audience, selectedContactIds);
+  const baseSelectedIds = normalizeAudience(audience, selectedContactIds, selectedCircleIds);
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth?.user?.id) throw new Error('Sign in to publish a status.');
   const circleMemberIds = audience === 'selected_contacts'
     ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
   const selectedIds = [...new Set([...baseSelectedIds, ...circleMemberIds])];
+  if (audience === 'selected_contacts' && selectedIds.length === 0) throw new Error('Choose at least one contact or a circle with eligible members for this status.');
   const blob = await readPickedStatusBlob(asset);
   if (!blob || blob.size < 1 || blob.size > 10 * 1024 * 1024) throw new Error('Photo must be 10 MiB or smaller.');
   const supportedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
