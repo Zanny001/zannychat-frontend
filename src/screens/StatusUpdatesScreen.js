@@ -273,6 +273,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setScheduleManagerOpen(false);
     setScheduleManagerBusy(false);
     setPrivacyCentreOpen(false);
+    setPrivacyStatus(null);
     setArchiveManagerOpen(false);
     setArchiveItems([]);
     setStatusHighlights([]);
