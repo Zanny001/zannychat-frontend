@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeStatusAudience } from './statusAudience.js';
+import { normalizeStatusAudience, STATUS_AUDIENCES } from './statusAudience.js';
 
 test('supports contacts and only-me audiences without recipient IDs', () => {
   assert.deepEqual(normalizeStatusAudience('contacts'), []);
