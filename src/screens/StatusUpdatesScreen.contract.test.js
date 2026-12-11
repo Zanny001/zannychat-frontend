@@ -155,3 +155,11 @@ test('Crown Aurora story viewer preserves media recovery, private reply and paus
   assert.ok(screen.includes('accessibilityLabel="Decrease this Status display duration by five seconds"'));
   assert.ok(screen.includes('accessibilityLabel="Increase this Status display duration by five seconds"'));
 });
+
+
+test('Immersive viewer exposes the existing confirmed mute flow for another account', () => {
+  assert.ok(screen.includes('onPress={() => muteOwner(viewing)}'));
+  assert.ok(screen.includes('accessibilityLabel="Mute this account’s statuses"'));
+  assert.ok(screen.includes('function muteOwner') || screen.includes('const muteOwner'));
+  assert.ok(screen.includes("muteStatusUser(item.user_id)"));
+});
