@@ -216,3 +216,13 @@ The following areas remain product requirements, not shipped capabilities: archi
 - The prior viewer implementation checkpoint `54f789f972e034e56d9f8e4a7ebf03a491560ac5` has successful completed client/quality workflow runs. The new touch-pause commits have not yet received a complete unit/native CI result; the current Vercel preview is queued.
 - No production deployment or database migration was made. PR #416 remains draft and unmerged.
 - Next checkpoint: complete the latest preview build and run the frontend test/audit matrix; then continue Gate 1 viewer hardening and Gate 2 creation/lifecycle. Backend PR #347 remains a documentation-only contract and must receive real additive, tested backend capabilities before the full milestone can be considered complete.
+
+
+### Runtime checkpoint — viewer request isolation and Status reporting (2026-12-11)
+
+- `d6dd7e423e95993c81df1ef94336f34b91fb2e0c` adds request-generation isolation for asynchronous own-status reply and profile-name loading. A stale response cannot replace the reply panel for a newer story; close and account changes invalidate pending viewer requests.
+- `25a35b12f8ea0543c2420e3a72ef0cad86e8aa40` adds a regression contract test for stale own-status replies.
+- `9254c60a0e6b13cde57e6ef2861ca0ef551f82ce` updates the auto-advance contract test to assert request invalidation when the final story closes.
+- `64bebd45a82447e97fc4c757f06d094b18f6a41f` and `2d1927e70744a834c6fe17a4b4a18416ad09f749` extend the existing safety report API wrapper and add a confirmed Report Status action to the viewer. The UI truthfully states that reports are received for review, not that the content is automatically removed.
+- `55cd972236980f57d10483b30e7f7cfd3b2a0e24` adds a contract test for the report action.
+- The previous frontend workflow exposed one outdated auto-advance source assertion after the close path was hardened; it was updated in `9254c60`. The latest head has fresh CI runs queued. Preview deployment and device verification remain outstanding.
