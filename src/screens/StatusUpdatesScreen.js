@@ -173,6 +173,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setAudience('contacts');
     setExpiryHours(24);
     setSelectedAudienceIds([]);
+    setSelectedCircleIds([]);
     if (!userId) return () => { active = false; };
     readStatusDraft(AsyncStorage, userId).then((draft) => {
       if (!active) return;
@@ -235,6 +236,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setPrivacySearch('');
     setPrivacyMode('exclude');
     setSelectedAudienceIds([]);
+    setStatusCircles([]);
+    setSelectedCircleIds([]);
+    setActiveCircleId(null);
+    setCircleMemberIds([]);
+    setNewCircleName('');
     // Never display the previous account's local read markers or viewer
     // preferences while the next account's records are loading.
     seenStatusIdsRef.current = [];
@@ -621,12 +627,14 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setPrivacyBusy(true);
     try {
       const [contacts, exclusions, circles] = await Promise.all([
-        listStatusContacts(), listStatusExclusions(), listStatusAudienceCircles().catch(() => []),
+        listStatusContacts(), listStatusExclusions(), listStatusAudienceCircles().catch(() => null),
       ]);
       setPrivacyContacts(contacts);
       setExcludedUsers(exclusions);
-      setStatusCircles(circles);
-      setSelectedCircleIds((old) => old.filter((id) => circles.some((circle) => circle.id === id)));
+      if (Array.isArray(circles)) {
+        setStatusCircles(circles);
+        setSelectedCircleIds((old) => old.filter((id) => circles.some((circle) => circle.id === id)));
+      }
       setPrivacyLoadError('');
       const allowedIds = new Set(filterEligibleStatusAudienceContacts(contacts, exclusions).map((contact) => contact.id));
       setSelectedAudienceIds((old) => old.filter((id) => allowedIds.has(id)));
@@ -684,7 +692,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const saveCircleMembers = async () => {
-    if (privacyBusy || !activeCircleId) return;
+    if (privacyBusy || privacyLoadError || !activeCircleId) return;
     setPrivacyBusy(true);
     try {
       await replaceStatusAudienceCircleMembers(activeCircleId, circleMemberIds);
@@ -997,7 +1005,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             {privacyMode !== 'circles' && filterStatusContacts(privacyContacts, privacySearch).length === 0 && privacyContacts.length > 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.md }]}>No contacts match “{privacySearch.trim()}”.</Text> : null}
           </ScrollView>
           {privacyMode === 'select' ? <TouchableOpacity onPress={() => setPrivacyModalOpen(false)} accessibilityRole="button" accessibilityLabel="Done selecting status audience" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done selecting</Text></TouchableOpacity> : null}
-          {privacyMode === 'circles' && activeCircleId ? <TouchableOpacity onPress={saveCircleMembers} disabled={privacyBusy} accessibilityRole="button" accessibilityLabel="Save custom audience circle members" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: privacyBusy ? 0.5 : 1 }}><Text style={[typography.bodyStrong, { color: colors.background }}>{privacyBusy ? 'Saving…' : 'Save circle members'}</Text></TouchableOpacity> : null}
+          {privacyMode === 'circles' && activeCircleId ? <TouchableOpacity onPress={saveCircleMembers} disabled={privacyBusy || !!privacyLoadError} accessibilityRole="button" accessibilityLabel="Save custom audience circle members" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: privacyBusy ? 0.5 : 1 }}><Text style={[typography.bodyStrong, { color: colors.background }}>{privacyBusy ? 'Saving…' : 'Save circle members'}</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && !activeCircleId ? <TouchableOpacity onPress={() => { setPrivacyMode('select'); setPrivacySearch(''); }} accessibilityRole="button" accessibilityLabel="Done managing custom circles" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done managing circles</Text></TouchableOpacity> : null}
         </View>
       </View>
