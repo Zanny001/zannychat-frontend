@@ -1263,7 +1263,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             {archiveBusy ? <ActivityIndicator color={colors.primary} /> : null}
             {!archiveBusy && archiveItems.length === 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.lg }]}>Your archive is empty. Expired statuses you choose to preserve will appear here.</Text> : null}
             {archiveItems.map((item) => <View key={item.archive_id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm }}>
-              {item.media_url && item.media_kind === 'image' ? <Image source={{ uri: item.media_url }} style={{ width: 72, height: 72, borderRadius: radii.sm }} /> : <View style={{ width: 72, height: 72, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'videocam-outline' : 'document-text-outline'} size={24} color={colors.textSecondary} /></View>}
+              <TouchableOpacity onPress={() => setArchivePreview(item)} accessibilityRole="button" accessibilityLabel={`Preview archived ${item.media_kind || 'text'} status`} style={{ width: 72, height: 72, borderRadius: radii.sm, overflow: 'hidden' }}>
+                {item.media_url && item.media_kind === 'image' ? <Image source={{ uri: item.media_url }} style={{ width: 72, height: 72, borderRadius: radii.sm }} /> : <View style={{ width: 72, height: 72, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'play-circle-outline' : 'document-text-outline'} size={28} color={colors.textSecondary} /></View>}
+              </TouchableOpacity>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[typography.small, { color: colors.textPrimary }]} numberOfLines={2}>{item.status_text || (item.media_kind === 'video' ? 'Video status' : item.media_kind === 'image' ? 'Photo status' : 'Text status')}</Text>
                 <Text style={[typography.caption, { color: colors.textSecondary }]}>{new Date(item.original_created_at).toLocaleDateString()}</Text>
@@ -1294,9 +1296,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
                 <TouchableOpacity onPress={() => deleteHighlight(highlight)} accessibilityRole="button" accessibilityLabel="Delete private Highlight" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={18} color={colors.error} /></TouchableOpacity>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                {(highlight.items || []).map((item) => item.media_url && item.media_kind === 'image'
-                  ? <Image key={item.archive_id} source={{ uri: item.media_url }} style={{ width: 64, height: 64, borderRadius: radii.sm }} />
-                  : <View key={item.archive_id} style={{ width: 64, height: 64, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'videocam-outline' : 'document-text-outline'} size={20} color={colors.textSecondary} /></View>)}
+                {(highlight.items || []).map((item) => <TouchableOpacity key={item.archive_id} onPress={() => setArchivePreview(item)} accessibilityRole="button" accessibilityLabel={`Preview Highlight ${item.media_kind || 'text'} status`} style={{ width: 64, height: 64, borderRadius: radii.sm, overflow: 'hidden' }}>
+                  {item.media_url && item.media_kind === 'image' ? <Image source={{ uri: item.media_url }} style={{ width: 64, height: 64, borderRadius: radii.sm }} /> : <View style={{ width: 64, height: 64, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'play-circle-outline' : 'document-text-outline'} size={22} color={colors.textSecondary} /></View>}
+                </TouchableOpacity>)}
               </View>
             </View>)}
           </ScrollView>}
