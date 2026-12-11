@@ -1846,11 +1846,11 @@ export async function fetchBlockedUsers() {
   }));
 }
 
-export async function reportUser({ reportedUserId, messageId = null, reason = '' }) {
+export async function reportUser({ reportedUserId, messageId = null, statusId = null, reason = '' }) {
   if (!BACKEND_ENABLED || !SUPABASE_ENABLED) return; // mock mode: nowhere to file it
   await backendFetch('/safety/report', {
     method: 'POST',
-    body: JSON.stringify({ reportedUserId, messageId, reason }),
+    body: JSON.stringify({ reportedUserId, messageId, statusId, reason }),
   });
 }
 
