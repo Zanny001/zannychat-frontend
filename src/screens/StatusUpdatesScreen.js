@@ -96,6 +96,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [publicFeedError, setPublicFeedError] = useState('');
   const [publicFeedMoreError, setPublicFeedMoreError] = useState('');
   const [publicDiscoveryBusy, setPublicDiscoveryBusy] = useState(false);
+  const publicDiscoveryRequestRef = useRef(0);
   const [statusSearch, setStatusSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [myProfile, setMyProfile] = useState(null);
@@ -308,6 +309,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setMutedUsers([]);
     setExcludedUsers([]);
     setStatusUserNames({});
+    publicDiscoveryRequestRef.current += 1;
     setPublicDiscoveryEnabled(false);
     setPublicStatuses([]);
     setPublicFeedError('');
@@ -426,12 +428,14 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   }, [myProfile?.id]);
 
   const loadPublicDiscovery = useCallback(async () => {
+    const requestId = ++publicDiscoveryRequestRef.current;
     setPublicFeedLoading(true);
     try {
       const [settings, feed] = await Promise.all([
         getStatusDiscoverySettings(),
         listPublicStatusFeed(20),
       ]);
+      if (requestId !== publicDiscoveryRequestRef.current) return;
       setPublicDiscoveryEnabled(settings.discoverable);
       setPublicStatuses(feed.statuses);
       setPublicFeedCursor(feed.nextCursor);
@@ -443,18 +447,20 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         ...Object.fromEntries(feed.statuses.map((item) => [item.user_id, item.creator_name])),
       }));
     } catch (loadError) {
-      setPublicFeedError(loadError?.message || 'Public Status discovery is temporarily unavailable.');
+      if (requestId === publicDiscoveryRequestRef.current) setPublicFeedError(loadError?.message || 'Public Status discovery is temporarily unavailable.');
     } finally {
-      setPublicFeedLoading(false);
+      if (requestId === publicDiscoveryRequestRef.current) setPublicFeedLoading(false);
     }
   }, []);
 
   const loadMorePublicStatuses = async () => {
     if (!publicFeedCursor || publicFeedLoadingMore) return;
+    const requestId = publicDiscoveryRequestRef.current;
     setPublicFeedLoadingMore(true);
     setPublicFeedMoreError('');
     try {
       const page = await listPublicStatusFeed(20, publicFeedCursor);
+      if (requestId !== publicDiscoveryRequestRef.current) return;
       setPublicStatuses((old) => {
         const existing = new Set(old.map((item) => item.id));
         return [...old, ...page.statuses.filter((item) => !existing.has(item.id))];
@@ -466,9 +472,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         ...Object.fromEntries(page.statuses.map((item) => [item.user_id, item.creator_name])),
       }));
     } catch (loadError) {
-      setPublicFeedMoreError(loadError?.message || 'Could not load more public updates.');
+      if (requestId === publicDiscoveryRequestRef.current) setPublicFeedMoreError(loadError?.message || 'Could not load more public updates.');
     } finally {
-      setPublicFeedLoadingMore(false);
+      if (requestId === publicDiscoveryRequestRef.current) setPublicFeedLoadingMore(false);
     }
   };
 
