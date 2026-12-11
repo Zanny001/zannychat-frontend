@@ -8,7 +8,7 @@ test('selected Status media is copied into an account-specific draft directory',
     documentDirectory: 'file:///documents/',
     makeDirectoryAsync: async (path, options) => calls.push(['mkdir', path, options]),
     copyAsync: async ({ from, to }) => calls.push(['copy', from, to]),
-    getInfoAsync: async () => ({ exists: true }),
+    getInfoAsync: async (path) => ({ exists: !path.endsWith('/status-drafts/user%2Fa/') }),
   };
   const saved = await persistStatusDraftMedia(fs, 'user/a', {
     uri: 'file:///cache/selected.jpeg',
