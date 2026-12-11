@@ -37,3 +37,11 @@ Do not add the dependency or its config plugin to the milestone branch yet. Pres
 - Output format/codec/size/duration validation before publishing.
 - Android 7+ behavior preserved or an approved minimum-version change with impact analysis.
 - Physical low-end Android and iPhone verification; no UI-only or mocked export acceptance.
+
+
+## Additional native-engine candidates evaluated
+
+- `@projectyoked/expo-media-engine` advertises multi-track composition, transitions, audio mixing, text/image overlays and export on Android API 21+, iOS 13.4+, and Expo native builds. However, its default npm line is `1.0.0-alpha-4`; the documented stable line is older `0.1.3`, the GitHub repository has one star, no releases and its last push was 2026-04-01. This is not enough maintenance/device evidence to ship without pinning and extensive fork-level verification.
+- `@mieweb/pulse-editor` advertises trim/join/crop/rotate/speed/mute and native export at Android API 24+, with SDK 57 development-build testing. It is not published on npm, has no ready editor UI, and its documented API does not yet include filters, text/music overlays or a full timeline editor. It could be a native engine candidate, not a complete Status editor.
+- Nitrakit's React Native editor provides a more complete UI and captions, but its Android floor is API 26 and release exports are watermarked until a paid key is used. This conflicts with the current Android compatibility target and needs a commercial decision.
+- No candidate has been installed. The next step is a pinned proof-of-concept branch and a native device matrix, or a purpose-built Expo module around Media3 Transformer + AVFoundation. The app's minimum Android API must not change by transitive config plugin side effect.
