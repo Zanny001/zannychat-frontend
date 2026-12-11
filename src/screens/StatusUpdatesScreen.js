@@ -889,7 +889,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   ]);
 
   const reportStatus = (item) => {
-    if (!statusReportsEnabled) return;
+    if (!statusReportsEnabled && item?.audience !== 'public') return;
     return Alert.alert('Report this status?', 'Your report will be sent to ZannyChat for review. Reporting does not automatically remove the status.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Report status', style: 'destructive', onPress: async () => {
@@ -1705,7 +1705,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={{ color: '#C5BDD7', fontSize: 11, marginTop: 2 }}>{ageLabel(viewing.created_at)} · expires {new Date(viewing.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
             </View>
             {(viewing.media_kind === 'image' || viewing.media_kind === 'video') && viewing.media_url ? <TouchableOpacity onPress={() => saveStatusMedia(viewing.media_url, viewing.media_kind)} accessibilityRole="button" accessibilityLabel="Save status media to device" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="download-outline" size={21} color="#FFFFFF" /></TouchableOpacity> : null}
-            {!viewing.is_own && statusReportsEnabled ? <TouchableOpacity onPress={() => reportStatus(viewing)} accessibilityRole="button" accessibilityLabel="Report this status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
+            {!viewing.is_own && (statusReportsEnabled || viewing.audience === 'public') ? <TouchableOpacity onPress={() => reportStatus(viewing)} accessibilityRole="button" accessibilityLabel="Report this status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
             {!viewing.is_own ? <TouchableOpacity onPress={() => muteOwner(viewing)} accessibilityRole="button" accessibilityLabel="Mute this account’s statuses" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="volume-mute-outline" size={20} color="#FFFFFF" /></TouchableOpacity> : null}
             {viewing.is_own ? <TouchableOpacity onPress={() => openPrivacyCentre(viewing)} accessibilityRole="button" accessibilityLabel="Explain who can see this Status" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="shield-checkmark-outline" size={19} color="#FFFFFF" /></TouchableOpacity> : null}
             <TouchableOpacity onPress={() => setStatusPaused((paused) => !paused)} accessibilityRole="button" accessibilityLabel={statusPaused ? 'Resume status playback' : 'Pause status playback'} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={statusPaused ? 'play' : 'pause'} size={21} color="#FFFFFF" /></TouchableOpacity>
