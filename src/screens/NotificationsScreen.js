@@ -45,7 +45,7 @@ export default function NotificationsScreen({ navigation }) {
     setPrefs({ ...next });
     const storageError = getNotificationPrefsPersistenceError();
     setPersistenceError(storageError);
-    const preferenceKeys = ['soundEnabled', 'supportUpdatesEnabled', 'quietHoursEnabled', 'quietHoursStart', 'quietHoursEnd'];
+    const preferenceKeys = ['soundEnabled', 'supportUpdatesEnabled', 'statusRepliesEnabled', 'statusReactionsEnabled', 'quietHoursEnabled', 'quietHoursStart', 'quietHoursEnd'];
     const shouldSync = next.pushEnabled && Platform.OS !== 'web'
       && preferenceKeys.some((key) => Object.prototype.hasOwnProperty.call(patch || {}, key));
     if (shouldSync) {
@@ -213,6 +213,20 @@ export default function NotificationsScreen({ navigation }) {
             detail="Receive replies to your support requests on this device"
             value={prefs.supportUpdatesEnabled !== false}
             onValueChange={(v) => update({ supportUpdatesEnabled: v })}
+          />
+          <PrefRow
+            icon="chatbubble-ellipses-outline"
+            label="Status replies"
+            detail="Know when someone replies to one of your Status updates"
+            value={prefs.statusRepliesEnabled !== false}
+            onValueChange={(v) => update({ statusRepliesEnabled: v })}
+          />
+          <PrefRow
+            icon="heart-outline"
+            label="Status reactions"
+            detail="Know when someone reacts to one of your Status updates"
+            value={prefs.statusReactionsEnabled !== false}
+            onValueChange={(v) => update({ statusReactionsEnabled: v })}
           />
           <PrefRow
             icon="volume-high-outline"

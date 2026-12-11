@@ -19,3 +19,9 @@ test('selected audience fails closed if a contact was removed or excluded', () =
 test('selected audience cannot publish with an empty recipient list', () => {
   assert.throws(() => resolveStatusPublishAudience('selected_contacts', [], [{ id: 'a' }], []), /Choose at least one contact/);
 });
+
+test('selected audience can be composed from one or more custom circles without direct contact picks', () => {
+  assert.deepEqual(resolveStatusPublishAudience('selected_contacts', [], [], [], ['circle-a']), []);
+  assert.deepEqual(resolveStatusPublishAudience('selected_contacts', ['a'], [{ id: 'a' }], [], ['circle-a']), ['a']);
+  assert.throws(() => resolveStatusPublishAudience('selected_contacts', [], [], [], []), /at least one contact or audience circle/);
+});

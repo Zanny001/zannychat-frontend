@@ -18,8 +18,19 @@ export function normalizeStatusDraft(value) {
   const selectedAudienceIds = [...new Set((Array.isArray(value.selectedAudienceIds) ? value.selectedAudienceIds : [])
     .filter((id) => typeof id === 'string' && id.trim().length > 0 && id.length <= 200))].slice(0, 500);
   const text = normalizeStatusText(value.text);
-  if (!text) return null;
-  return { version: 1, text, audience, expiryHours, selectedAudienceIds };
+  const mediaKind = ['image', 'video'].includes(value.mediaKind) ? value.mediaKind : null;
+  const mediaUri = typeof value.mediaUri === 'string'
+    && value.mediaUri.startsWith('file://')
+    && value.mediaUri.includes('/status-drafts/')
+    ? value.mediaUri.slice(0, 2048)
+    : null;
+  const mediaFileName = mediaUri && mediaKind && typeof value.mediaFileName === 'string'
+    ? value.mediaFileName.slice(0, 180)
+    : null;
+  if (!text && !(mediaUri && mediaKind)) return null;
+  const draft = { version: 1, text, audience, expiryHours, selectedAudienceIds };
+  if (mediaUri && mediaKind) Object.assign(draft, { mediaKind, mediaUri, mediaFileName });
+  return draft;
 }
 
 export async function readStatusDraft(storage, userId) {

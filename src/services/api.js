@@ -9,11 +9,13 @@ import { retryTransient } from '../utils/retry';
 import { subscribeToConversationListEvents } from './conversationListRealtime';
 import { subscribeToParticipantReadState } from './participantReadStateRealtime';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import { clearDraftsForUser } from './drafts';
 import { clearPinnedMessagesForUser } from './pinnedMessages';
 import { clearPendingMessagesForUser } from './messageOutbox';
 import { clearPendingAttachmentsForUser } from './attachmentOutbox';
 import { clearStatusDraft } from '../utils/statusDraftStorage';
+import { clearStatusDraftMediaForUser } from '../utils/statusDraftMedia';
 import { clearChannelPostDraftsForUser } from '../utils/channelDraftStorage';
 import { clearSavedMessagesForUser } from './savedMessages';
 import { clearChatFoldersForUser } from './chatFolders';
@@ -859,6 +861,7 @@ export async function deleteAccount(currentPassword) {
     clearPendingMessagesForUser(userData.user.id),
     clearPendingAttachmentsForUser(userData.user.id),
     clearStatusDraft(AsyncStorage, userData.user.id),
+    clearStatusDraftMediaForUser(FileSystem, userData.user.id),
     clearChannelPostDraftsForUser(AsyncStorage, userData.user.id),
     clearSavedMessagesForUser(userData.user.id),
     clearChatFoldersForUser(userData.user.id),
@@ -1846,11 +1849,11 @@ export async function fetchBlockedUsers() {
   }));
 }
 
-export async function reportUser({ reportedUserId, messageId = null, reason = '' }) {
+export async function reportUser({ reportedUserId, messageId = null, statusId = null, reason = '' }) {
   if (!BACKEND_ENABLED || !SUPABASE_ENABLED) return; // mock mode: nowhere to file it
   await backendFetch('/safety/report', {
     method: 'POST',
-    body: JSON.stringify({ reportedUserId, messageId, reason }),
+    body: JSON.stringify({ reportedUserId, messageId, statusId, reason }),
   });
 }
 

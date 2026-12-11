@@ -17,6 +17,6 @@ test('Status privacy writes lock contact toggles and expose a live summary', () 
   assert.match(screen, /privacyMode === 'select' \? toggleSelectedAudience\(contact\) : toggleExcluded\(contact\)/);
   assert.match(screen, /accessibilityLiveRegion="polite"/);
   assert.match(screen, /matching contact\(s\).*excluded in total/);
-  assert.match(screen, /Retry loading status privacy contacts/);
+  assert.match(screen, /Retry loading status privacy settings/);
   assert.match(screen, /privacyBusy \|\| privacyLoadError/);
 });

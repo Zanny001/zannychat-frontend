@@ -79,3 +79,24 @@ test('quiet hours are synced to the backend using the device timezone', () => {
   assert.match(service, /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/);
   assert.match(screen, /Background message and support notifications remain visible but are sent silently during quiet hours/);
 });
+
+test('Status replies and reactions have separate device preferences and foreground controls', () => {
+  const prefs = fs.readFileSync(new URL('../services/notificationPrefs.js', import.meta.url), 'utf8');
+  assert.match(prefs, /statusRepliesEnabled: true/);
+  assert.match(prefs, /statusReactionsEnabled: true/);
+  assert.match(screen, /label="Status replies"/);
+  assert.match(screen, /label="Status reactions"/);
+  assert.match(screen, /statusRepliesEnabled/);
+  assert.match(screen, /statusReactionsEnabled/);
+  assert.match(screen, /statusRepliesEnabled', 'statusReactionsEnabled/);
+  assert.match(service, /status_replies_enabled: prefs\.statusRepliesEnabled !== false/);
+  assert.match(service, /status_reactions_enabled: prefs\.statusReactionsEnabled !== false/);
+});
+
+test('Status activity notification taps open Updates and deduplicate by status and activity type', () => {
+  assert.match(service, /statusActivityId/);
+  assert.match(service, /status:\$\{data\.type\}:\$\{statusActivityId\}/);
+  assert.match(service, /navigationRef\.navigate\('StatusUpdates', \{ statusNotification: data \}\)/);
+  assert.match(service, /setNotificationChannelAsync\('status'/);
+  assert.match(service, /setNotificationChannelAsync\('status-silent'/);
+});
