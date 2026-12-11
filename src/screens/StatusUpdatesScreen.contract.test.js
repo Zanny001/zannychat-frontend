@@ -359,6 +359,7 @@ test('Public Status discovery is explicit opt-in and each public post remains a 
   assert.ok(screen.includes("audience === 'public' ? <Text"));
   assert.ok(screen.includes('setAudience(\'contacts\')'));
   assert.ok(screen.includes('loadPublicDiscovery();'));
+  assert.ok(screen.includes('accessibilityLabel="Retry public Status discovery"'));
   assert.ok(screen.includes('openStatus(item)'));
 });
 
