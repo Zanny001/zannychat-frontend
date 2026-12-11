@@ -163,3 +163,10 @@ test('Immersive viewer exposes the existing confirmed mute flow for another acco
   assert.ok(screen.includes('function muteOwner') || screen.includes('const muteOwner'));
   assert.ok(screen.includes("muteStatusUser(item.user_id)"));
 });
+
+test('Viewer touch navigation restores the pause state that existed before the touch', () => {
+  assert.ok(screen.includes('const statusPauseBeforeTouchRef = useRef(false)'));
+  assert.ok(screen.includes('statusPauseBeforeTouchRef.current = statusPaused; setStatusPaused(true)'));
+  assert.ok(screen.includes('onPressOut={() => setStatusPaused(statusPauseBeforeTouchRef.current)}'));
+  assert.equal((screen.match(/onPressOut={() => setStatusPaused\(false\)}/g) || []).length, 0);
+});
