@@ -1,4 +1,5 @@
 import { supabase, SUPABASE_ENABLED } from './supabaseClient';
+import { backendFetch, BACKEND_ENABLED } from './backendClient';
 import { normalizeStatusText, statusExpiryFrom, STATUS_TEXT_LIMIT, normalizeStatusExpiryHours } from '../utils/statusRules';
 import { filterVisibleStatusRows } from '../utils/statusVisibility';
 import { normalizeStatusAudience } from '../utils/statusAudience';
@@ -179,6 +180,112 @@ async function readPickedStatusBlob(asset) {
   const response = await fetch(asset.uri);
   if (!response.ok) throw new Error('Could not read the selected media file.');
   return response.blob();
+}
+
+function getScheduledStatusMediaMetadata(asset, blob, mediaKind) {
+  const assetName = String(asset?.fileName || asset?.name || asset?.uri || '').toLowerCase();
+  const mimeCandidates = [blob?.type, asset?.mimeType].map((value) => String(value || '').toLowerCase());
+  if (mediaKind === 'image') {
+    const supported = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
+    const mime = mimeCandidates.find((value) => supported.includes(value))
+      || (assetName.endsWith('.heic') ? 'image/heic'
+        : assetName.endsWith('.heif') ? 'image/heif'
+          : assetName.endsWith('.gif') ? 'image/gif'
+            : assetName.endsWith('.png') ? 'image/png'
+              : assetName.endsWith('.webp') ? 'image/webp'
+                : assetName.endsWith('.jpg') || assetName.endsWith('.jpeg') ? 'image/jpeg' : '');
+    if (!mime) throw new Error('Choose a JPG, PNG, WebP, GIF, HEIC, or HEIF photo.');
+    return { mime, extension: ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif' })[mime] };
+  }
+  if (mediaKind === 'video') {
+    const mime = mimeCandidates.find((value) => value === 'video/mp4' || value === 'video/quicktime')
+      || (assetName.endsWith('.mov') ? 'video/quicktime' : assetName.endsWith('.mp4') ? 'video/mp4' : '');
+    if (!mime) throw new Error('Choose an MP4 or MOV video.');
+    return { mime, extension: mime === 'video/quicktime' ? 'mov' : 'mp4' };
+  }
+  throw new Error('Unsupported scheduled Status media type.');
+}
+
+export async function listScheduledStatuses() {
+  if (!BACKEND_ENABLED) throw new Error('Status scheduling is not available on this connection.');
+  const response = await backendFetch('/status/scheduled');
+  return response?.scheduledStatuses || [];
+}
+
+export async function cancelScheduledStatus(statusId) {
+  if (!BACKEND_ENABLED) throw new Error('Status scheduling is not available on this connection.');
+  if (!statusId) throw new Error('Choose a valid scheduled status.');
+  await backendFetch(`/status/scheduled/${statusId}`, { method: 'DELETE' });
+  return true;
+}
+
+export async function scheduleStatus({
+  text = '',
+  audience = 'contacts',
+  selectedContactIds = [],
+  selectedCircleIds = [],
+  expiryHours = 24,
+  scheduledFor,
+  mediaKind = null,
+  asset = null,
+} = {}) {
+  if (!SUPABASE_ENABLED || !supabase || !BACKEND_ENABLED) {
+    throw new Error('Scheduled Statuses require an authenticated backend connection.');
+  }
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to schedule a status.');
+
+  const baseSelectedIds = normalizeAudience(audience, selectedContactIds, selectedCircleIds);
+  const circleMemberIds = audience === 'selected_contacts'
+    ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
+  const selectedIds = [...new Set([...baseSelectedIds, ...circleMemberIds])];
+  if (audience === 'selected_contacts' && selectedIds.length === 0) {
+    throw new Error('Choose at least one contact or a circle with eligible members for this status.');
+  }
+
+  const caption = String(text || '').trim().slice(0, STATUS_TEXT_LIMIT);
+  let blob = null;
+  let media = null;
+  if (mediaKind) {
+    if (!asset?.uri && !asset?.file) throw new Error('Choose media before scheduling this status.');
+    blob = await readPickedStatusBlob(asset);
+    const maxBytes = mediaKind === 'image' ? 10 * 1024 * 1024 : 50 * 1024 * 1024;
+    if (!blob || blob.size < 1 || blob.size > maxBytes) {
+      throw new Error(mediaKind === 'image' ? 'Photo must be 10 MiB or smaller.' : 'Video must be 50 MiB or smaller.');
+    }
+    media = getScheduledStatusMediaMetadata(asset, blob, mediaKind);
+  } else if (!caption) {
+    throw new Error('Add text or media before scheduling this status.');
+  }
+
+  const created = await backendFetch('/status/scheduled', {
+    method: 'POST',
+    body: JSON.stringify({
+      text: caption,
+      audience,
+      mediaKind,
+      fileExtension: media?.extension || null,
+      expiryHours,
+      scheduledFor,
+      recipientIds: selectedIds,
+    }),
+  });
+  const scheduled = created?.scheduledStatus;
+  if (!scheduled?.status_id) throw new Error('The scheduled status could not be created.');
+
+  if (media && blob) {
+    try {
+      const bytes = await blob.arrayBuffer();
+      const { error: uploadError } = await supabase.storage.from('status-media')
+        .upload(scheduled.media_path, bytes, { contentType: media.mime, upsert: false });
+      if (uploadError) throw uploadError;
+      await backendFetch(`/status/scheduled/${scheduled.status_id}/confirm`, { method: 'POST', body: JSON.stringify({}) });
+    } catch (error) {
+      try { await cancelScheduledStatus(scheduled.status_id); } catch (_) { /* The unready queue row remains private and cannot be published. */ }
+      throw error;
+    }
+  }
+  return scheduled;
 }
 
 export async function publishTextStatus(text, audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
