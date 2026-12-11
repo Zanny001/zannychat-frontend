@@ -115,6 +115,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [archiveSelectedIds, setArchiveSelectedIds] = useState([]);
   const [highlightTitle, setHighlightTitle] = useState('');
   const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archivePreview, setArchivePreview] = useState(null);
   const [excludedUsers, setExcludedUsers] = useState([]);
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [privacyLoadError, setPrivacyLoadError] = useState('');
@@ -271,6 +272,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setArchiveSelectedIds([]);
     setHighlightTitle('');
     setArchiveBusy(false);
+    setArchivePreview(null);
     setScheduledForInput(toLocalDateTimeInput(Date.now() + 60 * 60 * 1000));
     // Never display the previous account's local read markers or viewer
     // preferences while the next account's records are loading.
@@ -1229,12 +1231,31 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             </View>
             <TouchableOpacity onPress={() => setArchiveManagerOpen(false)} accessibilityRole="button" accessibilityLabel="Close archive and Highlights" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
           </View>
+          {archivePreview ? <View style={{ flex: 1, gap: spacing.md, paddingVertical: spacing.md }}>
+            <TouchableOpacity onPress={() => setArchivePreview(null)} accessibilityRole="button" accessibilityLabel="Back to archive and Highlights" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <Ionicons name="arrow-back" size={19} color={colors.primary} />
+              <Text style={[typography.small, { color: colors.primary }]}>Back to Archive &amp; Highlights</Text>
+            </TouchableOpacity>
+            <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{archivePreview.status_text || (archivePreview.media_kind === 'video' ? 'Video status' : archivePreview.media_kind === 'image' ? 'Photo status' : 'Text status')}</Text>
+            {archivePreview.media_url && archivePreview.media_kind === 'image'
+              ? <Image source={{ uri: archivePreview.media_url }} resizeMode="contain" style={{ width: '100%', height: 420, borderRadius: radii.md, backgroundColor: colors.background }} />
+              : archivePreview.media_url && archivePreview.media_kind === 'video'
+                ? <StatusVideo uri={archivePreview.media_url} height={420} paused={false} onError={() => Alert.alert('Video unavailable', 'This archived video could not be played. Refresh the archive to renew its private media link.')} />
+                : <View style={{ minHeight: 180, borderRadius: radii.md, padding: spacing.lg, backgroundColor: colors.background, justifyContent: 'center' }}>
+                    <Text style={[typography.body, { color: colors.textPrimary, textAlign: 'center' }]}>{archivePreview.status_text || (archivePreview.media_unavailable ? 'The original media is no longer available.' : 'No media attached to this Status.')}</Text>
+                  </View>}
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{archivePreview.original_created_at ? new Date(archivePreview.original_created_at).toLocaleString() : ''}</Text>
+            {archivePreview.media_unavailable ? <Text style={[typography.caption, { color: colors.error }]}>Original media unavailable</Text> : null}
+            {archivePreview.media_url ? <TouchableOpacity onPress={() => saveStatusMedia(archivePreview.media_url, archivePreview.media_kind === 'video' ? 'video' : 'image')} accessibilityRole="button" accessibilityLabel="Save archived Status media to device" style={{ minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={[typography.small, { color: colors.primary }]}>Save to device</Text>
+            </TouchableOpacity> : null}
+          </View> : null}
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
             {['archive', 'highlights'].map((view) => <TouchableOpacity key={view} onPress={() => setArchiveView(view)} accessibilityRole="tab" accessibilityLabel={view === 'archive' ? 'Archive tab' : 'Highlights tab'} accessibilityState={{ selected: archiveView === view }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: archiveView === view ? colors.primary : colors.background }}>
               <Text style={[typography.small, { color: archiveView === view ? colors.onPrimary : colors.textSecondary }]}>{view === 'archive' ? `Archive (${archiveItems.length})` : `Highlights (${statusHighlights.length})`}</Text>
             </TouchableOpacity>)}
           </View>
-          {archiveView === 'archive' ? <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }}>
+          {archivePreview ? null : archiveView === 'archive' ? <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }}>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>Archive retains expired Statuses for up to 365 days. Select up to 20 items to create a private Highlight.</Text>
             <TouchableOpacity onPress={async () => { setArchiveBusy(true); try { const result = await archiveExpiredStatuses(); await refreshArchiveManager(); if (result?.failed || result?.more) Alert.alert('Archive partially complete', 'Some source statuses were kept for a safe retry.'); } catch (e) { Alert.alert('Archive unavailable', e?.message || 'Please try again.'); } finally { setArchiveBusy(false); } }} disabled={archiveBusy} accessibilityRole="button" accessibilityLabel="Archive expired statuses now" style={{ minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' }}>
               <Text style={[typography.small, { color: colors.primary }]}>{archiveBusy ? 'Working…' : 'Archive expired statuses now'}</Text>
