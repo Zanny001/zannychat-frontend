@@ -90,7 +90,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [publicDiscoveryEnabled, setPublicDiscoveryEnabled] = useState(false);
   const [publicStatuses, setPublicStatuses] = useState([]);
   const [publicFeedLoading, setPublicFeedLoading] = useState(false);
+  const [publicFeedLoadingMore, setPublicFeedLoadingMore] = useState(false);
+  const [publicFeedHasMore, setPublicFeedHasMore] = useState(false);
+  const [publicFeedCursor, setPublicFeedCursor] = useState(null);
   const [publicFeedError, setPublicFeedError] = useState('');
+  const [publicFeedMoreError, setPublicFeedMoreError] = useState('');
   const [publicDiscoveryBusy, setPublicDiscoveryBusy] = useState(false);
   const [statusSearch, setStatusSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -308,6 +312,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setPublicStatuses([]);
     setPublicFeedError('');
     setPublicFeedLoading(false);
+    setPublicFeedLoadingMore(false);
+    setPublicFeedHasMore(false);
+    setPublicFeedCursor(null);
+    setPublicFeedMoreError('');
     setPublicDiscoveryBusy(false);
     // Privacy controls can contain account-specific contacts and selected
     // recipients. Close and clear them before the next account is loaded.
@@ -426,7 +434,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       ]);
       setPublicDiscoveryEnabled(settings.discoverable);
       setPublicStatuses(feed.statuses);
+      setPublicFeedCursor(feed.nextCursor);
+      setPublicFeedHasMore(Boolean(feed.nextCursor));
       setPublicFeedError('');
+      setPublicFeedMoreError('');
       setStatusUserNames((old) => ({
         ...old,
         ...Object.fromEntries(feed.statuses.map((item) => [item.user_id, item.creator_name])),
@@ -437,6 +448,29 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       setPublicFeedLoading(false);
     }
   }, []);
+
+  const loadMorePublicStatuses = async () => {
+    if (!publicFeedCursor || publicFeedLoadingMore) return;
+    setPublicFeedLoadingMore(true);
+    setPublicFeedMoreError('');
+    try {
+      const page = await listPublicStatusFeed(20, publicFeedCursor);
+      setPublicStatuses((old) => {
+        const existing = new Set(old.map((item) => item.id));
+        return [...old, ...page.statuses.filter((item) => !existing.has(item.id))];
+      });
+      setPublicFeedCursor(page.nextCursor);
+      setPublicFeedHasMore(Boolean(page.nextCursor));
+      setStatusUserNames((old) => ({
+        ...old,
+        ...Object.fromEntries(page.statuses.map((item) => [item.user_id, item.creator_name])),
+      }));
+    } catch (loadError) {
+      setPublicFeedMoreError(loadError?.message || 'Could not load more public updates.');
+    } finally {
+      setPublicFeedLoadingMore(false);
+    }
+  };
 
   const togglePublicDiscovery = async () => {
     if (publicDiscoveryBusy) return;
@@ -1426,6 +1460,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {item.media_kind === 'image' && item.media_url ? <Image source={{ uri: item.media_url }} accessibilityLabel="Public Status photo" style={{ width: '100%', height: 190, borderRadius: radii.md }} resizeMode="cover" /> : null}
           {item.media_kind === 'video' ? <View style={{ minHeight: 64, borderRadius: radii.md, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.xs }}><Ionicons name="play-circle" size={28} color="#FFFFFF" /><Text style={{ color: '#FFFFFF' }}>Public video Status</Text></View> : null}
         </TouchableOpacity>)}
+      
+        {publicFeedMoreError ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{publicFeedMoreError}</Text> : null}
+        {publicFeedHasMore ? <TouchableOpacity onPress={loadMorePublicStatuses} disabled={publicFeedLoadingMore} accessibilityRole="button" accessibilityLabel="Load more public Status updates" accessibilityState={{ disabled: publicFeedLoadingMore, busy: publicFeedLoadingMore }} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={[typography.small, { color: colors.primary }]}>{publicFeedLoadingMore ? 'Loading more…' : 'Load more public updates'}</Text>
+        </TouchableOpacity> : null}
       </GlassCard>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm }}><Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Recent statuses</Text>{unreadStatusCount(statuses.filter((item) => !item?.is_own), seenStatusIds) > 0 ? <TouchableOpacity onPress={markAllContactStatusesSeen} accessibilityRole="button" accessibilityLabel="Mark all contact statuses as viewed" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.primary }]}>Mark all viewed</Text></TouchableOpacity> : null}</View>
       <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.md }]}>Contact visibility is restricted by database policy to people who share a conversation with you; selected audiences are enforced by server-side recipient policies. Photo statuses are private and visible only to you or eligible conversation contacts. A view is recorded when you open a status; repeat views by the same account count once.</Text>
