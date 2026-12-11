@@ -97,6 +97,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [publicFeedMoreError, setPublicFeedMoreError] = useState('');
   const [publicDiscoveryBusy, setPublicDiscoveryBusy] = useState(false);
   const publicDiscoveryRequestRef = useRef(0);
+  const publicDiscoveryAccountRef = useRef(0);
   const [statusSearch, setStatusSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [myProfile, setMyProfile] = useState(null);
@@ -310,6 +311,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setExcludedUsers([]);
     setStatusUserNames({});
     publicDiscoveryRequestRef.current += 1;
+    publicDiscoveryAccountRef.current += 1;
     setPublicDiscoveryEnabled(false);
     setPublicStatuses([]);
     setPublicFeedError('');
@@ -480,11 +482,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const togglePublicDiscovery = async () => {
     if (publicDiscoveryBusy) return;
-    const requestId = publicDiscoveryRequestRef.current;
+    const accountGeneration = publicDiscoveryAccountRef.current;
     setPublicDiscoveryBusy(true);
     try {
       const next = await setStatusDiscoveryEnabled(!publicDiscoveryEnabled);
-      if (requestId !== publicDiscoveryRequestRef.current) return;
+      if (accountGeneration !== publicDiscoveryAccountRef.current) return;
       setPublicDiscoveryEnabled(next.discoverable);
       if (!next.discoverable && audience === 'public') setAudience('contacts');
       Alert.alert(
@@ -494,9 +496,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           : 'Your public Status updates are no longer discoverable. You can still publish to contacts, selected contacts or Only me.',
       );
     } catch (toggleError) {
-      if (requestId === publicDiscoveryRequestRef.current) Alert.alert('Could not update public discovery', toggleError?.message || 'Try again when your connection is stable.');
+      if (accountGeneration === publicDiscoveryAccountRef.current) Alert.alert('Could not update public discovery', toggleError?.message || 'Try again when your connection is stable.');
     } finally {
-      if (requestId === publicDiscoveryRequestRef.current) setPublicDiscoveryBusy(false);
+      if (accountGeneration === publicDiscoveryAccountRef.current) setPublicDiscoveryBusy(false);
     }
   };
 
