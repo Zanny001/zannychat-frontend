@@ -24,12 +24,13 @@ export function normalizeStatusDraft(value) {
     && value.mediaUri.includes('/status-drafts/')
     ? value.mediaUri.slice(0, 2048)
     : null;
-  const safeMediaKind = mediaUri ? mediaKind : null;
-  const mediaFileName = mediaUri && typeof value.mediaFileName === 'string'
+  const mediaFileName = mediaUri && mediaKind && typeof value.mediaFileName === 'string'
     ? value.mediaFileName.slice(0, 180)
     : null;
-  if (!text && !mediaUri) return null;
-  return { version: 1, text, audience, expiryHours, selectedAudienceIds, mediaKind: safeMediaKind, mediaUri, mediaFileName };
+  if (!text && !(mediaUri && mediaKind)) return null;
+  const draft = { version: 1, text, audience, expiryHours, selectedAudienceIds };
+  if (mediaUri && mediaKind) Object.assign(draft, { mediaKind, mediaUri, mediaFileName });
+  return draft;
 }
 
 export async function readStatusDraft(storage, userId) {
