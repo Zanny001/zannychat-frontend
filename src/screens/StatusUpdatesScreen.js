@@ -663,6 +663,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const unmuteOwner = async (userId) => { try { await unmuteStatusUser(userId); setMutedUsers((old) => old.filter((row) => row.muted_user_id !== userId)); await refresh(); } catch (e) { Alert.alert('Could not unmute statuses', e?.message || 'Please try again.'); } };
 
+  const closeArchiveManager = () => {
+    setArchiveManagerOpen(false);
+    setArchivePreview(null);
+  };
+
   const refreshArchiveManager = async () => {
     const [archives, highlights] = await Promise.all([listStatusArchives(), listStatusHighlights()]);
     setArchiveItems(archives);
@@ -680,6 +685,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       Alert.alert('Archive is not enabled yet', 'Archive and Highlights will be enabled after the secure backend migration and rollout.');
       return;
     }
+    setArchivePreview(null);
     setArchiveManagerOpen(true);
     setArchiveBusy(true);
     try {
@@ -1226,7 +1232,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         </View>
       </View>
     </Modal>
-    <Modal visible={archiveManagerOpen} transparent animationType="slide" onRequestClose={() => setArchiveManagerOpen(false)}>
+    <Modal visible={archiveManagerOpen} transparent animationType="slide" onRequestClose={closeArchiveManager}>
       <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
         <View style={{ maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
@@ -1234,7 +1240,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Archive &amp; Highlights</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>Expired stories are preserved privately. Highlights stay private in this release.</Text>
             </View>
-            <TouchableOpacity onPress={() => setArchiveManagerOpen(false)} accessibilityRole="button" accessibilityLabel="Close archive and Highlights" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
+            <TouchableOpacity onPress={closeArchiveManager} accessibilityRole="button" accessibilityLabel="Close archive and Highlights" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
           </View>
           {archivePreview ? <View style={{ flex: 1, gap: spacing.md, paddingVertical: spacing.md }}>
             <TouchableOpacity onPress={() => setArchivePreview(null)} accessibilityRole="button" accessibilityLabel="Back to archive and Highlights" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
@@ -1266,7 +1272,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.small, { color: colors.primary }]}>{archiveBusy ? 'Working…' : 'Archive expired statuses now'}</Text>
             </TouchableOpacity>
             {archiveBusy ? <ActivityIndicator color={colors.primary} /> : null}
-            {!archiveBusy && archiveItems.length === 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.lg }]}>Your archive is empty. Expired statuses you choose to preserve will appear here.</Text> : null}
+            {!archiveBusy && archiveItems.length === 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.lg }]}>Your archive is empty. Expired statuses will appear here after they are safely archived.</Text> : null}
             {archiveItems.map((item) => <View key={item.archive_id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm }}>
               <TouchableOpacity onPress={() => setArchivePreview(item)} accessibilityRole="button" accessibilityLabel={`Preview archived ${item.media_kind || 'text'} status`} style={{ width: 72, height: 72, borderRadius: radii.sm, overflow: 'hidden' }}>
                 {item.media_url && item.media_kind === 'image' ? <Image source={{ uri: item.media_url }} style={{ width: 72, height: 72, borderRadius: radii.sm }} /> : <View style={{ width: 72, height: 72, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'play-circle-outline' : 'document-text-outline'} size={28} color={colors.textSecondary} /></View>}
