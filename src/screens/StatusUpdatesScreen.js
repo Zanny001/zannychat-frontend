@@ -74,6 +74,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [captionTone, setCaptionTone] = useState('natural');
   const [captionSuggestions, setCaptionSuggestions] = useState([]);
   const [captionGenerating, setCaptionGenerating] = useState(false);
+  const activeStatusDraftUserRef = useRef(null);
   const captionRequestRef = useRef(0);
   const statusTextInputRef = useRef(null);
   const [audience, setAudience] = useState('contacts');
@@ -147,6 +148,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const statusOpenRequestRef = useRef(0);
   const mediaRetryLockRef = useRef(false);
   const statusRefreshRequestRef = useRef(0);
+  activeStatusDraftUserRef.current = myProfile?.id || null;
   const groupedStatuses = groupStatusUpdates(statuses);
   const ownStatusGroup = groupedStatuses.find((group) => group.latest?.is_own);
   const friendStatusGroups = groupedStatuses.filter((group) => !group.latest?.is_own);
@@ -404,7 +406,12 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.85 });
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
-        const saved = await persistStatusDraftMedia(FileSystem, myProfile?.id, asset, 'image');
+        const draftUserId = myProfile?.id;
+        const saved = await persistStatusDraftMedia(FileSystem, draftUserId, asset, 'image');
+        if (activeStatusDraftUserRef.current !== draftUserId) {
+          if (saved) await deleteStatusDraftMedia(FileSystem, draftUserId, saved.mediaUri);
+          return;
+        }
         const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
         if (previous && saved) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
         setPhoto(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
@@ -421,7 +428,12 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: false, videoMaxDuration: 30, videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720 });
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
-        const saved = await persistStatusDraftMedia(FileSystem, myProfile?.id, asset, 'video');
+        const draftUserId = myProfile?.id;
+        const saved = await persistStatusDraftMedia(FileSystem, draftUserId, asset, 'video');
+        if (activeStatusDraftUserRef.current !== draftUserId) {
+          if (saved) await deleteStatusDraftMedia(FileSystem, draftUserId, saved.mediaUri);
+          return;
+        }
         const previous = video?.draftPersistent ? video : photo?.draftPersistent ? photo : null;
         if (previous && saved) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
         setVideo(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
