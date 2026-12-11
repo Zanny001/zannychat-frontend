@@ -1249,7 +1249,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         </TouchableOpacity> : null}
         <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => { captionRequestRef.current += 1; setText(v.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); setCaptionGenerating(false); }} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
         <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right' }]}>{text.length}/{STATUS_TEXT_LIMIT}</Text>
-        <View style={{ gap: spacing.xs }}>
+        {statusCaptionAiEnabled ? <View style={{ gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textSecondary }]}>AI Studio is optional. Your caption is sent to the AI provider only after you choose Continue.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
             {['natural', 'warm', 'playful', 'professional', 'concise'].map((tone) => <TouchableOpacity key={tone} onPress={() => setCaptionTone(tone)} accessibilityRole="radio" accessibilityLabel={`AI caption tone: ${tone}`} accessibilityState={{ selected: captionTone === tone }} style={{ minHeight: 38, paddingHorizontal: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: captionTone === tone ? colors.primary : colors.border, backgroundColor: captionTone === tone ? `${colors.primary}18` : colors.surface, justifyContent: 'center' }}>
@@ -1266,7 +1266,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.small, { color: colors.primary }]}>Use this caption</Text>
             </TouchableOpacity>
           </View>)}
-        </View>
+        </View> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
           <TouchableOpacity onPress={chooseCamera} disabled={!statusComposerReady} accessibilityRole="button" accessibilityLabel="Take a status photo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm, minHeight: 48 }}>
             <Ionicons name="camera-outline" size={18} color={colors.primary} />
