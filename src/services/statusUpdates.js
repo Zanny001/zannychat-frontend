@@ -16,6 +16,21 @@ export function subscribeToStatusChanges(onChange) {
   return () => { supabase.removeChannel(channel).catch(() => {}); };
 }
 
+export async function translateStatusText(text, targetLanguage = 'English') {
+  if (!BACKEND_ENABLED) throw new Error('Status translation requires an authenticated backend connection.');
+  if (typeof text !== 'string' || !text.trim() || text.length > 4000) {
+    throw new Error('Status text must contain 1–4,000 characters to translate.');
+  }
+  const response = await backendFetch('/ai/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text, targetLanguage }),
+  });
+  if (typeof response?.translated !== 'string' || !response.translated.trim()) {
+    throw new Error('The translation service did not return translated text.');
+  }
+  return response.translated.trim();
+}
+
 export async function archiveExpiredStatuses() {
   if (!BACKEND_ENABLED) throw new Error('Status archive requires an authenticated backend connection.');
   return backendFetch('/status/archive/expired', { method: 'POST', body: JSON.stringify({}) });
