@@ -247,5 +247,20 @@ The following areas remain product requirements, not shipped capabilities: archi
 - Scheduled queue state and custom-circle state are cleared when the signed-in account changes.
 - Frontend quality, unit/contract tests, web/Android exports, release/contract/integrity checks, bundle-exposure audit, and the advanced client-quality checks passed on the latest verified frontend checkpoint `801080e`.
 - Backend quality passed on the latest scheduled-status checkpoint. Vercel preview deployment remains separate from production; no production deployment or migration has been performed.
-- Scheduling remains disabled on production until the five ordered Status migrations are applied through the new guarded workflow and `STATUS_SCHEDULING_ENABLED=true` is deliberately configured.
+- Scheduling remains disabled on production until the six ordered Status migrations are applied through the new guarded workflow and `STATUS_SCHEDULING_ENABLED=true` is deliberately configured.
 - Remaining milestone work is substantial: archive/Highlights, public discovery with explicit opt-in, collaboration, creator/business publishing, AI/video editing, translations, notification preferences/delivery, privacy transparency and full physical-device accessibility/reliability validation.
+
+
+### Runtime checkpoint — private archive, Highlights and multilingual AI Studio (2026-12-11)
+
+- The private archive migration adds a separate non-public status-archive bucket and owner-private archive/Highlight records in the private schema. The records are not exposed to authenticated clients; the backend service role is the only executor for the archive RPCs.
+- The archive endpoint copies expired media into the archive bucket before finalizing/removing the expired live Status row. It validates the owner/status media key, signs media URLs for five minutes, retries source-media cleanup, and bounds archive work to ten items per batch and ten batches per request.
+- Archive UI supports listing, safe media preview for photo/video/text, signed-link refresh, local save, private Highlight creation (up to 20 statuses, title up to 32 characters), and confirmed deletion. Highlights are private; no public profile sharing is implemented.
+- The backend retention worker removes archive and leftover source media after 365 days. The existing account-deletion storage worker now also includes status-archive, so deleted accounts do not leave archived media behind.
+- Highlight creation locks the owner row before checking the per-owner 20-Highlight cap, preventing concurrent requests from exceeding the limit.
+- The archive route, migration, worker and account-deletion bucket list have focused regression tests. Archive and scheduling UI remain feature-gated until their migrations are applied through the guarded production workflow and their Render/Vercel flags are deliberately configured.
+- Story text translation is user-triggered, explicitly discloses that the text is sent to ZannyChat's AI provider, offers English, Hausa, Yoruba, Igbo, French, Arabic, Spanish, Portuguese, Swahili and Chinese, and preserves the original text. A request-generation guard prevents a late translation from appearing on a different story.
+- The optional composer AI Studio offers natural, warm, playful, professional and concise caption rewrites. It requires a separate user confirmation, returns suggestions only, and never publishes or replaces the user's caption unless the user chooses a suggestion. The backend uses the existing authenticated AI limiter, bounds input/output, and treats caption text as untrusted source content rather than instructions.
+- Latest frontend quality workflow passed on checkpoint 49d5486; latest backend quality workflow passed on checkpoint 36d03f5. These checks cover the archive, account-deletion cleanup, translation and AI caption changes.
+- Production migrations remain unapplied. The guarded workflow now expects six migrations: 20261211095000, 20261211100000, 20261211101000, 20261211102000, 20261211103000, and 20261211104000. The preview workflow has not yet been run from main.
+- Vercel did not yet report a preview deployment for the latest frontend checkpoint; physical Android/iOS, screen-reader, reduced-motion and end-to-end archive/AI verification remain outstanding.
