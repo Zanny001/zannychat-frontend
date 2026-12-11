@@ -73,6 +73,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [captionTone, setCaptionTone] = useState('natural');
   const [captionSuggestions, setCaptionSuggestions] = useState([]);
   const [captionGenerating, setCaptionGenerating] = useState(false);
+  const captionRequestRef = useRef(0);
   const statusTextInputRef = useRef(null);
   const [audience, setAudience] = useState('contacts');
   const [expiryHours, setExpiryHours] = useState(24);
@@ -279,6 +280,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setStatusHighlights([]);
     setArchiveSelectedIds([]);
     setHighlightTitle('');
+    captionRequestRef.current += 1;
     setCaptionSuggestions([]);
     setCaptionGenerating(false);
     setArchiveBusy(false);
@@ -570,14 +572,17 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Continue', onPress: async () => {
+          const requestId = ++captionRequestRef.current;
           setCaptionGenerating(true);
           setCaptionSuggestions([]);
           try {
             const suggestions = await suggestStatusCaptions(sourceText, captionTone);
-            setCaptionSuggestions(suggestions);
+            if (requestId === captionRequestRef.current) setCaptionSuggestions(suggestions);
           } catch (error) {
-            Alert.alert('AI Studio unavailable', error?.message || 'Your original caption is unchanged. Please try again later.');
-          } finally { setCaptionGenerating(false); }
+            if (requestId === captionRequestRef.current) Alert.alert('AI Studio unavailable', error?.message || 'Your original caption is unchanged. Please try again later.');
+          } finally {
+            if (requestId === captionRequestRef.current) setCaptionGenerating(false);
+          }
         } },
       ]
     );
@@ -1114,7 +1119,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       <GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
         <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Create a story</Text>
         <Text style={[typography.caption, { color: colors.textSecondary }]}>{!myProfile?.id ? 'Sign in to create a status' : !statusDraftReady ? 'Loading your saved draft…' : statusDraftSaved ? 'Draft saved on this device' : 'Text drafts save automatically on this device'} · selected media is not saved in drafts</Text>
-        <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => { setText(v.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); }} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
+        <TextInput ref={statusTextInputRef} editable={statusComposerReady && !saving} value={text} onChangeText={(v) => { captionRequestRef.current += 1; setText(v.slice(0, STATUS_TEXT_LIMIT)); setCaptionSuggestions([]); setCaptionGenerating(false); }} placeholder="What would you like to share?" placeholderTextColor={colors.textSecondary} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Status text" style={[typography.body, { color: colors.textPrimary, minHeight: 92, width: '100%', textAlignVertical: 'top', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
         <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right' }]}>{text.length}/{STATUS_TEXT_LIMIT}</Text>
         <View style={{ gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textSecondary }]}>AI Studio is optional. Your caption is sent to the AI provider only after you choose Continue.</Text>
