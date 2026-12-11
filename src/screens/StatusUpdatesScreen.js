@@ -71,6 +71,8 @@ async function saveStatusMedia(uri, kind) {
 export default function StatusUpdatesScreen({ navigation, route }) {
   const { colors, spacing, radii, typography, layout } = useTheme();
   const statusCirclesEnabled = String(process.env.EXPO_PUBLIC_STATUS_CIRCLES_ENABLED || '').trim().toLowerCase() === 'true';
+  const statusReportsEnabled = String(process.env.EXPO_PUBLIC_STATUS_REPORTS_ENABLED || '').trim().toLowerCase() === 'true';
+  const statusCaptionAiEnabled = String(process.env.EXPO_PUBLIC_STATUS_CAPTION_AI_ENABLED || '').trim().toLowerCase() === 'true';
   const [text, setText] = useState('');
   const [captionTone, setCaptionTone] = useState('natural');
   const [captionSuggestions, setCaptionSuggestions] = useState([]);
@@ -682,6 +684,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const requestCaptionSuggestions = () => {
+    if (!statusCaptionAiEnabled) return;
     const sourceText = text.trim();
     if (!sourceText || captionGenerating) return;
     Alert.alert(
