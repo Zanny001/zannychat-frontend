@@ -28,7 +28,7 @@ import { clearStatusDraft, readStatusDraft, writeStatusDraft } from '../utils/st
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
-import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
+import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
 
 function StatusVideo({ uri, height = '65%', paused = false, onError }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; if (!paused) instance.play(); });
@@ -108,6 +108,13 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [privacyContacts, setPrivacyContacts] = useState([]);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [privacyCentreOpen, setPrivacyCentreOpen] = useState(false);
+  const [archiveManagerOpen, setArchiveManagerOpen] = useState(false);
+  const [archiveView, setArchiveView] = useState('archive');
+  const [archiveItems, setArchiveItems] = useState([]);
+  const [statusHighlights, setStatusHighlights] = useState([]);
+  const [archiveSelectedIds, setArchiveSelectedIds] = useState([]);
+  const [highlightTitle, setHighlightTitle] = useState('');
+  const [archiveBusy, setArchiveBusy] = useState(false);
   const [excludedUsers, setExcludedUsers] = useState([]);
   const [privacyBusy, setPrivacyBusy] = useState(false);
   const [privacyLoadError, setPrivacyLoadError] = useState('');
@@ -258,6 +265,12 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setScheduleManagerOpen(false);
     setScheduleManagerBusy(false);
     setPrivacyCentreOpen(false);
+    setArchiveManagerOpen(false);
+    setArchiveItems([]);
+    setStatusHighlights([]);
+    setArchiveSelectedIds([]);
+    setHighlightTitle('');
+    setArchiveBusy(false);
     setScheduledForInput(toLocalDateTimeInput(Date.now() + 60 * 60 * 1000));
     // Never display the previous account's local read markers or viewer
     // preferences while the next account's records are loading.
@@ -648,6 +661,83 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const unmuteOwner = async (userId) => { try { await unmuteStatusUser(userId); setMutedUsers((old) => old.filter((row) => row.muted_user_id !== userId)); await refresh(); } catch (e) { Alert.alert('Could not unmute statuses', e?.message || 'Please try again.'); } };
 
+  const refreshArchiveManager = async () => {
+    const [archives, highlights] = await Promise.all([listStatusArchives(), listStatusHighlights()]);
+    setArchiveItems(archives);
+    setStatusHighlights(highlights);
+    setArchiveSelectedIds((old) => old.filter((id) => archives.some((item) => item.archive_id === id)));
+  };
+
+  const openArchiveManager = async () => {
+    setArchiveManagerOpen(true);
+    setArchiveBusy(true);
+    try {
+      if (String(process.env.EXPO_PUBLIC_STATUS_ARCHIVE_ENABLED || '').trim().toLowerCase() === 'true') {
+        const result = await archiveExpiredStatuses();
+        if (Number(result?.failed || 0) > 0 || result?.more) {
+          Alert.alert('Some statuses need another attempt', 'The original expired statuses have been kept safely. Refresh the archive to retry.');
+        }
+      }
+      await refreshArchiveManager();
+    } catch (e) {
+      Alert.alert('Archive unavailable', e?.message || 'Status archive is not ready on this connection yet.');
+    } finally { setArchiveBusy(false); }
+  };
+
+  const toggleArchiveSelection = (archiveId) => {
+    setArchiveSelectedIds((old) => old.includes(archiveId)
+      ? old.filter((id) => id !== archiveId)
+      : old.length >= 20 ? old : [...old, archiveId]);
+  };
+
+  const createHighlightFromArchive = async () => {
+    const title = highlightTitle.trim();
+    if (!title || !archiveSelectedIds.length || archiveBusy) return;
+    setArchiveBusy(true);
+    try {
+      await createStatusHighlight(title, archiveSelectedIds);
+      setHighlightTitle('');
+      setArchiveSelectedIds([]);
+      await refreshArchiveManager();
+      setArchiveView('highlights');
+    } catch (e) {
+      Alert.alert('Could not create Highlight', e?.message || 'Please try again.');
+    } finally { setArchiveBusy(false); }
+  };
+
+  const deleteArchiveItem = (item) => {
+    if (!item?.archive_id || archiveBusy) return;
+    Alert.alert('Delete archived status?', 'This permanently removes the archived media and any Highlight references to it.', [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        setArchiveBusy(true);
+        try {
+          await deleteStatusArchive(item.archive_id);
+          setArchiveSelectedIds((old) => old.filter((id) => id !== item.archive_id));
+          await refreshArchiveManager();
+        } catch (e) {
+          Alert.alert('Could not delete archive item', e?.message || 'Please try again.');
+        } finally { setArchiveBusy(false); }
+      } },
+    ]);
+  };
+
+  const deleteHighlight = (highlight) => {
+    if (!highlight?.highlight_id || archiveBusy) return;
+    Alert.alert('Delete Highlight?', 'The Highlight will be removed. Archived statuses remain in your archive.', [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        setArchiveBusy(true);
+        try {
+          await deleteStatusHighlight(highlight.highlight_id);
+          await refreshArchiveManager();
+        } catch (e) {
+          Alert.alert('Could not delete Highlight', e?.message || 'Please try again.');
+        } finally { setArchiveBusy(false); }
+      } },
+    ]);
+  };
+
   const openPrivacyCentre = async () => {
     setPrivacyCentreOpen(true);
     try {
@@ -972,6 +1062,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           <Ionicons name="shield-checkmark-outline" size={17} color={colors.primary} />
           <Text style={[typography.small, { color: colors.primary }]}>Privacy transparency centre</Text>
         </TouchableOpacity>
+        <TouchableOpacity onPress={openArchiveManager} accessibilityRole="button" accessibilityLabel="Open Status archive and Highlights" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, marginTop: spacing.xs }}>
+          <Ionicons name="albums-outline" size={17} color={colors.primary} />
+          <Text style={[typography.small, { color: colors.primary }]}>Archive &amp; Highlights</Text>
+        </TouchableOpacity>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
           <TouchableOpacity onPress={() => setScheduleEnabled((old) => !old)} accessibilityRole="switch" accessibilityLabel="Schedule this status" accessibilityState={{ checked: scheduleEnabled }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
             <Ionicons name={scheduleEnabled ? 'time' : 'time-outline'} size={19} color={scheduleEnabled ? colors.primary : colors.textSecondary} />
@@ -1108,6 +1202,72 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {privacyMode === 'select' ? <TouchableOpacity onPress={() => setPrivacyModalOpen(false)} accessibilityRole="button" accessibilityLabel="Done selecting status audience" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done selecting</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && activeCircleId ? <TouchableOpacity onPress={saveCircleMembers} disabled={privacyBusy || !!privacyLoadError} accessibilityRole="button" accessibilityLabel="Save custom audience circle members" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: privacyBusy ? 0.5 : 1 }}><Text style={[typography.bodyStrong, { color: colors.background }] }>{privacyBusy ? 'Saving…' : 'Save circle members'}</Text></TouchableOpacity> : null}
           {privacyMode === 'circles' && !activeCircleId ? <TouchableOpacity onPress={() => { setPrivacyMode('select'); setPrivacySearch(''); }} accessibilityRole="button" accessibilityLabel="Done managing custom circles" style={{ minHeight: 48, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.background }]}>Done managing circles</Text></TouchableOpacity> : null}
+        </View>
+      </View>
+    </Modal>
+    <Modal visible={archiveManagerOpen} transparent animationType="slide" onRequestClose={() => setArchiveManagerOpen(false)}>
+      <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
+        <View style={{ maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Archive &amp; Highlights</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Expired stories are preserved privately. Highlights stay private in this release.</Text>
+            </View>
+            <TouchableOpacity onPress={() => setArchiveManagerOpen(false)} accessibilityRole="button" accessibilityLabel="Close archive and Highlights" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
+          </View>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+            {['archive', 'highlights'].map((view) => <TouchableOpacity key={view} onPress={() => setArchiveView(view)} accessibilityRole="tab" accessibilityState={{ selected: archiveView === view }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: archiveView === view ? colors.primary : colors.background }}>
+              <Text style={[typography.small, { color: archiveView === view ? colors.onPrimary : colors.textSecondary }]}>{view === 'archive' ? `Archive (${archiveItems.length})` : `Highlights (${statusHighlights.length})`}</Text>
+            </TouchableOpacity>)}
+          </View>
+          {archiveView === 'archive' ? <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }}>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>Archive retains expired Statuses for up to 365 days. Select up to 20 items to create a private Highlight.</Text>
+            <TouchableOpacity onPress={async () => { setArchiveBusy(true); try { const result = await archiveExpiredStatuses(); await refreshArchiveManager(); if (result?.failed || result?.more) Alert.alert('Archive partially complete', 'Some source statuses were kept for a safe retry.'); } catch (e) { Alert.alert('Archive unavailable', e?.message || 'Please try again.'); } finally { setArchiveBusy(false); } }} disabled={archiveBusy} accessibilityRole="button" accessibilityLabel="Archive expired statuses now" style={{ minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={[typography.small, { color: colors.primary }]}>{archiveBusy ? 'Working…' : 'Archive expired statuses now'}</Text>
+            </TouchableOpacity>
+            {archiveBusy ? <ActivityIndicator color={colors.primary} /> : null}
+            {!archiveBusy && archiveItems.length === 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.lg }]}>Your archive is empty. Expired statuses you choose to preserve will appear here.</Text> : null}
+            {archiveItems.map((item) => <View key={item.archive_id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm }}>
+              {item.media_url && item.media_kind === 'image' ? <Image source={{ uri: item.media_url }} style={{ width: 72, height: 72, borderRadius: radii.sm }} /> : <View style={{ width: 72, height: 72, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'videocam-outline' : 'document-text-outline'} size={24} color={colors.textSecondary} /></View>}
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={[typography.small, { color: colors.textPrimary }]} numberOfLines={2}>{item.status_text || (item.media_kind === 'video' ? 'Video status' : item.media_kind === 'image' ? 'Photo status' : 'Text status')}</Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{new Date(item.original_created_at).toLocaleDateString()}</Text>
+                {item.media_unavailable ? <Text style={[typography.caption, { color: colors.error }]}>Original media unavailable</Text> : null}
+                <TouchableOpacity onPress={() => toggleArchiveSelection(item.archive_id)} accessibilityRole="checkbox" accessibilityState={{ checked: archiveSelectedIds.includes(item.archive_id) }} style={{ minHeight: 40, justifyContent: 'center' }}>
+                  <Text style={[typography.caption, { color: archiveSelectedIds.includes(item.archive_id) ? colors.primary : colors.textSecondary }]}>{archiveSelectedIds.includes(item.archive_id) ? '✓ Selected for Highlight' : 'Select for Highlight'}</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity onPress={() => deleteArchiveItem(item)} accessibilityRole="button" accessibilityLabel="Delete archived status" style={{ minWidth: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={18} color={colors.error} /></TouchableOpacity>
+            </View>)}
+            <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Create a private Highlight ({archiveSelectedIds.length}/20)</Text>
+              <TextInput value={highlightTitle} onChangeText={setHighlightTitle} maxLength={32} placeholder="Highlight title" placeholderTextColor={colors.textSecondary} accessibilityLabel="Private Highlight title" style={[typography.body, { color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, paddingHorizontal: spacing.md, minHeight: 48 }]} />
+              <TouchableOpacity onPress={createHighlightFromArchive} disabled={archiveBusy || !highlightTitle.trim() || archiveSelectedIds.length === 0} accessibilityRole="button" accessibilityLabel="Create private Highlight" accessibilityState={{ disabled: archiveBusy || !highlightTitle.trim() || archiveSelectedIds.length === 0, busy: archiveBusy }} style={{ minHeight: 48, borderRadius: radii.md, backgroundColor: archiveBusy || !highlightTitle.trim() || archiveSelectedIds.length === 0 ? colors.border : colors.primary, justifyContent: 'center', alignItems: 'center' }}>
+                <Text style={[typography.small, { color: colors.onPrimary }]}>{archiveBusy ? 'Saving…' : 'Create private Highlight'}</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView> : <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.md }}>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>Highlights are private to your account. Public profile sharing is not enabled by this release.</Text>
+            {archiveBusy ? <ActivityIndicator color={colors.primary} /> : null}
+            {!archiveBusy && statusHighlights.length === 0 ? <Text style={[typography.body, { color: colors.textSecondary, paddingVertical: spacing.lg }]}>No Highlights yet. Select archived statuses to create one.</Text> : null}
+            {statusHighlights.map((highlight) => <View key={highlight.highlight_id} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{highlight.title}</Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>{highlight.item_count} archived status(es)</Text>
+                </View>
+                <TouchableOpacity onPress={() => deleteHighlight(highlight)} accessibilityRole="button" accessibilityLabel="Delete private Highlight" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={18} color={colors.error} /></TouchableOpacity>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                {(highlight.items || []).map((item) => item.media_url && item.media_kind === 'image'
+                  ? <Image key={item.archive_id} source={{ uri: item.media_url }} style={{ width: 64, height: 64, borderRadius: radii.sm }} />
+                  : <View key={item.archive_id} style={{ width: 64, height: 64, borderRadius: radii.sm, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={item.media_kind === 'video' ? 'videocam-outline' : 'document-text-outline'} size={20} color={colors.textSecondary} /></View>)}
+              </View>
+            </View>)}
+          </ScrollView>}
+          <TouchableOpacity onPress={refreshArchiveManager} disabled={archiveBusy} accessibilityRole="button" accessibilityLabel="Refresh archive and Highlights" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: spacing.sm }}>
+            <Text style={[typography.small, { color: colors.primary }]}>Refresh</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </Modal>
