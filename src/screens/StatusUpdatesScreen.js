@@ -28,7 +28,7 @@ import { clearStatusDraft, readStatusDraft, writeStatusDraft } from '../utils/st
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
-import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
+import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
 
 function StatusVideo({ uri, height = '65%', paused = false, onError }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; if (!paused) instance.play(); });
@@ -107,6 +107,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [privacySearch, setPrivacySearch] = useState('');
   const [privacyMode, setPrivacyMode] = useState('exclude');
   const [selectedAudienceIds, setSelectedAudienceIds] = useState([]);
+  const [statusCircles, setStatusCircles] = useState([]);
+  const [selectedCircleIds, setSelectedCircleIds] = useState([]);
+  const [activeCircleId, setActiveCircleId] = useState(null);
+  const [circleMemberIds, setCircleMemberIds] = useState([]);
+  const [newCircleName, setNewCircleName] = useState('');
   const [seenStatusIds, setSeenStatusIds] = useState([]);
   const seenStatusIdsRef = useRef([]);
   const requestedStoryOpenRef = useRef(null);
@@ -406,11 +411,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         audienceRecipientIds = resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions);
       }
       const item = photo
-        ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours)
+        ? await publishPhotoStatus(photo, normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds)
         : video
-          ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours)
-          : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours);
-      setStatuses((old) => [item, ...old]); setText(''); setPhoto(null); setVideo(null);
+          ? await publishVideoStatus(video, normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds)
+          : await publishTextStatus(normalized, audience, audienceRecipientIds, expiryHours, selectedCircleIds);
+      setStatuses((old) => [item, ...old]); setText(''); setPhoto(null); setVideo(null); setSelectedCircleIds([]);
       await clearStatusDraft(AsyncStorage, myProfile?.id); setStatusDraftSaved(false);
       setPublishSuccess(`Status published successfully. It expires in ${expiryHours} hours.`);
     } catch (e) {
@@ -615,14 +620,102 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     setPrivacyModalOpen(true);
     setPrivacyBusy(true);
     try {
-      const [contacts, exclusions] = await Promise.all([listStatusContacts(), listStatusExclusions()]);
+      const [contacts, exclusions, circles] = await Promise.all([
+        listStatusContacts(), listStatusExclusions(), listStatusAudienceCircles().catch(() => []),
+      ]);
       setPrivacyContacts(contacts);
       setExcludedUsers(exclusions);
+      setStatusCircles(circles);
+      setSelectedCircleIds((old) => old.filter((id) => circles.some((circle) => circle.id === id)));
       setPrivacyLoadError('');
       const allowedIds = new Set(filterEligibleStatusAudienceContacts(contacts, exclusions).map((contact) => contact.id));
       setSelectedAudienceIds((old) => old.filter((id) => allowedIds.has(id)));
     } catch (e) { const failed = getPrivacyLoadFailureState('select', e); setPrivacyContacts(failed.contacts); setExcludedUsers(failed.exclusions); setSelectedAudienceIds(failed.selectedAudienceIds); setPrivacyLoadError(failed.error); Alert.alert('Could not load contacts', failed.error); }
     finally { setPrivacyBusy(false); }
+  };
+
+  const openCircleManager = async () => {
+    setPrivacyMode('circles');
+    setPrivacyLoadError('');
+    setPrivacySearch('');
+    setActiveCircleId(null);
+    setPrivacyModalOpen(true);
+    setPrivacyBusy(true);
+    try {
+      const [contacts, circles] = await Promise.all([listStatusContacts(), listStatusAudienceCircles()]);
+      setPrivacyContacts(contacts);
+      setStatusCircles(circles);
+    } catch (e) {
+      setPrivacyLoadError('Custom audience circles could not be loaded. Confirm the Status audience-circle update is available, then try again.');
+    } finally { setPrivacyBusy(false); }
+  };
+
+  const createCircle = async () => {
+    if (privacyBusy) return;
+    const name = newCircleName.trim();
+    if (!name) { Alert.alert('Name your circle', 'Enter a name between 1 and 40 characters.'); return; }
+    setPrivacyBusy(true);
+    try {
+      const circle = await createStatusAudienceCircle(name);
+      setStatusCircles((old) => [...old, circle].sort((a, b) => a.name.localeCompare(b.name)));
+      setNewCircleName('');
+    } catch (e) {
+      Alert.alert('Could not create circle', e?.message || 'Please try again.');
+    } finally { setPrivacyBusy(false); }
+  };
+
+  const editCircleMembers = async (circle) => {
+    if (privacyBusy || !circle?.id) return;
+    setPrivacyBusy(true);
+    setPrivacyLoadError('');
+    try {
+      const members = await listStatusAudienceCircleMembers(circle.id);
+      setCircleMemberIds(members.map((row) => row.member_id));
+      setActiveCircleId(circle.id);
+      setPrivacySearch('');
+    } catch (e) {
+      setPrivacyLoadError(e?.message || 'Could not load this circle.');
+    } finally { setPrivacyBusy(false); }
+  };
+
+  const toggleCircleMember = (contact) => {
+    if (!contact?.id) return;
+    setCircleMemberIds((old) => old.includes(contact.id) ? old.filter((id) => id !== contact.id) : old.length >= 100 ? old : [...old, contact.id]);
+  };
+
+  const saveCircleMembers = async () => {
+    if (privacyBusy || !activeCircleId) return;
+    setPrivacyBusy(true);
+    try {
+      await replaceStatusAudienceCircleMembers(activeCircleId, circleMemberIds);
+      setActiveCircleId(null);
+      setCircleMemberIds([]);
+      Alert.alert('Circle updated', 'Your custom audience circle has been saved.');
+    } catch (e) {
+      Alert.alert('Could not save circle members', e?.message || 'Please try again.');
+    } finally { setPrivacyBusy(false); }
+  };
+
+  const removeCircle = (circle) => {
+    if (!circle?.id || privacyBusy) return;
+    Alert.alert('Delete audience circle?', 'This removes the reusable circle. It does not change the audience of statuses already published.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete circle', style: 'destructive', onPress: async () => {
+        setPrivacyBusy(true);
+        try {
+          await deleteStatusAudienceCircle(circle.id);
+          setStatusCircles((old) => old.filter((row) => row.id !== circle.id));
+          setSelectedCircleIds((old) => old.filter((id) => id !== circle.id));
+          if (activeCircleId === circle.id) { setActiveCircleId(null); setCircleMemberIds([]); }
+        } catch (e) { Alert.alert('Could not delete circle', e?.message || 'Please try again.'); }
+        finally { setPrivacyBusy(false); }
+      } },
+    ]);
+  };
+
+  const toggleSelectedCircle = (circle) => {
+    if (!circle?.id) return;
+    setSelectedCircleIds((old) => old.includes(circle.id) ? old.filter((id) => id !== circle.id) : [...old, circle.id]);
   };
 
   const toggleSelectedAudience = (contact) => {
