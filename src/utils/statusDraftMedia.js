@@ -30,7 +30,8 @@ export async function persistStatusDraftMedia(fileSystem, userId, asset, kind) {
   const filename = `${kind}-${Date.now()}.${extension}`;
   const uri = `${directory}${filename}`;
   try {
-    await fileSystem.makeDirectoryAsync(directory, { intermediates: true });
+    const directoryInfo = typeof fileSystem.getInfoAsync === 'function' ? await fileSystem.getInfoAsync(directory) : null;
+    if (!directoryInfo?.exists) await fileSystem.makeDirectoryAsync(directory, { intermediates: true });
     await fileSystem.copyAsync({ from: asset.uri, to: uri });
     if (typeof fileSystem.getInfoAsync === 'function') {
       const info = await fileSystem.getInfoAsync(uri);
