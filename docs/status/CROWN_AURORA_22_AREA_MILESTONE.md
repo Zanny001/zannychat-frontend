@@ -125,3 +125,29 @@ Existing supporting utilities/tests include status audience, grouping, navigatio
 - Backend `main` contains migrations for text/media/video statuses, view receipts, reactions, replies, realtime, mutes, selected audiences, exclusions and server-enforced expiry.
 - Therefore the milestone is an extension and redesign of a real feature, not a greenfield replacement.
 - Exact gaps, route ownership and schema/API requirements must be confirmed by completing Gate 0 before feature code or migrations are introduced.
+
+## Detailed current viewer and creator baseline audit
+
+### Existing viewer behavior
+- Viewer currently opens as a React Native `Modal` from the single `StatusUpdatesScreen`.
+- It supports image/video/text content, automatic progression, a single progress indicator, pause/resume, expiry-aware close, explicit Previous/Next buttons, retry for unavailable media, local per-kind display-duration preferences, reaction buttons and private replies.
+- Owner view count/reply display exists.
+- Video playback uses `expo-video` and reports asynchronous playback errors.
+- View receipts are idempotent upserts and are recorded when the item opens.
+- The current viewer is not yet the proposed immersive Crown Aurora experience: no verified segmented per-item progress UI, profile/time header, gesture-driven tap zones/swipe navigation, viewer profile sheet, public creator discovery, translation/captions controls, contextual More menu, or dedicated viewer settings surface were found in the inspected viewer render.
+- These missing items are targets for the viewer workstream, not assumptions that the existing implementation is absent in all supporting utilities.
+
+### Existing creator and home behavior
+- The current home screen is titled “Stories” and already includes contact story rings, a My Status entry, search, All/Unseen/Photos/Videos/Text filters, an inline text/photo/video composer, audience selection (contacts/selected/only-me), selected contact management, privacy exclusions, a contact-media “Discover” shelf, recent status cards, muted accounts and own-status deletion.
+- The current “Discover” shelf is populated from active non-own contact image/video statuses. It is not public creator discovery and must not be re-labelled or treated as such.
+- Text drafts are saved per account on device; the current helper copy explicitly notes selected media is not saved in drafts.
+- Existing media publishing accepts photos up to 10 MiB and video up to 50 MiB; supported video MIME types are MP4 and QuickTime MOV. Picker export uses H.264 720p.
+- Supported status lifetimes are 6, 12, 24 and 48 hours. The default is 24 hours; do not assume a universal 24-hour cap. UI, service and server policy must remain aligned.
+
+### Immediate Gate 0 implementation tasks
+1. Split the current monolithic screen responsibilities into focused, testable viewer/home/composer/insights/privacy components without changing existing service semantics.
+2. Establish Crown Aurora design tokens using the existing theme system; avoid hard-coded colours where theme tokens can express the same design.
+3. Design viewer layout and gesture state machine, including accessible button alternatives, touch zones, back handling, pause-on-hold, media recovery and expiry boundaries.
+4. Verify the existing viewer data contracts and receipts/reaction/reply APIs before adding viewer-specific features.
+5. Add contract tests before refactoring; preserve account-switch cleanup and request race protections.
+6. Inventory native/web differences and available Expo libraries before choosing editor, animation, haptics, captions or AI dependencies.
