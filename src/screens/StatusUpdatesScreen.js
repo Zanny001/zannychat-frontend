@@ -25,6 +25,7 @@ import { isLatestRequest } from '../utils/latestRequestGuard';
 import { isStatusActiveAt, removeExpiredStatuses } from '../utils/statusExpiry';
 import { normalizeStatusMediaUrl } from '../utils/statusMediaRecovery';
 import { clearStatusDraft, readStatusDraft, writeStatusDraft } from '../utils/statusDraftStorage';
+import { deleteStatusDraftMedia, persistStatusDraftMedia } from '../utils/statusDraftMedia';
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
@@ -198,21 +199,35 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     // Clear the previous account's in-memory draft before loading the new
     // account's record; the old global key is never migrated across users.
     setText('');
+    setPhoto(null);
+    setVideo(null);
     setAudience('contacts');
     setExpiryHours(24);
     setSelectedAudienceIds([]);
     setSelectedCircleIds([]);
     if (!userId) return () => { active = false; };
-    readStatusDraft(AsyncStorage, userId).then((draft) => {
+    readStatusDraft(AsyncStorage, userId).then(async (draft) => {
       if (!active) return;
       if (draft) {
         setText(draft.text);
         setAudience(draft.audience);
         setExpiryHours(draft.expiryHours);
         setSelectedAudienceIds(draft.selectedAudienceIds);
-        setStatusDraftSaved(true);
+        let mediaRestored = false;
+        if (draft.mediaUri && ['image', 'video'].includes(draft.mediaKind)) {
+          try {
+            const info = await FileSystem.getInfoAsync(draft.mediaUri);
+            if (active && info?.exists) {
+              const media = { uri: draft.mediaUri, fileName: draft.mediaFileName || 'Saved Status draft media', draftPersistent: true };
+              if (draft.mediaKind === 'image') setPhoto(media);
+              else setVideo(media);
+              mediaRestored = true;
+            }
+          } catch { /* A missing local draft file is safely ignored; text and audience remain recoverable. */ }
+        }
+        setStatusDraftSaved(Boolean(draft.text.trim() || mediaRestored));
       }
-      setStatusDraftReady(true);
+      if (active) setStatusDraftReady(true);
     }).catch(() => { if (active) setStatusDraftReady(true); });
     return () => { active = false; };
   }, [myProfile?.id]);
@@ -220,10 +235,14 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   useEffect(() => {
     if (!myProfile?.id || !statusDraftReady) return;
     const timer = setTimeout(() => {
-      writeStatusDraft(AsyncStorage, myProfile.id, { text, audience, expiryHours, selectedAudienceIds }).then((saved) => setStatusDraftSaved(Boolean(saved && text.trim())));
+      const draftMedia = photo?.draftPersistent
+        ? { mediaKind: 'image', mediaUri: photo.uri, mediaFileName: photo.fileName }
+        : video?.draftPersistent ? { mediaKind: 'video', mediaUri: video.uri, mediaFileName: video.fileName } : {};
+      writeStatusDraft(AsyncStorage, myProfile.id, { text, audience, expiryHours, selectedAudienceIds, ...draftMedia })
+        .then((saved) => setStatusDraftSaved(Boolean(saved && (text.trim() || draftMedia.mediaUri))));
     }, 450);
     return () => clearTimeout(timer);
-  }, [myProfile?.id, statusDraftReady, text, audience, expiryHours, selectedAudienceIds]);
+  }, [myProfile?.id, statusDraftReady, text, audience, expiryHours, selectedAudienceIds, photo, video]);
 
   useEffect(() => {
     let active = true;
@@ -383,14 +402,34 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const choosePhoto = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.85 });
-      if (!result.canceled && result.assets?.[0]) { setPhoto(result.assets[0]); setVideo(null); setPublishError(''); setPublishSuccess(''); }
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        const saved = await persistStatusDraftMedia(FileSystem, myProfile?.id, asset, 'image');
+        const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null;
+        if (previous) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
+        setPhoto(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
+        setVideo(null);
+        if (!saved) Alert.alert('Media draft not saved', 'You can still publish this photo now, but it will not be restored if the app closes.');
+        setPublishError('');
+        setPublishSuccess('');
+      }
     } catch (pickerError) { setPublishError(pickerError?.message || 'The photo picker could not be opened.'); }
   };
 
   const chooseVideo = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: false, videoMaxDuration: 30, videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720 });
-      if (!result.canceled && result.assets?.[0]) { setVideo(result.assets[0]); setPhoto(null); setPublishError(''); setPublishSuccess(''); }
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        const saved = await persistStatusDraftMedia(FileSystem, myProfile?.id, asset, 'video');
+        const previous = video?.draftPersistent ? video : photo?.draftPersistent ? photo : null;
+        if (previous) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
+        setVideo(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
+        setPhoto(null);
+        if (!saved) Alert.alert('Media draft not saved', 'You can still publish this video now, but it will not be restored if the app closes.');
+        setPublishError('');
+        setPublishSuccess('');
+      }
     } catch (pickerError) { setPublishError(pickerError?.message || 'The video picker could not be opened.'); }
   };
   const chooseCamera = async () => {
@@ -1145,7 +1184,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <Text style={[typography.small, { color: colors.textPrimary }]}>Camera</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={choosePhoto} disabled={!statusComposerReady} accessibilityRole="button" accessibilityLabel="Add or change status photo" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm, minHeight: 48 }}><Ionicons name="image-outline" size={18} color={colors.primary} /><Text style={[typography.small, { color: colors.textPrimary }]}>{photo ? 'Change photo' : 'Add photo'}</Text></TouchableOpacity>
-          {photo || video ? <TouchableOpacity onPress={() => { setPhoto(null); setVideo(null); }} disabled={!statusComposerReady} accessibilityRole="button" accessibilityLabel="Remove selected status media" accessibilityState={{ disabled: !statusComposerReady }} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.textSecondary }]}>Remove media</Text></TouchableOpacity> : null}
+          {photo || video ? <TouchableOpacity onPress={async () => { const previous = photo?.draftPersistent ? photo : video?.draftPersistent ? video : null; if (previous) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri); setPhoto(null); setVideo(null); }} disabled={!statusComposerReady} accessibilityRole="button" accessibilityLabel="Remove selected status media" accessibilityState={{ disabled: !statusComposerReady }} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.textSecondary }]}>Remove media</Text></TouchableOpacity> : null}
           <TouchableOpacity onPress={chooseVideo} disabled={!statusComposerReady} accessibilityRole="button" accessibilityLabel="Add or change status video" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.sm, minHeight: 48 }}><Ionicons name="videocam-outline" size={18} color={colors.primary} /><Text style={[typography.small, { color: colors.textPrimary }]}>{video ? 'Change video' : 'Add video'}</Text></TouchableOpacity>
         </View>
         {photo ? <Image source={{ uri: photo.uri }} accessibilityLabel="Selected status photo preview" style={{ width: '100%', height: 190, borderRadius: radii.md }} resizeMode="cover" /> : null}
