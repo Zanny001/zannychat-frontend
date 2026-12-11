@@ -92,8 +92,9 @@ test('account changes clear Status reactions, replies, privacy selections and ac
   assert.ok(screen.includes('setPublicFeedCursor(null)'));
   assert.ok(screen.includes('setPublicFeedHasMore(false)'));
   assert.ok(screen.includes('publicDiscoveryRequestRef.current += 1'));
+  assert.ok(screen.includes('publicDiscoveryAccountRef.current += 1'));
   assert.ok(screen.includes('requestId !== publicDiscoveryRequestRef.current'));
-  assert.ok(screen.includes('if (requestId === publicDiscoveryRequestRef.current) setPublicDiscoveryBusy(false)'));
+  assert.ok(screen.includes('if (accountGeneration === publicDiscoveryAccountRef.current) setPublicDiscoveryBusy(false)'));
   assert.ok(screen.includes("setPublicFeedError('')"));
   assert.ok(screen.includes('setMediaLoadError(false)'));
   assert.ok(screen.includes('requestedStoryOpenRef.current = null'));
