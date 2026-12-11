@@ -190,3 +190,19 @@ test('Late own-status reply requests cannot overwrite the currently opened story
   assert.ok(screen.includes('statusOpenRequestRef.current += 1; setViewing(null)'));
   assert.ok(screen.includes('statusOpenRequestRef.current += 1;\n    statusRefreshRequestRef.current += 1;'));
 });
+
+test('custom audience circles are owner-scoped, editable and expanded into selected-contact publishing', () => {
+  assert.ok(screen.includes('Manage custom circles'));
+  assert.ok(screen.includes('Create audience circle'));
+  assert.ok(screen.includes('Edit members in'));
+  assert.ok(screen.includes('Save custom audience circle members'));
+  assert.ok(screen.includes('Delete audience circle?'));
+  assert.ok(screen.includes('selectedCircleIds'));
+  assert.ok(screen.includes('resolveStatusPublishAudience(audience, selectedAudienceIds, latestContacts, latestExclusions, publishCircleIds)'));
+  assert.ok(service.includes("supabase.from('status_audience_circles')"));
+  assert.ok(service.includes("supabase.from('status_audience_circle_members')"));
+  assert.ok(service.includes("supabase.rpc('replace_status_audience_circle_members'"));
+  assert.ok(service.includes("audience === 'selected_contacts' && selectedIds.length === 0"));
+  assert.ok(screen.includes('setStatusCircles([])'));
+  assert.ok(screen.includes('setSelectedCircleIds([])'));
+});
