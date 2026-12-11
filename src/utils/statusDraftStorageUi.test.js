@@ -13,7 +13,7 @@ test('status composer restores local drafts for the signed-in account and persis
   assert.match(screen, /disabled={!statusComposerReady}/);
 });
 
-test('successful status publish clears only the signed-in account draft and draft media is not persisted', () => {
+test('successful status publish clears the signed-in account draft and removes persisted draft media', () => {
   assert.match(screen, /await clearStatusDraft\(AsyncStorage, myProfile\?\.id\)/);
-  assert.match(screen, /selected media is not saved in drafts/);
+  assert.match(screen, /selected media is saved in a private, account-scoped device draft when supported/);\n  assert.match(screen, /deleteStatusDraftMedia\\(FileSystem, myProfile\\?\\.id, persistedDraftMedia\\.uri\\)/);
 });
