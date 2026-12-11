@@ -318,3 +318,12 @@ The following areas remain product requirements, not shipped capabilities: archi
 - Status reply/reaction payloads intentionally carry only status ID and activity type; no private Status text, reply body or media URL is exposed in notification content.
 - Exact frontend quality workflow passed at commit 55badb3c51920a4d1bdf1997e63dece5eae72686. The separate Advanced Calling client workflow remains in progress at this checkpoint.
 - Physical-device push delivery, lock-screen privacy, notification permission denial, background/terminated-state routing and two-account visibility remain mandatory manual release checks.
+
+
+## Public Status discovery UX — 2026-12-11
+
+- Added an opt-in control to the Status screen. Turning it on only enables the Public audience choice; it does not publish any existing Status or change the default Contacts audience.
+- Added a public discovery feed shelf with privacy-aware creator labels, image/video previews, expiry-aware viewer opening and retry/error/empty/loading states.
+- Public is offered as a per-post audience only after the owner enables discovery; scheduled publishing resets to a private audience because public scheduling is not yet supported.
+- Turning discovery off immediately removes Public from the composer and resets an in-progress Public draft to Contacts. Backend trigger and can_view_status remain the security boundary if a stale client tries to publish or view.
+- Community foundations reuse the existing public Channels system with owner/moderator roles and post reporting. Dedicated Status-in-community posting, community onboarding and moderation queue E2E remain open.
