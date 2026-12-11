@@ -58,3 +58,28 @@ export async function deleteStatusDraftMedia(fileSystem, userId, mediaUri) {
     return false;
   }
 }
+
+export async function clearStatusDraftMediaForUser(fileSystem, userId) {
+  const directory = accountDraftDirectory(fileSystem, userId);
+  if (!directory || typeof fileSystem.readDirectoryAsync !== 'function' || typeof fileSystem.deleteAsync !== 'function') return false;
+  try {
+    const info = typeof fileSystem.getInfoAsync === 'function' ? await fileSystem.getInfoAsync(directory) : { exists: true };
+    if (!info?.exists) return true;
+    const entries = await fileSystem.readDirectoryAsync(directory);
+    let complete = true;
+    for (const entry of entries || []) {
+      if (typeof entry !== 'string' || !entry || entry.includes('/') || entry.includes('..')) {
+        complete = false;
+        continue;
+      }
+      const removed = await deleteStatusDraftMedia(fileSystem, userId, `${directory}${entry}`);
+      if (!removed) complete = false;
+    }
+    if (!complete) return false;
+    await fileSystem.deleteAsync(directory, { idempotent: true });
+    return true;
+  } catch (error) {
+    console.warn('[status-draft] account media cleanup incomplete:', error?.message || error);
+    return false;
+  }
+}
