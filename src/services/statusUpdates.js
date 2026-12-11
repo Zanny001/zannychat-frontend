@@ -285,7 +285,7 @@ export async function scheduleStatus({
       throw error;
     }
   }
-  return scheduled;
+  return { ...scheduled, status_text: caption || null, media_kind: mediaKind, scheduled_for: scheduledFor, target_audience: audience, expiry_hours: expiryHours, state: 'pending', ready: true };
 }
 
 export async function publishTextStatus(text, audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
