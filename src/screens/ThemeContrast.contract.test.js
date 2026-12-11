@@ -223,11 +223,12 @@ test('channels, status publishing and chat recovery actions expose accessible la
     'Remove selected status media',
     'Add or change status video',
     'Choose status audience contacts',
-    'Publish status',
+    'Schedule status',
     'Manage excluded status contacts',
     'Refresh statuses',
     'Close status privacy settings',
   ]) assert.ok(statuses.includes('accessibilityLabel="' + label + '"'), 'Missing status action label: ' + label);
+  assert.ok(statuses.includes("accessibilityLabel={scheduleEnabled ? 'Schedule status' : 'Publish status'}"), 'Status publish/schedule action needs a dynamic accessible label');
 
   const chat = readFileSync(new URL('ChatScreen.js', import.meta.url), 'utf8');
   assert.match(chat, /accessibilityLabel="Retry sending pending messages"/);
