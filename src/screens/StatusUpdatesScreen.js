@@ -423,7 +423,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         const asset = result.assets[0];
         const saved = await persistStatusDraftMedia(FileSystem, myProfile?.id, asset, 'video');
         const previous = video?.draftPersistent ? video : photo?.draftPersistent ? photo : null;
-        if (previous) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
+        if (previous && saved) await deleteStatusDraftMedia(FileSystem, myProfile?.id, previous.uri);
         setVideo(saved ? { ...asset, ...saved, fileName: asset.fileName || saved.mediaFileName } : asset);
         setPhoto(null);
         if (!saved) Alert.alert('Media draft not saved', 'You can still publish this video now, but it will not be restored if the app closes.');
