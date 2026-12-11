@@ -149,6 +149,7 @@ test('Crown Aurora story viewer exposes segmented sequence progress and accessib
   assert.ok(screen.includes('delayLongPress={350}'));
   assert.ok(screen.includes('statusHoldTriggeredRef.current = true'));
   assert.ok(screen.includes('if (statusHoldTriggeredRef.current)'));
+  assert.equal((screen.match(/onPressOut=\{\(\) => setStatusPaused\(statusHoldTriggeredRef\.current \? true : statusPauseBeforeTouchRef\.current\)\}/g) || []).length, 2);
 
 });
 
