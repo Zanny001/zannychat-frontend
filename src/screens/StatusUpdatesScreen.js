@@ -1409,8 +1409,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Public discovery</Text>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>Browse public Status updates. Enabling this setting only makes Public an available audience for your own individual posts.</Text>
           </View>
-          <TouchableOpacity onPress={togglePublicDiscovery} disabled={publicDiscoveryBusy} accessibilityRole="switch" accessibilityLabel="Allow my Status updates in public discovery" accessibilityState={{ checked: publicDiscoveryEnabled, disabled: publicDiscoveryBusy }} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radii.md, backgroundColor: publicDiscoveryEnabled ? colors.primary : colors.surface, borderWidth: 1, borderColor: publicDiscoveryEnabled ? colors.primary : colors.border }}>
-            <Text style={[typography.small, { color: publicDiscoveryEnabled ? colors.background : colors.textPrimary }]}>{publicDiscoveryBusy ? 'Saving…' : publicDiscoveryEnabled ? 'Enabled' : 'Enable'}</Text>
+          <TouchableOpacity onPress={openPrivacyCentre} accessibilityRole="button" accessibilityLabel="Manage public Status discovery privacy" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border }}>
+            <Text style={[typography.small, { color: colors.primary }]}>Privacy settings</Text>
           </TouchableOpacity>
         </View>
         {publicFeedLoading ? <Text style={[typography.caption, { color: colors.textSecondary }]}>Loading public updates…</Text> : null}
