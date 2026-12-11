@@ -207,3 +207,12 @@ The viewer uses the existing confirmation-based mute service; no new moderation/
 ### Release boundary — features not yet implemented
 
 The following areas remain product requirements, not shipped capabilities: archive and Highlights persistence, custom audience circles, scheduled publishing, collaboration, public creator discovery, business/creator publishing, status reporting and moderation workflows, translation/caption artifacts, AI-assisted creation, and dedicated notification/privacy transparency experiences. These require explicit backend contracts, authorization and retention rules, UI implementation, automated regression coverage and device verification. Public discovery must be opt-in and must never query or expose private contact-only statuses.
+
+
+### Runtime checkpoint — touch-pause state preservation (2026-12-11)
+
+- `b0b9cb8d7d83d27d6e4a5ce5ca6af338385698b8` preserves the viewer's pre-touch pause state when the user touches a previous/next navigation zone. This prevents touch navigation from unconditionally clearing an intentional manual pause.
+- `cdb98eee305e6699e6e6f287d7ae6aa7791d5bc5` adds a contract test for the pause-state restoration behavior.
+- The prior viewer implementation checkpoint `54f789f972e034e56d9f8e4a7ebf03a491560ac5` has successful completed client/quality workflow runs. The new touch-pause commits have not yet received a complete unit/native CI result; the current Vercel preview is queued.
+- No production deployment or database migration was made. PR #416 remains draft and unmerged.
+- Next checkpoint: complete the latest preview build and run the frontend test/audit matrix; then continue Gate 1 viewer hardening and Gate 2 creation/lifecycle. Backend PR #347 remains a documentation-only contract and must receive real additive, tested backend capabilities before the full milestone can be considered complete.
