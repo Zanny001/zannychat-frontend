@@ -1,4 +1,4 @@
-export const STATUS_AUDIENCES = Object.freeze(['contacts', 'only_me', 'selected_contacts']);
+export const STATUS_AUDIENCES = Object.freeze(['contacts', 'only_me', 'selected_contacts', 'public']);
 
 export function normalizeStatusAudience(audience, selectedContactIds = [], selectedCircleIds = []) {
   const selectedIds = [...new Set((Array.isArray(selectedContactIds) ? selectedContactIds : [])
