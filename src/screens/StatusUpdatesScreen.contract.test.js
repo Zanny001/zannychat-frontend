@@ -260,7 +260,8 @@ test('Status translation is opt-in, provider-disclosed and keeps the original te
   assert.ok(screen.includes('Translate this Status?'));
   assert.ok(screen.includes('ZannyChat’s AI translation provider'));
   assert.ok(screen.includes('Your original text will remain visible'));
-  assert.ok(screen.includes('ENGLISH TRANSLATION'));
+  assert.ok(screen.includes('{String(translationLanguage).toUpperCase()} TRANSLATION'));
+  assert.ok(!screen.includes('>ENGLISH TRANSLATION</Text>'));
   assert.ok(screen.includes('Translate Status text into ${translationLanguage}'));
   for (const language of ['English', 'Hausa', 'Yoruba', 'Igbo', 'French', 'Arabic', 'Spanish', 'Portuguese', 'Swahili', 'Chinese']) assert.ok(screen.includes(language));
   assert.ok(screen.includes('requestId === statusOpenRequestRef.current'));
