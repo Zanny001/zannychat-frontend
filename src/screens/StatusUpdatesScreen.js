@@ -480,9 +480,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
 
   const togglePublicDiscovery = async () => {
     if (publicDiscoveryBusy) return;
+    const requestId = publicDiscoveryRequestRef.current;
     setPublicDiscoveryBusy(true);
     try {
       const next = await setStatusDiscoveryEnabled(!publicDiscoveryEnabled);
+      if (requestId !== publicDiscoveryRequestRef.current) return;
       setPublicDiscoveryEnabled(next.discoverable);
       if (!next.discoverable && audience === 'public') setAudience('contacts');
       Alert.alert(
@@ -492,9 +494,9 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           : 'Your public Status updates are no longer discoverable. You can still publish to contacts, selected contacts or Only me.',
       );
     } catch (toggleError) {
-      Alert.alert('Could not update public discovery', toggleError?.message || 'Try again when your connection is stable.');
+      if (requestId === publicDiscoveryRequestRef.current) Alert.alert('Could not update public discovery', toggleError?.message || 'Try again when your connection is stable.');
     } finally {
-      setPublicDiscoveryBusy(false);
+      if (requestId === publicDiscoveryRequestRef.current) setPublicDiscoveryBusy(false);
     }
   };
 
