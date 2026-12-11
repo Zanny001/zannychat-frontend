@@ -237,3 +237,15 @@ The following areas remain product requirements, not shipped capabilities: archi
 - The UI keeps circles owner-only. Membership management is bounded to 100 and server-validated against conversation contact relationships and bidirectional blocks. Existing Status visibility remains authoritative for expiry and exclusions.
 - New frontend contract tests cover circle management and selected-circle publishing; the latest full CI and preview checks for these new circle changes are pending.
 - Backend migration `20261211102000_status_audience_circles.sql` has not been applied to production. Do not enable this feature on production until the migration workflow succeeds.
+
+
+### Runtime checkpoint — scheduled publishing and circle-aware audience (2026-12-11)
+
+- The composer supports scheduling text, photo and video Statuses. It collects device-local date/time, sends the validated audience snapshot to the authenticated backend, uploads media to the private Status bucket and confirms upload before the scheduled row can be published.
+- A scheduled queue manager lists pending/expired scheduled statuses and supports cancellation. Scheduled content remains hidden until the worker publishes it; unready media cannot be published.
+- Circle-only selected-contact audiences work for immediate and scheduled text/photo/video statuses. Circle members are expanded and deduplicated with direct contact selections; the backend revalidates recipients.
+- Scheduled queue state and custom-circle state are cleared when the signed-in account changes.
+- Frontend quality, unit/contract tests, web/Android exports, release/contract/integrity checks, bundle-exposure audit, and the advanced client-quality checks passed on the latest verified frontend checkpoint `801080e`.
+- Backend quality passed on the latest scheduled-status checkpoint. Vercel preview deployment remains separate from production; no production deployment or migration has been performed.
+- Scheduling remains disabled on production until the five ordered Status migrations are applied through the new guarded workflow and `STATUS_SCHEDULING_ENABLED=true` is deliberately configured.
+- Remaining milestone work is substantial: archive/Highlights, public discovery with explicit opt-in, collaboration, creator/business publishing, AI/video editing, translations, notification preferences/delivery, privacy transparency and full physical-device accessibility/reliability validation.
