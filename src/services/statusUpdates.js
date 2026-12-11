@@ -151,6 +151,17 @@ async function saveStatusAudienceRecipients(statusId, selectedContactIds, ownerI
   }
 }
 
+async function resolveStatusAudienceCircleMembers(circleIds, ownerId) {
+  const ids = [...new Set((Array.isArray(circleIds) ? circleIds : []).filter(Boolean))];
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from('status_audience_circle_members')
+    .select('member_id')
+    .eq('owner_id', ownerId)
+    .in('circle_id', ids);
+  if (error) throw new Error('Could not load your selected audience circles. Please try again.');
+  return [...new Set((data || []).map((row) => row.member_id).filter((id) => id && id !== ownerId))];
+}
+
 async function createStatusRecord(text, audience, mediaKind, expiryHours) {
   const { data, error } = await supabase.rpc('create_status_update', {
     p_text: text || null, p_audience: audience, p_media_kind: mediaKind || null,
@@ -170,25 +181,31 @@ async function readPickedStatusBlob(asset) {
   return response.blob();
 }
 
-export async function publishTextStatus(text, audience = 'contacts', selectedContactIds = [], expiryHours = 24) {
+export async function publishTextStatus(text, audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
   const normalized = normalizeStatusText(text);
   if (!normalized) throw new Error('Write a status before publishing.');
   if (normalized.length > STATUS_TEXT_LIMIT) throw new Error(`Status must be ${STATUS_TEXT_LIMIT} characters or fewer.`);
-  const selectedIds = normalizeAudience(audience, selectedContactIds);
+  const baseSelectedIds = normalizeAudience(audience, selectedContactIds);
   if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth?.user?.id) throw new Error('Sign in to publish a status.');
+  const circleMemberIds = audience === 'selected_contacts'
+    ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
+  const selectedIds = [...new Set([...baseSelectedIds, ...circleMemberIds])];
   const row = await createStatusRecord(normalized, audience, null, expiryHours);
   await saveStatusAudienceRecipients(row.id, selectedIds, auth.user.id);
   return { ...row, is_own: true };
 }
 
-export async function publishPhotoStatus(asset, caption = '', audience = 'contacts', selectedContactIds = [], expiryHours = 24) {
+export async function publishPhotoStatus(asset, caption = '', audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
   if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
   if (!asset?.uri && !asset?.file) throw new Error('Choose a photo first.');
-  const selectedIds = normalizeAudience(audience, selectedContactIds);
+  const baseSelectedIds = normalizeAudience(audience, selectedContactIds);
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth?.user?.id) throw new Error('Sign in to publish a status.');
+  const circleMemberIds = audience === 'selected_contacts'
+    ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
+  const selectedIds = [...new Set([...baseSelectedIds, ...circleMemberIds])];
   const blob = await readPickedStatusBlob(asset);
   if (!blob || blob.size < 1 || blob.size > 10 * 1024 * 1024) throw new Error('Photo must be 10 MiB or smaller.');
   const supportedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
@@ -217,7 +234,7 @@ export async function publishPhotoStatus(asset, caption = '', audience = 'contac
   return { ...row, is_own: true, text: captionText || null, media_path: path, media_url: signed.signedUrl };
 }
 
-export async function publishVideoStatus(asset, caption = '', audience = 'contacts', selectedContactIds = [], expiryHours = 24) {
+export async function publishVideoStatus(asset, caption = '', audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
   if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
   if (!asset?.uri && !asset?.file) throw new Error('Choose a video first.');
   const selectedIds = normalizeAudience(audience, selectedContactIds);
@@ -377,6 +394,88 @@ export async function listStatusContacts() {
   const { data: profiles, error: profilesError } = await supabase.from('profiles').select('id,name').in('id', ids).order('name');
   if (profilesError) throw profilesError;
   return (profiles || []).map((profile) => ({ id: profile.id, name: String(profile.name || 'ZannyChat user').trim() || 'ZannyChat user' }));
+}
+
+export async function listStatusAudienceCircles() {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to manage status audience circles.');
+  const { data, error } = await supabase.from('status_audience_circles')
+    .select('id,name,created_at,updated_at')
+    .eq('owner_id', auth.user.id)
+    .order('name', { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function createStatusAudienceCircle(name) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to manage status audience circles.');
+  const normalizedName = String(name || '').trim();
+  if (!normalizedName || normalizedName.length > 40) throw new Error('Circle names must be 1–40 characters.');
+  const { data, error } = await supabase.from('status_audience_circles')
+    .insert({ owner_id: auth.user.id, name: normalizedName })
+    .select('id,name,created_at,updated_at')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function renameStatusAudienceCircle(circleId, name) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to manage status audience circles.');
+  const normalizedName = String(name || '').trim();
+  if (!circleId || !normalizedName || normalizedName.length > 40) throw new Error('Choose a circle and a name of 1–40 characters.');
+  const { data, error } = await supabase.from('status_audience_circles')
+    .update({ name: normalizedName, updated_at: new Date().toISOString() })
+    .eq('id', circleId)
+    .eq('owner_id', auth.user.id)
+    .select('id,name,created_at,updated_at')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('This audience circle is unavailable.');
+  return data;
+}
+
+export async function deleteStatusAudienceCircle(circleId) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to manage status audience circles.');
+  if (!circleId) throw new Error('Choose a valid audience circle.');
+  const { error } = await supabase.from('status_audience_circles')
+    .delete().eq('id', circleId).eq('owner_id', auth.user.id);
+  if (error) throw error;
+}
+
+export async function listStatusAudienceCircleMembers(circleId) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to manage status audience circles.');
+  if (!circleId) throw new Error('Choose a valid audience circle.');
+  const { data, error } = await supabase.from('status_audience_circle_members')
+    .select('member_id,created_at')
+    .eq('owner_id', auth.user.id)
+    .eq('circle_id', circleId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function replaceStatusAudienceCircleMembers(circleId, memberIds = []) {
+  if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth?.user?.id) throw new Error('Sign in to manage status audience circles.');
+  if (!circleId) throw new Error('Choose a valid audience circle.');
+  const ids = [...new Set((Array.isArray(memberIds) ? memberIds : []).filter(Boolean))];
+  if (ids.length > 100) throw new Error('A status audience circle can contain at most 100 members.');
+  const { data, error } = await supabase.rpc('replace_status_audience_circle_members', {
+    p_circle_id: circleId,
+    p_member_ids: ids,
+  });
+  if (error) throw error;
+  return Number(data || 0);
 }
 
 export async function listStatusExclusions() {
