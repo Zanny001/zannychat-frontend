@@ -241,3 +241,12 @@ test('Status Archive and private Highlights manager exposes safe preservation an
   assert.ok(screen.includes('deleteStatusArchive(item.archive_id)'));
   assert.ok(screen.includes('createStatusHighlight(title, archiveSelectedIds)'));
 });
+
+test('archived Statuses and Highlight items open accessible media previews with renewed signed links', () => {
+  assert.ok(screen.includes('Preview archived'));
+  assert.ok(screen.includes('Preview Highlight'));
+  assert.ok(screen.includes('Back to archive and Highlights'));
+  assert.ok(screen.includes('<StatusVideo uri={archivePreview.media_url}'));
+  assert.ok(screen.includes('Save archived Status media to device'));
+  assert.ok(screen.includes('if (refreshed) setArchivePreview(refreshed)'));
+});
