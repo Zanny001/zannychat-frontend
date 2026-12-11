@@ -135,3 +135,23 @@ test('Stories discovery filters expose selected semantics and comfortable touch 
 test('Stories discovery resets its content filter when the authenticated account changes', () => {
   assert.ok(screen.includes("setStatusFilter('all')"));
 });
+
+
+test('Crown Aurora story viewer exposes segmented sequence progress and accessible navigation controls', () => {
+  assert.ok(screen.includes('accessibilityRole="progressbar" accessibilityLabel="Status display progress"'));
+  assert.ok(screen.includes('getAdjacentStoryStatus(statuses, viewing.id, -1)'));
+  assert.ok(screen.includes('getAdjacentStoryStatus(statuses, viewing.id, 1)'));
+  assert.ok(screen.includes('accessibilityLabel="Previous status"'));
+  assert.ok(screen.includes('accessibilityLabel="Next status"'));
+  assert.ok(screen.includes('Tap sides to navigate · Hold to pause'));
+});
+
+test('Crown Aurora story viewer preserves media recovery, private reply and pause alternatives', () => {
+  assert.ok(screen.includes('accessibilityLabel="Retry loading status media"'));
+  assert.ok(screen.includes('accessibilityLabel="Save status media to device"'));
+  assert.ok(screen.includes('accessibilityLabel="Send status reply"'));
+  assert.ok(screen.includes('accessibilityLabel={statusPaused ? \'Resume automatic status progression\' : \'Pause automatic status progression\'}'));
+  assert.ok(screen.includes('accessibilityLabel="Load older private status replies"'));
+  assert.ok(screen.includes('accessibilityLabel="Decrease this Status display duration by five seconds"'));
+  assert.ok(screen.includes('accessibilityLabel="Increase this Status display duration by five seconds"'));
+});
