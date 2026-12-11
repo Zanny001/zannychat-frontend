@@ -270,3 +270,12 @@ test('AI Studio caption suggestions are optional, provider-disclosed and never a
   assert.ok(screen.includes("backendFetch('/ai/status-caption'") === false);
   assert.ok(screen.includes('suggestStatusCaptions(sourceText, captionTone)'));
 });
+
+test('privacy transparency centre explains the saved audience and expiry for the viewed own Status', () => {
+  assert.ok(screen.includes('Explain who can see this Status'));
+  assert.ok(screen.includes('THIS PUBLISHED STATUS'));
+  assert.ok(screen.includes('The saved selected-contact recipient list'));
+  assert.ok(screen.includes('The saved audience is checked by the server'));
+  assert.ok(screen.includes('Editing a reusable circle now does not change this status'));
+  assert.ok(screen.includes('setPrivacyStatus(null)'));
+});
