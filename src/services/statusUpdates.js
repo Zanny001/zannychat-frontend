@@ -16,10 +16,60 @@ export function subscribeToStatusChanges(onChange) {
   return () => { supabase.removeChannel(channel).catch(() => {}); };
 }
 
+export async function archiveExpiredStatuses() {
+  if (!BACKEND_ENABLED) throw new Error('Status archive requires an authenticated backend connection.');
+  return backendFetch('/status/archive/expired', { method: 'POST', body: JSON.stringify({}) });
+}
+
+export async function listStatusArchives() {
+  if (!BACKEND_ENABLED) throw new Error('Status archive requires an authenticated backend connection.');
+  const response = await backendFetch('/status/archive');
+  return response?.archives || [];
+}
+
+export async function deleteStatusArchive(archiveId) {
+  if (!BACKEND_ENABLED || !archiveId) throw new Error('Choose a valid archive item.');
+  await backendFetch(`/status/archive/${archiveId}`, { method: 'DELETE' });
+  return true;
+}
+
+export async function listStatusHighlights() {
+  if (!BACKEND_ENABLED) throw new Error('Highlights require an authenticated backend connection.');
+  const response = await backendFetch('/status/archive/highlights');
+  return response?.highlights || [];
+}
+
+export async function createStatusHighlight(title, archiveIds) {
+  if (!BACKEND_ENABLED) throw new Error('Highlights require an authenticated backend connection.');
+  const response = await backendFetch('/status/archive/highlights', {
+    method: 'POST',
+    body: JSON.stringify({ title, archiveIds }),
+  });
+  return response?.highlight_id || null;
+}
+
+export async function deleteStatusHighlight(highlightId) {
+  if (!BACKEND_ENABLED || !highlightId) throw new Error('Choose a valid Highlight.');
+  await backendFetch(`/status/archive/highlights/${highlightId}`, { method: 'DELETE' });
+  return true;
+}
+
 async function cleanupExpiredOwnStatuses(userId) {
   // Bounded batches avoid a long startup pause while gradually clearing large backlogs.
   // Remove media before deleting rows: if storage cleanup fails, keep the expired row
   // so a later visit can retry rather than permanently orphaning its media object.
+  if (String(process.env.EXPO_PUBLIC_STATUS_ARCHIVE_ENABLED || '').trim().toLowerCase() === 'true') {
+    try {
+      const result = await archiveExpiredStatuses();
+      if (Number(result?.failed || 0) > 0 || result?.more) {
+        console.warn('[status] Some expired statuses remain unarchived; preserving their source rows for retry.');
+        return;
+      }
+    } catch (error) {
+      console.warn('[status] Archive unavailable; preserving expired source rows:', error?.message || error);
+      return;
+    }
+  }
   const now = new Date().toISOString();
   const maxBatchesPerVisit = 10;
   for (let batch = 0; batch < maxBatchesPerVisit; batch += 1) {
