@@ -181,13 +181,14 @@ test('Immersive viewer can file a confirmed status report through the authentica
   assert.ok(api.includes('JSON.stringify({ reportedUserId, messageId, statusId, reason })'));
 });
 
-test('Viewer touch navigation restores the pause state that existed before the touch', () => {
+test('Viewer touch navigation restores prior pause state for taps and keeps long-hold playback paused', () => {
   assert.ok(screen.includes('const statusPauseBeforeTouchRef = useRef(false)'));
+  assert.ok(screen.includes('const statusHoldTriggeredRef = useRef(false)'));
   assert.ok(screen.includes('statusPauseBeforeTouchRef.current = statusPaused; setStatusPaused(true)'));
-  assert.ok(screen.includes('onPressOut={() => setStatusPaused(statusPauseBeforeTouchRef.current)}'));
-  assert.equal((screen.match(/onPressOut={() => setStatusPaused\(false\)}/g) || []).length, 0);
+  assert.ok(screen.includes('onLongPress={() => { statusHoldTriggeredRef.current = true; setStatusPaused(true); }}'));
+  assert.ok(screen.includes('onPressOut={() => setStatusPaused(statusHoldTriggeredRef.current ? true : statusPauseBeforeTouchRef.current)}'));
+  assert.equal((screen.match(/onPressOut={() => setStatusPaused\\(false\\)}/g) || []).length, 0);
 });
-
 test('Late own-status reply requests cannot overwrite the currently opened story', () => {
   assert.ok(screen.includes('const statusOpenRequestRef = useRef(0)'));
   assert.ok(screen.includes('const openRequestId = ++statusOpenRequestRef.current'));
