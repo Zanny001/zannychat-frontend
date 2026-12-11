@@ -206,3 +206,14 @@ test('custom audience circles are owner-scoped, editable and expanded into selec
   assert.ok(screen.includes('setStatusCircles([])'));
   assert.ok(screen.includes('setSelectedCircleIds([])'));
 });
+
+test('Status composer supports scheduled publishing and private queue management', () => {
+  assert.ok(screen.includes('Schedule for later'));
+  assert.ok(screen.includes('Scheduled status date and time'));
+  assert.ok(screen.includes('Schedule status'));
+  assert.ok(screen.includes('openScheduledStatusManager'));
+  assert.ok(screen.includes('Cancel scheduled status?'));
+  assert.ok(screen.includes('Private until the scheduled time.'));
+  assert.ok(screen.includes('await scheduleStatus({'));
+  assert.ok(screen.includes('scheduledFor: scheduleDate.toISOString()'));
+});
