@@ -82,6 +82,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [error, setError] = useState('');
   const [viewing, setViewing] = useState(null);
   const [statusPaused, setStatusPaused] = useState(false);
+  const statusPauseBeforeTouchRef = useRef(false);
   const [statusProgress, setStatusProgress] = useState(0);
   const [mediaLoadError, setMediaLoadError] = useState(false);
   const [retryingMedia, setRetryingMedia] = useState(false);
@@ -836,8 +837,8 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           {viewing && (mediaLoadError || ((viewing.media_kind === 'image' || viewing.media_kind === 'video') && !viewing.media_url)) ? <View accessibilityRole="alert" style={{ alignItems: 'center', gap: spacing.sm, padding: spacing.lg }}><Ionicons name="cloud-offline-outline" size={34} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', textAlign: 'center' }}>This media could not be loaded.</Text><TouchableOpacity onPress={retryStatusMedia} disabled={retryingMedia} accessibilityRole="button" accessibilityLabel="Retry loading status media" style={{ minHeight: 48, minWidth: 120, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BCA6FF', borderRadius: 18, paddingHorizontal: spacing.md }}><Text style={{ color: '#FFFFFF' }}>{retryingMedia ? 'Retrying…' : 'Retry media'}</Text></TouchableOpacity></View> : null}
           {statusPaused && viewing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', backgroundColor: '#090711AA', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22 }}><Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Automatic progression paused</Text></View> : null}
           {viewing ? <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row' }}>
-            <TouchableOpacity onPress={() => { const adjacent = getAdjacentStoryStatus(statuses, viewing.id, -1); if (adjacent) openStatus(adjacent); }} onPressIn={() => setStatusPaused(true)} onPressOut={() => setStatusPaused(false)} accessibilityRole="button" accessibilityLabel="Previous status" style={{ flex: 1 }} />
-            <TouchableOpacity onPress={() => { const adjacent = getAdjacentStoryStatus(statuses, viewing.id, 1); if (adjacent) openStatus(adjacent); }} onPressIn={() => setStatusPaused(true)} onPressOut={() => setStatusPaused(false)} accessibilityRole="button" accessibilityLabel="Next status" style={{ flex: 1 }} />
+            <TouchableOpacity onPress={() => { const adjacent = getAdjacentStoryStatus(statuses, viewing.id, -1); if (adjacent) openStatus(adjacent); }} onPressIn={() => { statusPauseBeforeTouchRef.current = statusPaused; setStatusPaused(true); }} onPressOut={() => setStatusPaused(statusPauseBeforeTouchRef.current)} accessibilityRole="button" accessibilityLabel="Previous status" style={{ flex: 1 }} />
+            <TouchableOpacity onPress={() => { const adjacent = getAdjacentStoryStatus(statuses, viewing.id, 1); if (adjacent) openStatus(adjacent); }} onPressIn={() => { statusPauseBeforeTouchRef.current = statusPaused; setStatusPaused(true); }} onPressOut={() => setStatusPaused(statusPauseBeforeTouchRef.current)} accessibilityRole="button" accessibilityLabel="Next status" style={{ flex: 1 }} />
           </View> : null}
         </View>
         {viewing ? <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.sm }}>
