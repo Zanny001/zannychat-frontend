@@ -1230,7 +1230,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <TouchableOpacity onPress={() => setArchiveManagerOpen(false)} accessibilityRole="button" accessibilityLabel="Close archive and Highlights" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={23} color={colors.textPrimary} /></TouchableOpacity>
           </View>
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
-            {['archive', 'highlights'].map((view) => <TouchableOpacity key={view} onPress={() => setArchiveView(view)} accessibilityRole="tab" accessibilityState={{ selected: archiveView === view }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: archiveView === view ? colors.primary : colors.background }}>
+            {['archive', 'highlights'].map((view) => <TouchableOpacity key={view} onPress={() => setArchiveView(view)} accessibilityRole="tab" accessibilityLabel={view === 'archive' ? 'Archive tab' : 'Highlights tab'} accessibilityState={{ selected: archiveView === view }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: archiveView === view ? colors.primary : colors.background }}>
               <Text style={[typography.small, { color: archiveView === view ? colors.onPrimary : colors.textSecondary }]}>{view === 'archive' ? `Archive (${archiveItems.length})` : `Highlights (${statusHighlights.length})`}</Text>
             </TouchableOpacity>)}
           </View>
@@ -1247,7 +1247,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
                 <Text style={[typography.small, { color: colors.textPrimary }]} numberOfLines={2}>{item.status_text || (item.media_kind === 'video' ? 'Video status' : item.media_kind === 'image' ? 'Photo status' : 'Text status')}</Text>
                 <Text style={[typography.caption, { color: colors.textSecondary }]}>{new Date(item.original_created_at).toLocaleDateString()}</Text>
                 {item.media_unavailable ? <Text style={[typography.caption, { color: colors.error }]}>Original media unavailable</Text> : null}
-                <TouchableOpacity onPress={() => toggleArchiveSelection(item.archive_id)} accessibilityRole="checkbox" accessibilityState={{ checked: archiveSelectedIds.includes(item.archive_id) }} style={{ minHeight: 40, justifyContent: 'center' }}>
+                <TouchableOpacity onPress={() => toggleArchiveSelection(item.archive_id)} accessibilityRole="checkbox" accessibilityLabel={archiveSelectedIds.includes(item.archive_id) ? 'Remove archived status from Highlight selection' : 'Select archived status for Highlight'} accessibilityState={{ checked: archiveSelectedIds.includes(item.archive_id) }} style={{ minHeight: 40, justifyContent: 'center' }}>
                   <Text style={[typography.caption, { color: archiveSelectedIds.includes(item.archive_id) ? colors.primary : colors.textSecondary }]}>{archiveSelectedIds.includes(item.archive_id) ? '✓ Selected for Highlight' : 'Select for Highlight'}</Text>
                 </TouchableOpacity>
               </View>
