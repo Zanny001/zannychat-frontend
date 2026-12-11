@@ -59,7 +59,7 @@ test('Status view receipts use conflict-ignore upsert so repeated opens stay ide
 });
 
 test('My status ring prioritizes the signed-in profile photo over the latest story media', () => {
-  assert.ok(screen.includes("import { getCurrentUser } from '../services/api';"));
+  assert.ok(screen.includes("import { getCurrentUser, reportUser } from '../services/api';"));
   assert.ok(screen.includes('getCurrentUser()'));
   assert.ok(screen.includes('setMyProfile(profile)'));
   const start = screen.indexOf('accessibilityLabel="Open or create your status"');
