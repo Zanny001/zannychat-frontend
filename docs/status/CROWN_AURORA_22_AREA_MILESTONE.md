@@ -264,3 +264,12 @@ The following areas remain product requirements, not shipped capabilities: archi
 - Latest frontend quality workflow passed on checkpoint 49d5486; latest backend quality workflow passed on checkpoint 36d03f5. These checks cover the archive, account-deletion cleanup, translation and AI caption changes.
 - Production migrations remain unapplied. The guarded workflow now expects six migrations: 20261211095000, 20261211100000, 20261211101000, 20261211102000, 20261211103000, and 20261211104000. The preview workflow has not yet been run from main.
 - Vercel did not yet report a preview deployment for the latest frontend checkpoint; physical Android/iOS, screen-reader, reduced-motion and end-to-end archive/AI verification remain outstanding.
+
+
+### Runtime checkpoint — per-status privacy transparency and durable media drafts (2026-12-11)
+
+- The privacy centre can now be opened directly from an owned story in the viewer. It explains that story's saved audience mode and actual expiry time, and clarifies that selected-contact recipients are a publish-time snapshot rather than a live circle membership lookup.
+- The composer now copies selected native photo/video media into a private account-specific app document directory, saves only the local media metadata in the matching account's draft record, and restores it only if the file still exists. Text, audience, expiry and selected recipients remain account-scoped.
+- Media replacement/removal, successful publishing and confirmed draft discard clean up the corresponding copied file. Async media copy, save and discard callbacks are guarded against account switches; unsupported storage paths fail closed and the app explains when media could not be persisted.
+- Draft storage remains backward-compatible with existing text-only drafts. Media-only drafts are supported, and missing local media is ignored without losing recoverable text/audience fields.
+- Focused tests cover account-specific storage paths, local media copy/delete boundaries, media-only draft records, screen restoration and account-switch isolation. The latest frontend quality workflow is running against the expanded implementation; do not treat the in-progress run as a pass.
