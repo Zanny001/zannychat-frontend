@@ -250,3 +250,12 @@ test('archived Statuses and Highlight items open accessible media previews with 
   assert.ok(screen.includes('Save archived Status media to device'));
   assert.ok(screen.includes('if (refreshed) setArchivePreview(refreshed)'));
 });
+
+test('Status translation is opt-in, provider-disclosed and keeps the original text visible', () => {
+  assert.ok(screen.includes('Translate this Status?'));
+  assert.ok(screen.includes('ZannyChat’s AI translation provider'));
+  assert.ok(screen.includes('Your original text will remain visible'));
+  assert.ok(screen.includes('ENGLISH TRANSLATION'));
+  assert.ok(screen.includes('Translate Status text into English'));
+  assert.ok(screen.includes('requestId === statusOpenRequestRef.current'));
+});
