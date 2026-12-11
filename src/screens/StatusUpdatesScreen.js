@@ -561,7 +561,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     const requestId = statusOpenRequestRef.current;
     Alert.alert(
       'Translate this Status?',
-      'The Status text will be sent to ZannyChat’s AI translation provider and translated into ${translationLanguage}. Your original text will remain visible.',
+      `The Status text will be sent to ZannyChat’s AI translation provider and translated into ${translationLanguage}. Your original text will remain visible.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Translate', onPress: async () => {
