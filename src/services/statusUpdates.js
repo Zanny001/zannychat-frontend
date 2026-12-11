@@ -137,8 +137,8 @@ export async function recordStatusView(statusId) {
   if (error) throw error;
 }
 
-function normalizeAudience(audience, selectedContactIds = []) {
-  return normalizeStatusAudience(audience, selectedContactIds);
+function normalizeAudience(audience, selectedContactIds = [], selectedCircleIds = []) {
+  return normalizeStatusAudience(audience, selectedContactIds, selectedCircleIds);
 }
 
 async function saveStatusAudienceRecipients(statusId, selectedContactIds, ownerId) {
@@ -185,13 +185,14 @@ export async function publishTextStatus(text, audience = 'contacts', selectedCon
   const normalized = normalizeStatusText(text);
   if (!normalized) throw new Error('Write a status before publishing.');
   if (normalized.length > STATUS_TEXT_LIMIT) throw new Error(`Status must be ${STATUS_TEXT_LIMIT} characters or fewer.`);
-  const baseSelectedIds = normalizeAudience(audience, selectedContactIds);
+  const baseSelectedIds = normalizeAudience(audience, selectedContactIds, selectedCircleIds);
   if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth?.user?.id) throw new Error('Sign in to publish a status.');
   const circleMemberIds = audience === 'selected_contacts'
     ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
   const selectedIds = [...new Set([...baseSelectedIds, ...circleMemberIds])];
+  if (audience === 'selected_contacts' && selectedIds.length === 0) throw new Error('Choose at least one contact or a circle with eligible members for this status.');
   const row = await createStatusRecord(normalized, audience, null, expiryHours);
   await saveStatusAudienceRecipients(row.id, selectedIds, auth.user.id);
   return { ...row, is_own: true };
@@ -237,9 +238,13 @@ export async function publishPhotoStatus(asset, caption = '', audience = 'contac
 export async function publishVideoStatus(asset, caption = '', audience = 'contacts', selectedContactIds = [], expiryHours = 24, selectedCircleIds = []) {
   if (!SUPABASE_ENABLED || !supabase) throw new Error('Status updates require a configured account connection.');
   if (!asset?.uri && !asset?.file) throw new Error('Choose a video first.');
-  const selectedIds = normalizeAudience(audience, selectedContactIds);
+  const baseSelectedIds = normalizeAudience(audience, selectedContactIds, selectedCircleIds);
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth?.user?.id) throw new Error('Sign in to publish a status.');
+  const circleMemberIds = audience === 'selected_contacts'
+    ? await resolveStatusAudienceCircleMembers(selectedCircleIds, auth.user.id) : [];
+  const selectedIds = [...new Set([...baseSelectedIds, ...circleMemberIds])];
+  if (audience === 'selected_contacts' && selectedIds.length === 0) throw new Error('Choose at least one contact or a circle with eligible members for this status.');
   const blob = await readPickedStatusBlob(asset);
   if (!blob || blob.size < 1 || blob.size > 50 * 1024 * 1024) throw new Error('Video must be 50 MiB or smaller.');
   const assetName = String(asset.fileName || asset.name || asset.uri || '').toLowerCase();
