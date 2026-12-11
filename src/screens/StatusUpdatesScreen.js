@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as MediaLibrary from 'expo-media-library/legacy';
 import * as FileSystem from 'expo-file-system/legacy';
 import { saveMediaToLibrary } from '../services/saveMediaToLibrary';
-import { ActivityIndicator, Alert, AppState, Image, Modal, Platform, ScrollView, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Image, Modal, Platform, ScrollView, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -94,6 +94,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [error, setError] = useState('');
   const [viewing, setViewing] = useState(null);
   const [statusPaused, setStatusPaused] = useState(false);
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const [translatedStatus, setTranslatedStatus] = useState(null);
   const [translationLanguage, setTranslationLanguage] = useState('English');
   const [translatingStatusId, setTranslatingStatusId] = useState(null);
@@ -190,6 +191,21 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     return () => {
       clearInterval(timer);
       appStateSubscription?.remove?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (active) setReduceMotionEnabled(Boolean(enabled));
+    }).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      setReduceMotionEnabled(Boolean(enabled));
+      if (enabled) setStatusPaused(true);
+    });
+    return () => {
+      active = false;
+      subscription?.remove?.();
     };
   }, []);
 
@@ -589,7 +605,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       seenStatusIdsRef.current = next;
       setSeenStatusIds(next);
       if (myProfile?.id) writeSeenStatusIds(AsyncStorage, myProfile.id, next).catch(() => {});
-    } setStatusPaused(false); setStatusProgress(0); setReplyText(''); setReplies([]); setRepliesHasMore(false); setReplyCursor(null); replyPageLockRef.current = false;
+    } setStatusPaused(Boolean(reduceMotionEnabled)); setStatusProgress(0); setReplyText(''); setReplies([]); setRepliesHasMore(false); setReplyCursor(null); replyPageLockRef.current = false;
     if (!item.is_own) {
       try { await recordStatusView(item.id); }
       catch (e) { console.warn('Status view receipt could not be recorded'); }
@@ -605,7 +621,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       }
       catch (e) { console.warn('Status replies could not be loaded'); }
     }
-  }, [myProfile?.id]);
+  }, [myProfile?.id, reduceMotionEnabled]);
 
   useEffect(() => {
     const requestedUserId = route?.params?.userId;
@@ -1632,7 +1648,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           </View> : null}
           {viewing?.is_own ? <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}><Text style={{ color: '#E8E0F7', fontSize: 12 }}>Your status · {viewing.view_count || 0} views</Text></View> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.sm }}>
-            <Text style={{ color: '#BDB5CC', fontSize: 11 }}>Tap sides to navigate · Hold to pause</Text>
+            <Text style={{ color: '#BDB5CC', fontSize: 11 }}>{reduceMotionEnabled && statusPaused ? 'Reduced motion is enabled · playback is paused' : 'Tap sides to navigate · Hold to pause'}</Text>
             <TouchableOpacity onPress={() => setStatusPaused((paused) => !paused)} accessibilityRole="button" accessibilityLabel={statusPaused ? 'Resume automatic status progression' : 'Pause automatic status progression'} style={{ minHeight: 40, paddingHorizontal: 12, justifyContent: 'center' }}><Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '600' }}>{statusPaused ? 'Resume' : 'Pause'}</Text></TouchableOpacity>
           </View>
           {viewing?.is_own && (replies.length || repliesHasMore) ? <ScrollView style={{ maxHeight: 150, marginTop: spacing.sm }}><Text style={{ color: '#FFFFFF', fontWeight: '600', marginBottom: 6 }}>Private replies · {replies.length}{repliesHasMore ? '+' : ''}</Text>{repliesHasMore ? <TouchableOpacity onPress={loadOlderReplies} disabled={loadingOlderReplies} accessibilityRole="button" accessibilityLabel="Load older private status replies" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: '#D7C8FF' }}>{loadingOlderReplies ? 'Loading older replies…' : 'Load older replies'}</Text></TouchableOpacity> : null}{replies.map((reply) => <View key={reply.id} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#FFFFFF22' }}><Text style={{ color: '#FFFFFF' }}>{reply.body}</Text><Text style={{ color: '#BDB5CC', fontSize: 11, marginTop: 3 }}>{statusUserNames[reply.sender_id] || String(reply.sender_id).slice(0, 8)} · {new Date(reply.created_at).toLocaleString()}</Text></View>)}</ScrollView> : null}
