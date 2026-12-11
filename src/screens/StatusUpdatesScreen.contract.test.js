@@ -230,3 +230,14 @@ test('Status privacy transparency centre explains visibility, privacy precedence
   assert.ok(screen.includes('openPrivacyCentre'));
   assert.ok(screen.includes('setPrivacyCentreOpen(false)'));
 });
+
+test('Status Archive and private Highlights manager exposes safe preservation and curation controls', () => {
+  assert.ok(screen.includes('Archive &amp; Highlights'));
+  assert.ok(screen.includes('Archive expired statuses now'));
+  assert.ok(screen.includes('Create private Highlight'));
+  assert.ok(screen.includes('Highlights are private to your account'));
+  assert.ok(screen.includes('EXPO_PUBLIC_STATUS_ARCHIVE_ENABLED'));
+  assert.ok(screen.includes('EXPO_PUBLIC_STATUS_SCHEDULING_ENABLED'));
+  assert.ok(screen.includes('deleteStatusArchive(item.archive_id)'));
+  assert.ok(screen.includes('createStatusHighlight(title, archiveSelectedIds)'));
+});
