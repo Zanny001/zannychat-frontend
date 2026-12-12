@@ -17,6 +17,7 @@ export default function ProfileScreen({ navigation }) {
   const { colors, spacing, typography, mood, layout } = useTheme();
   const [user, setUser] = useState(null);
   const [liveImpact, setLiveImpact] = useState(null);
+  const [verifiedPublisherBadge, setVerifiedPublisherBadge] = useState(null);
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -35,6 +36,7 @@ export default function ProfileScreen({ navigation }) {
       // the current session's profile request is resolving.
       setUser(null);
       setLiveImpact(null);
+      setVerifiedPublisherBadge(null);
       (async () => {
         try {
           const profile = await getCurrentUser();
@@ -42,6 +44,7 @@ export default function ProfileScreen({ navigation }) {
           setUser(profile || null);
           if (!profile?.id) {
             setLiveImpact(null);
+            setVerifiedPublisherBadge(null);
             return;
           }
           try {
@@ -49,6 +52,12 @@ export default function ProfileScreen({ navigation }) {
             if (active) setLiveImpact(result?.impact || null);
           } catch (_) {
             if (active) setLiveImpact(null);
+          }
+          try {
+            const verification = await backendFetch('/creator-verification/badge/me');
+            if (active) setVerifiedPublisherBadge(verification?.badge || null);
+          } catch (_) {
+            if (active) setVerifiedPublisherBadge(null);
           }
         } catch (_) {
           if (active) {
@@ -115,6 +124,10 @@ export default function ProfileScreen({ navigation }) {
               <Text style={[typography.small, { color: mood.thread, letterSpacing: 1.2 }]}>YOUR SPACE</Text>
               <Text style={[typography.title, { color: colors.textPrimary, marginTop: 4 }]} numberOfLines={2}>{user?.name || 'You'}</Text>
               {user?.username ? <Text style={[typography.caption, { color: colors.accent, marginTop: 3 }]} numberOfLines={1}>@{user.username}</Text> : <Text style={[typography.caption, { color: colors.danger, marginTop: 3 }]}>Set your username so people can find you</Text>}
+              {verifiedPublisherBadge ? <View accessibilityLabel="Verified publisher badge" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 7, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: hexToRgba(mood.signal, 0.13), borderWidth: 1, borderColor: hexToRgba(mood.signal, 0.3) }}>
+                <Ionicons name="checkmark-circle" size={14} color={mood.signal} />
+                <Text style={[typography.caption, { color: mood.signal, fontWeight: '700' }]}>{verifiedPublisherBadge.applicant_type === 'business' ? 'Verified business' : 'Verified creator'}</Text>
+              </View> : null}
               <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]} numberOfLines={2}>{user?.status || 'Hey there, I’m using ZannyChat'}</Text>
             </View>
           </View>
