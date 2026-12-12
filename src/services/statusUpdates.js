@@ -871,3 +871,51 @@ export async function updateCollaborativeStatusText(statusId, text) {
   if (response?.updated !== true) throw new Error('The collaborative Status edit could not be saved.');
   return normalized;
 }
+
+export async function getMyCreatorVerificationApplications() {
+  if (!BACKEND_ENABLED) throw new Error('Creator verification requires an authenticated backend connection.');
+  const response = await backendFetch('/creator-verification/applications/me');
+  return Array.isArray(response?.applications) ? response.applications : [];
+}
+
+export async function getMyCreatorVerificationBadge() {
+  if (!BACKEND_ENABLED) throw new Error('Creator verification requires an authenticated backend connection.');
+  return backendFetch('/creator-verification/badge/me');
+}
+
+export async function createCreatorVerificationApplication(application) {
+  if (!BACKEND_ENABLED) throw new Error('Creator verification requires an authenticated backend connection.');
+  return backendFetch('/creator-verification/applications', {
+    method: 'POST',
+    body: JSON.stringify(application || {}),
+  });
+}
+
+export async function getCreatorVerificationEvidenceUploadUrl(applicationId, file) {
+  if (!BACKEND_ENABLED || !applicationId || !file) throw new Error('Choose an application and evidence file.');
+  return backendFetch(`/creator-verification/applications/${encodeURIComponent(applicationId)}/evidence/upload-url`, {
+    method: 'POST',
+    body: JSON.stringify({
+      fileName: file.name,
+      mimeType: file.mimeType,
+      byteSize: file.size,
+      evidenceKind: file.evidenceKind,
+    }),
+  });
+}
+
+export async function confirmCreatorVerificationEvidence(applicationId, evidence) {
+  if (!BACKEND_ENABLED || !applicationId || !evidence) throw new Error('Evidence confirmation is incomplete.');
+  return backendFetch(`/creator-verification/applications/${encodeURIComponent(applicationId)}/evidence/confirm`, {
+    method: 'POST',
+    body: JSON.stringify(evidence),
+  });
+}
+
+export async function submitCreatorVerificationApplication(applicationId) {
+  if (!BACKEND_ENABLED || !applicationId) throw new Error('Choose a valid verification application.');
+  return backendFetch(`/creator-verification/applications/${encodeURIComponent(applicationId)}/submit`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
