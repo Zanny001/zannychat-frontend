@@ -129,7 +129,7 @@ test('web group video tiles adapt across phone, standard and wide viewports', ()
 
 test('native group video keeps every connected participant visible when their camera is off', () => {
   assert.ok(screen.includes('const videoParticipants = participants.map((participant) => ({ participant, track: tracksByIdentity.get(participant.identity) || null }))'));
-  assert.ok(screen.includes('data={videoParticipants}'));
+  assert.ok(screen.includes('data={galleryVideoParticipants}'));
   assert.ok(screen.includes('item.track ?'));
   assert.ok(screen.includes('videoPlaceholder'));
   assert.ok(screen.includes("item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'"));
@@ -153,7 +153,7 @@ test('native group video supports a locally pinned participant and clears stale 
   assert.ok(screen.includes('const galleryVideoParticipants = pinnedVideoParticipant'));
   assert.ok(screen.includes('setPinnedParticipantId(null)'));
   assert.ok(screen.includes('Unpin'));
-  assert.ok(screen.includes('Pin ${item.participant.name || item.participant.identity} video'));
+  assert.ok(screen.includes('Pin ${getParticipantDisplayName(item.participant)} video'));
 });
 
 
