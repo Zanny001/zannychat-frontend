@@ -204,6 +204,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   };
 
   const tracks = cameraTracks.filter(isTrackReference);
+  const tracksByIdentity = new Map(tracks.map((track) => [track.participant.identity, track]));
+  const videoParticipants = participants.map((participant) => ({ participant, track: tracksByIdentity.get(participant.identity) || null }));
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
   const featuredSpeaker = activeSpeaker || participants.find((participant) => participant.isLocal) || participants[0] || null;
   const controlStyle = (pressed, active = false, destructive = false) => [
@@ -250,13 +252,22 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         <FlatList
           key={`group-video-grid-${videoColumns}`}
           style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1 }}
-          data={tracks}
-          keyExtractor={(track) => track.participant.identity}
+          data={videoParticipants}
+          keyExtractor={(item) => item.participant.identity}
           numColumns={videoColumns}
           contentContainerStyle={styles.tiles}
           renderItem={({ item }) => (
             <View style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}>
-              <VideoTrack trackRef={item} style={styles.video} />
+              {item.track ? (
+                <VideoTrack trackRef={item.track} style={styles.video} />
+              ) : (
+                <View style={styles.videoPlaceholder}>
+                  <Avatar name={item.participant.name || item.participant.identity || 'Participant'} color={colors.primary} size={68} />
+                  <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
+                    {item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
+                  </Text>
+                </View>
+              )}
               <View style={styles.tileCaption}>
                 <View style={styles.tileCaptionRow}><Text style={[styles.tileName, typography.small]} numberOfLines={1}>{item.participant.name || item.participant.identity}</Text>{item.participant.isSpeaking ? <Text style={styles.speakingLabel}>SPEAKING</Text> : null}</View>
               </View>
@@ -652,6 +663,8 @@ const styles = StyleSheet.create({
   tiles: { padding: 8, gap: 8, flexGrow: 1 },
   tile: { flex: 1, minHeight: 190, margin: 4, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   video: { flex: 1, minHeight: 190 },
+  videoPlaceholder: { flex: 1, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  placeholderLabel: { textAlign: 'center', paddingHorizontal: 8 },
   tileCaption: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 9, backgroundColor: 'rgba(0,0,0,0.58)' },
   tileCaptionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   speakingLabel: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 0.8 },
