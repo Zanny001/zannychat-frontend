@@ -30,6 +30,8 @@ test('creator verification supports individual and business applications with ev
 test('verification is reachable from the profile and navigation stack', () => {
   assert.match(profile, /Publisher verification/);
   assert.match(profile, /navigation\.navigate\('CreatorVerification'\)/);
+  assert.match(profile, /Verified publisher badge/);
+  assert.match(profile, /creator-verification\/badge\/me/);
   assert.match(navigator, /CreatorVerificationScreen/);
   assert.match(navigator, /name="CreatorVerification"/);
 });
