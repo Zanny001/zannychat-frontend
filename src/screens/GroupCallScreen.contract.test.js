@@ -155,3 +155,14 @@ test('native group video supports a locally pinned participant and clears stale 
   assert.ok(screen.includes('Unpin'));
   assert.ok(screen.includes('Pin ${item.participant.name || item.participant.identity} video'));
 });
+
+
+test('web group video supports a local featured participant and clears the pin when they leave', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('const [pinnedParticipantId, setPinnedParticipantId] = useState(null)'));
+  assert.ok(web.includes('const pinnedVideoParticipant = videoParticipantEntries.find'));
+  assert.ok(web.includes('const galleryVideoParticipantEntries = pinnedVideoParticipant'));
+  assert.ok(web.includes('setPinnedParticipantId(null)'));
+  assert.ok(web.includes('pinnedVideoTile'));
+  assert.ok(web.includes('Unpin'));
+});
