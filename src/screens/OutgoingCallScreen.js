@@ -12,7 +12,7 @@ import { startCallTone, stopCallTone } from '../services/callAudio';
 import { endNativeCall } from '../services/nativeCallSystem';
 
 export default function OutgoingCallScreen({ route, navigation }) {
-  const { call: initialCall, callType = 'audio', participantName = 'ZannyChat contact', avatarColor: avatarColorParam } = route.params || {};
+  const { call: initialCall, callType = 'audio', participantName = 'ZannyChat contact', avatarColor: avatarColorParam, avatarUrl } = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
   const avatarColor = avatarColorParam || colors.primary;
   const [call, setCall] = useState(initialCall);
@@ -34,7 +34,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
       if (next.status === 'accepted') {
         stopCallTone();
         completedRef.current = true;
-        navigation.replace('Call', { call: next, callType: next.call_type, isCaller: true, participantName, avatarColor, nativeCallId: initialCall.nativeCallId });
+        navigation.replace('Call', { call: next, callType: next.call_type, isCaller: true, participantName, avatarColor, avatarUrl, nativeCallId: initialCall.nativeCallId });
       } else if (isTerminalCallStatus(next.status)) {
         stopCallTone();
         if (initialCall.nativeCallId) endNativeCall(initialCall.nativeCallId).catch(() => {});
