@@ -105,3 +105,14 @@ test('native group video grid adapts columns to narrow phones, standard devices 
   assert.ok(screen.includes('`group-video-grid-${videoColumns}`'));
   assert.ok(screen.includes('numColumns={videoColumns}'));
 });
+
+
+test('web group audio spotlights the LiveKit active speaker and releases the listener on teardown', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('activeSpeakerIdentity'));
+  assert.ok(web.includes('RoomEvent.ActiveSpeakersChanged'));
+  assert.ok(web.includes('room.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged)'));
+  assert.ok(web.includes('<Avatar'));
+  assert.ok(web.includes('Speaking now'));
+  assert.ok(web.includes('You are speaking'));
+});
