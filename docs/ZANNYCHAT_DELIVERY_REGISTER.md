@@ -1016,3 +1016,12 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - Latest branch head: `05aa41b69dd9c60d86138c70f7d01447827d056c`; branch is four commits ahead of main and zero behind at the recorded comparison.
 - No workflow run was returned for the branch push checkpoint. Exact-head CI and runtime/device verification are still required. No merge or deployment has occurred.
 - **Next:** complete the group audio/video layout and lifecycle audit, then implement the highest-value responsive participant-stage improvements while preserving LiveKit join/leave, host authorization, camera/audio controls, heartbeat, cleanup and quality telemetry.
+
+
+**Responsive group video checkpoint — 2026-12-13**
+- Native group video now selects a one-column layout below 520px, two columns for standard viewports, and three columns at 1000px and above. The FlatList key changes with the column count so orientation/window-size transitions remount the grid safely.
+- Added a source-contract regression assertion for all three viewport bands and the adaptive FlatList configuration.
+- Latest source/test commit: `4be13b207524e326fcb0089770f6120b2ed93c6c`.
+- Branch comparison: seven commits ahead of frontend `main`, zero behind; GitHub currently reports PR #417 mergeable. Vercel is the only reported check and was pending at the last check; no GitHub Actions workflow runs were returned for the inspected head.
+- These are source-level changes only. Native device rendering, screen-reader and orientation acceptance remain outstanding.
+- **Next:** audit and refine private-call video stage and call controls, then inspect group-video camera-off/participant placeholder behavior and align web/native responsive presentation without changing call-session or media transport semantics.
