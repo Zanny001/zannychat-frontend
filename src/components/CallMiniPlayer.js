@@ -60,7 +60,7 @@ export default function CallMiniPlayer({ call, onRestore, onEnd }) {
                 <Ionicons
                   name={isInterrupted ? 'alert-circle-outline' : isVideo ? 'videocam' : 'call'}
                   size={13}
-                  color={isInterrupted ? colors.warning || colors.danger : colors.online}
+                  color={isInterrupted ? colors.warning || colors.danger : colors.success || colors.primary}
                 />
                 <Text numberOfLines={1} style={[typography.caption, { color: isInterrupted ? colors.warning || colors.danger : colors.textSecondary }]}>
                   {kind} · {status}
