@@ -217,7 +217,7 @@ export default function CallScreenWeb({ route, navigation }) {
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', () => {
-      if (minimizedRef.current) {
+      if (minimizedRef.current && !endingRef.current) {
         minimizedRef.current = false;
         DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: callRef.current?.id });
       }
