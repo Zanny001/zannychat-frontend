@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { hexToRgba } from '../utils/color';
 import Knot from './Knot';
+import Avatar from './Avatar';
 
 // brand=true renders the ZannyChat mark + wordmark instead of a plain
 // title — used on tab-root screens (Profile) where there's no
@@ -12,7 +13,7 @@ import Knot from './Knot';
 // Screens reached with a back button (Chat, New chat, Settings) pass
 // their own title instead — repeating the app logo next to a
 // contact's name would just be noise.
-export default function Header({ title, onBack, right, subtitle, eyebrow, brand = false, onTitlePress }) {
+export default function Header({ title, onBack, right, subtitle, eyebrow, brand = false, onTitlePress, avatar }) {
   const { colors, mood, spacing, typography, layout, resolvedMode } = useTheme();
   // Blur is decorative; keep a crisp tinted fallback on Android 10/11.
   const supportsBackdropBlur = Platform.OS !== 'android' || Number(Platform.Version) >= 31;
@@ -60,17 +61,31 @@ export default function Header({ title, onBack, right, subtitle, eyebrow, brand 
               accessibilityRole={onTitlePress ? 'button' : undefined}
               accessibilityLabel={onTitlePress ? `View ${title} profile` : undefined}
             >
-              {eyebrow ? (
-                <Text style={[typography.small, styles.eyebrowText, { color: colors.warning || colors.primary }]} numberOfLines={1} ellipsizeMode="tail">
-                  {eyebrow}
-                </Text>
-              ) : null}
-              <Text accessibilityRole="header" style={[typography.heading, styles.titleText, { color: colors.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text style={[typography.caption, styles.subtitleText, { color: colors.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">{subtitle}</Text>
-              ) : null}
+              <View style={styles.titleContentRow}>
+                {avatar ? (
+                  <Avatar
+                    name={avatar.name || title}
+                    color={avatar.color}
+                    imageUrl={avatar.imageUrl}
+                    size={avatar.size || 42}
+                    online={avatar.isGroup ? undefined : avatar.online}
+                    isGroup={Boolean(avatar.isGroup)}
+                  />
+                ) : null}
+                <View style={[styles.titleTextBlock, avatar ? { marginLeft: spacing.sm } : null]}>
+                  {eyebrow ? (
+                    <Text style={[typography.small, styles.eyebrowText, { color: colors.warning || colors.primary }]} numberOfLines={1} ellipsizeMode="tail">
+                      {eyebrow}
+                    </Text>
+                  ) : null}
+                  <Text accessibilityRole="header" style={[typography.heading, styles.titleText, { color: colors.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
+                    {title}
+                  </Text>
+                  {subtitle ? (
+                    <Text style={[typography.caption, styles.subtitleText, { color: colors.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">{subtitle}</Text>
+                  ) : null}
+                </View>
+              </View>
             </Pressable>
           )}
         </View>
@@ -94,6 +109,8 @@ const styles = StyleSheet.create({
   titlePressed: { opacity: 0.72 },
   eyebrowText: { fontSize: 9, lineHeight: 13, letterSpacing: 1.15, fontWeight: '800' },
   titleContent: { flex: 1, minWidth: 0 },
+  titleContentRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
+  titleTextBlock: { flex: 1, minWidth: 0 },
   titleText: { flexShrink: 1, minWidth: 0 },
   subtitleText: { flexShrink: 1, minWidth: 0 },
   brandRow: { flexDirection: 'row', alignItems: 'center' },
