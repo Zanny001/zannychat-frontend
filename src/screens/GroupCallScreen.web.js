@@ -532,7 +532,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                 <Avatar name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'} color={colors.primary} size={68} />
                 <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
                 <Text style={[typography.small, { color: colors.textSecondary }]}>
-                  {entry.cameraOff ? 'Camera off' : 'Connecting video…'}
+                  {entry.cameraOff ? (entry.isLocal ? 'Your camera is off' : `${entry.participant?.name || 'Participant'} camera is off`) : 'Connecting video…'}
                 </Text>
               </View>
             )
