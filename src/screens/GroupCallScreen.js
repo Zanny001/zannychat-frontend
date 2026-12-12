@@ -62,6 +62,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   }, [connectionState, room, roomId]);
 
   useEffect(() => {
+    const id = qualityCallId || roomId;
+    if (id) DeviceEventEmitter.emit('zannychat:call-mini-player-status', { id, status: connectionState });
+  }, [qualityCallId, roomId, connectionState]);
+
+  useEffect(() => {
     const onConnected = () => {
       setConnectionState('Connected');
       onRoomConnected?.();
@@ -592,14 +597,14 @@ export default function GroupCallScreen({ route, navigation }) {
 
   const minimizeCall = useCallback(() => {
     const id = directCallId || connectionRef.current?.roomId;
-    if (!id || minimizedRef.current) return;
+    if (!id || !connectionRef.current?.roomId || minimizedRef.current) return;
     minimizedRef.current = true;
     DeviceEventEmitter.emit('zannychat:call-mini-player', {
       id,
       routeName: 'GroupCall',
       title: conversationName || 'Group call',
       callType: connectionRef.current?.callType || callType,
-      status: 'Connected',
+      status: 'Connecting…',
       isGroup: !directCallId,
     });
     navigation.push('Main');
@@ -700,7 +705,7 @@ export default function GroupCallScreen({ route, navigation }) {
       clearInterval(timer);
       supabase.removeChannel(channel);
     };
-  }, [callType, conversationId, directCallId, navigation, nativeCallId]);
+  }, [callType, conversationId, directCallId, navigation, nativeCallId, returnFromCall]);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
@@ -710,10 +715,11 @@ export default function GroupCallScreen({ route, navigation }) {
           <Text style={[styles.brand, typography.small, { color: colors.primary }]}>ZannyChat</Text>
           <Pressable
             onPress={minimizeCall}
+            disabled={!connection}
             accessibilityRole="button"
             accessibilityLabel="Minimize call"
             hitSlop={10}
-            style={({ pressed }) => [styles.minimizeButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.75 }]}
+            style={({ pressed }) => [styles.minimizeButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.75 }, !connection && { opacity: 0.4 }]}
           >
             <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
           </Pressable>
