@@ -643,6 +643,7 @@ export default function GroupCallScreen({ route, navigation }) {
     if (!wasMinimized || !minimizedRef.current || miniPlayerAnnouncedRef.current) return;
     const id = directCallId || connection?.roomId || roomId;
     if (!id) return;
+    miniPlayerAnnouncedRef.current = true;
     DeviceEventEmitter.emit('zannychat:call-mini-player', {
       id,
       routeName: 'GroupCall',
