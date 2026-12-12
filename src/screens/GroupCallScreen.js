@@ -453,7 +453,7 @@ function getParticipantDisplayName(participant, fallback = 'Participant') {
 }
 
 export default function GroupCallScreen({ route, navigation }) {
-  const { conversationId, conversationName = 'Group', callType = 'audio', roomId = null, directCallId = null, directCall = null, nativeCallId = null, nativeRequestId = null, isCaller = false, connection: initialConnection = null } = route.params || {};
+  const { conversationId, conversationName = 'Group', callType = 'audio', roomId = null, directCallId = null, directCall = null, nativeCallId = null, nativeRequestId = null, isCaller = false, wasMinimized = false, connection: initialConnection = null } = route.params || {};
   const { colors, resolvedMode, typography } = useTheme();
   const [connection, setConnection] = useState(null);
   const [errorText, setErrorText] = useState('');
@@ -463,7 +463,7 @@ export default function GroupCallScreen({ route, navigation }) {
   const [canEnd, setCanEnd] = useState(false);
   const [participantIds, setParticipantIds] = useState([]);
   const endingRef = useRef(false);
-  const minimizedRef = useRef(false);
+  const minimizedRef = useRef(wasMinimized);
   const connectionRef = useRef(null);
   const nativeConnectedRef = useRef(false);
   const preserveAudioSessionRef = useRef(false);
@@ -636,6 +636,21 @@ export default function GroupCallScreen({ route, navigation }) {
     }
   };
   endCallRef.current = endCall;
+
+  useEffect(() => {
+    if (!wasMinimized) return;
+    const id = directCallId || connection?.roomId || roomId;
+    if (!id) return;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id,
+      routeName: 'GroupCall',
+      title: conversationName || 'Group call',
+      callType: connection?.callType || callType,
+      status: 'Connecting…',
+      isGroup: !directCallId,
+      endLabel: canEnd ? 'End call' : 'Leave call',
+    });
+  }, [wasMinimized, directCallId, connection?.roomId, roomId, conversationName, callType, canEnd]);
 
   useEffect(() => {
     const focus = navigation.addListener('focus', () => {
