@@ -76,6 +76,7 @@ export default function CallScreen({ route, navigation }) {
       conversationId: room.conversation_id || conversationId,
       conversationName: 'Group call',
       callType: room.call_type || callType,
+      wasMinimized: minimizedRef.current,
     });
   }, [callType, conversationId, navigation, nativeCallId, participantName]);
 
@@ -112,6 +113,7 @@ export default function CallScreen({ route, navigation }) {
       callType: latestCall.call_type || callType,
       nativeCallId,
       nativeRequestId,
+      wasMinimized: minimizedRef.current,
       isCaller,
     });
     return true;
