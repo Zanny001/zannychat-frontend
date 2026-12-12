@@ -165,8 +165,6 @@ function TabIcon({ name, color, size, focused, accent, cameraAccent, cameraForeg
 
 function MainTabNavigator() {
   const { colors } = useTheme();
-  const [miniCall, setMiniCall] = useState(null);
-  const [currentRouteName, setCurrentRouteName] = useState(initialRouteName);
   const reducedMotion = useReducedMotion();
 
   return (
@@ -270,6 +268,8 @@ const LiveCreatorPayoutRoute = withLiveRouteBoundary(LiveCreatorPayoutScreen, 'L
 
 export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthenticated = false }) {
   const { colors } = useTheme();
+  const [miniCall, setMiniCall] = useState(null);
+  const [currentRouteName, setCurrentRouteName] = useState(initialRouteName);
   // In a configured production build, register private app routes only after a
   // Supabase session exists. Demo mode intentionally keeps its local preview.
   const canAccessApp = !SUPABASE_ENABLED || isAuthenticated;
