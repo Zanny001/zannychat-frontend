@@ -216,6 +216,16 @@ export default function CallScreenWeb({ route, navigation }) {
   }, [call, isCaller, navigation]);
 
   useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: callRef.current?.id });
+      }
+    });
+    return unsubscribe;
+  }, [navigation]);
+
+  useEffect(() => {
     const focus = navigation.addListener('focus', () => {
       if (minimizedRef.current) {
         minimizedRef.current = false;
