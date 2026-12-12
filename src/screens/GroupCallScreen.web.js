@@ -43,7 +43,7 @@ function MediaTile({ track, name, local, colors, tileWidth }) {
 }
 
 export default function GroupCallScreenWeb({ route, navigation }) {
-  const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', connection: initialConnection = null } = route.params || {};
+  const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', wasMinimized = false, connection: initialConnection = null } = route.params || {};
   const { colors, typography } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
   const videoTileWidth = viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
@@ -69,7 +69,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const remoteAudioTracksRef = useRef(new Map());
   const activeRef = useRef(false);
   const endedRef = useRef(false);
-  const minimizedRef = useRef(false);
+  const minimizedRef = useRef(wasMinimized);
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
@@ -419,6 +419,21 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       console.warn('[calls] local room disconnected; server leave update failed:', error?.message || error);
     });
   }, [canEnd, connection?.roomId, directCallId, returnFromCall, roomId]);
+
+  useEffect(() => {
+    if (!wasMinimized) return;
+    const id = directCallId || connection?.roomId || roomId || joinedRoomIdRef.current;
+    if (!id) return;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id,
+      routeName: 'GroupCall',
+      title: conversationName || 'Group call',
+      callType: connection?.callType || callType,
+      status: connection ? status : 'Connecting…',
+      isGroup: !directCallId,
+      endLabel: canEnd ? 'End call' : 'Leave call',
+    });
+  }, [wasMinimized, directCallId, connection?.roomId, roomId, conversationName, callType, status, canEnd]);
 
   useEffect(() => {
     const focus = navigation.addListener('focus', () => {
