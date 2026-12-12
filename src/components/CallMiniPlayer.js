@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
@@ -9,6 +9,7 @@ import Avatar from './Avatar';
 export default function CallMiniPlayer({ call, onRestore, onEnd }) {
   const { colors, typography, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   if (!call) return null;
 
   const isVideo = call.callType === 'video';
@@ -70,7 +71,7 @@ export default function CallMiniPlayer({ call, onRestore, onEnd }) {
             <Ionicons name="chevron-up" size={20} color={colors.textSecondary} />
           </Pressable>
           <Pressable
-            onPress={onEnd}
+            onPress={() => (call.endLabel === 'End room' ? setConfirmingEnd(true) : onEnd?.())}
             accessibilityRole="button"
             accessibilityLabel={call.endLabel || 'End call'}
             hitSlop={8}
@@ -84,6 +85,22 @@ export default function CallMiniPlayer({ call, onRestore, onEnd }) {
           </Pressable>
         </View>
       </View>
+      <Modal transparent visible={confirmingEnd} animationType="fade" onRequestClose={() => setConfirmingEnd(false)}>
+        <View style={styles.confirmBackdrop}>
+          <View style={[styles.confirmCard, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityViewIsModal>
+            <Text style={[typography.title, { color: colors.textPrimary }]}>End room for everyone?</Text>
+            <Text style={[typography.body, { color: colors.textSecondary, marginTop: 8 }]}>All participants will be disconnected from this room.</Text>
+            <View style={styles.confirmActions}>
+              <Pressable onPress={() => setConfirmingEnd(false)} accessibilityRole="button" style={[styles.confirmButton, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                <Text style={[typography.body, { color: colors.textPrimary }]}>Keep room</Text>
+              </Pressable>
+              <Pressable onPress={() => { setConfirmingEnd(false); onEnd?.(); }} accessibilityRole="button" accessibilityLabel="Confirm end room for everyone" style={[styles.confirmButton, styles.confirmDanger, { backgroundColor: colors.danger, borderColor: colors.danger }]}>
+                <Text style={[typography.body, { color: '#FFFFFF', fontWeight: '700' }]}>End room</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -95,4 +112,9 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: 4 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   end: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
+  confirmBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(3, 5, 14, 0.72)' },
+  confirmCard: { width: '100%', maxWidth: 420, borderRadius: 24, borderWidth: 1, padding: 22 },
+  confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 22 },
+  confirmButton: { minHeight: 46, minWidth: 112, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  confirmDanger: { borderWidth: 1 },
 });
