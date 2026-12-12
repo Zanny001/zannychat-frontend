@@ -9,6 +9,7 @@ import { supabase } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
 import { hexToRgba } from '../utils/color';
 import CallInvitePicker from '../components/CallInvitePicker';
+import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 import { collectLiveKitCallQualitySample } from '../utils/callQuality';
 import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, reportNativeOutgoingConnected, setNativeMuted } from '../services/nativeCallSystem';
@@ -201,6 +202,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   };
 
   const tracks = cameraTracks.filter(isTrackReference);
+  const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
+  const featuredSpeaker = activeSpeaker || participants.find((participant) => participant.isLocal) || participants[0] || null;
   const controlStyle = (pressed, active = false, destructive = false) => [
     styles.control,
     { backgroundColor: destructive ? colors.danger : active ? colors.primary : colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, shadowColor: destructive ? colors.danger : active ? colors.primary : colors.textPrimary, shadowOpacity: destructive || active ? 0.28 : 0.1, shadowRadius: active ? 13 : 7, shadowOffset: { width: 0, height: 5 }, elevation: active || destructive ? 5 : 2 },
@@ -265,10 +268,35 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         />
       ) : (
         <View style={styles.audioStage}>
-          <View style={[styles.audioOrb, { backgroundColor: colors.primary, shadowColor: colors.primary, borderColor: hexToRgba(colors.onPrimary, 0.28) }]}>
-            <Ionicons name="people" size={46} color={colors.onPrimary || '#FFFFFF'} />
+          <View
+            style={[
+              styles.speakerAvatarRing,
+              {
+                borderColor: activeSpeaker ? colors.primary : colors.border,
+                backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07),
+                shadowColor: colors.primary,
+              },
+            ]}
+          >
+            {featuredSpeaker ? (
+              <Avatar
+                name={featuredSpeaker.name || featuredSpeaker.identity || 'ZannyChat member'}
+                color={colors.primary}
+                size={104}
+              />
+            ) : (
+              <Ionicons name="people" size={42} color={colors.textSecondary} />
+            )}
           </View>
-          <Text style={[styles.audioTitle, typography.title, { color: colors.textPrimary }]}>{directCall ? 'Voice call' : 'Group audio call'}</Text>
+          <Text style={[styles.audioTitle, typography.title, { color: colors.textPrimary }]}>
+            {featuredSpeaker?.name || featuredSpeaker?.identity || (directCall ? 'Voice call' : 'Group audio call')}
+          </Text>
+          <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
+            <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
+            <Text style={[styles.speakerStatusText, typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>
+              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}
+            </Text>
+          </View>
           <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>Everyone in the room can hear you when your microphone is on.</Text>
           <View style={styles.participantList}>
             {participants.map((participant) => (
@@ -628,7 +656,9 @@ const styles = StyleSheet.create({
   videoEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   empty: { textAlign: 'center', padding: 16, lineHeight: 21 },
   audioStage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  audioOrb: { width: 108, height: 108, borderRadius: 54, borderWidth: 1, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.34, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  speakerAvatarRing: { width: 124, height: 124, borderRadius: 62, borderWidth: 2, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  speakerStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7, marginTop: 12 },
+  speakerStatusText: { fontSize: 11, fontWeight: '800' },
   audioTitle: { fontSize: 21, fontWeight: '800', marginTop: 20, textAlign: 'center' },
   audioHint: { marginTop: 8, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
   participantList: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 22 },
