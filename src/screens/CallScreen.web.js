@@ -103,6 +103,7 @@ export default function CallScreenWeb({ route, navigation }) {
       conversationId: room.conversation_id || conversationId,
       conversationName: 'Group call',
       callType: room.call_type || activeCallType,
+      wasMinimized: minimizedRef.current,
     });
   }, [activeCallType, conversationId, navigation]);
 
@@ -131,6 +132,7 @@ export default function CallScreenWeb({ route, navigation }) {
     endingRef.current = true;
     navigation.replace('GroupCall', {
       directCallId: currentCall.id,
+      wasMinimized: minimizedRef.current,
       directCall: { ...currentCall, ...latestCall },
       connection: connectionResult,
       conversationId: latestCall.conversation_id || conversationId,
