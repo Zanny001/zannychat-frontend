@@ -2001,20 +2001,20 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           <Text style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.xs }]}>Invite a contact</Text>
           {collaborationBusy && !collaborationContacts.length ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} /> : null}
           <ScrollView style={{ maxHeight: 190 }} keyboardShouldPersistTaps="handled">
-            {collaborationContacts.map((contact) => <TouchableOpacity key={contact.id} onPress={() => setCollaborationContactId(contact.id)} accessibilityRole="radio" accessibilityState={{ selected: collaborationContactId === contact.id }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: spacing.xs }}>
+            {collaborationContacts.map((contact) => <TouchableOpacity key={contact.id} onPress={() => setCollaborationContactId(contact.id)} accessibilityLabel={contact.name || 'ZannyChat user'} accessibilityRole="radio" accessibilityState={{ selected: collaborationContactId === contact.id }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: spacing.xs }}>
               <Ionicons name={collaborationContactId === contact.id ? 'radio-button-on' : 'radio-button-off'} size={19} color={collaborationContactId === contact.id ? colors.primary : colors.textSecondary} />
               <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>{contact.name || 'ZannyChat user'}</Text>
             </TouchableOpacity>)}
             {!collaborationBusy && !collaborationContacts.length ? <Text style={[typography.caption, { color: colors.textSecondary, paddingVertical: spacing.md }]}>No contacts are available to invite yet.</Text> : null}
           </ScrollView>
-          <TouchableOpacity onPress={() => setCollaborationCanEditText((value) => !value)} accessibilityRole="switch" accessibilityState={{ checked: collaborationCanEditText }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <TouchableOpacity onPress={() => setCollaborationCanEditText((value) => !value)} accessibilityLabel="Allow caption editing" accessibilityRole="switch" accessibilityState={{ checked: collaborationCanEditText }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <Ionicons name={collaborationCanEditText ? 'checkbox' : 'square-outline'} size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Allow caption editing</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>Collaborators cannot change the audience or publish on your behalf.</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity onPress={inviteSelectedCollaborator} disabled={collaborationBusy || !collaborationContactId} accessibilityRole="button" accessibilityState={{ disabled: collaborationBusy || !collaborationContactId, busy: collaborationBusy }} style={{ minHeight: 48, borderRadius: radii.md || 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: collaborationBusy || !collaborationContactId ? 0.45 : 1, marginBottom: spacing.md }}>
+          <TouchableOpacity onPress={inviteSelectedCollaborator} disabled={collaborationBusy || !collaborationContactId} accessibilityLabel="Send collaboration invitation" accessibilityRole="button" accessibilityState={{ disabled: collaborationBusy || !collaborationContactId, busy: collaborationBusy }} style={{ minHeight: 48, borderRadius: radii.md || 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: collaborationBusy || !collaborationContactId ? 0.45 : 1, marginBottom: spacing.md }}>
             {collaborationBusy ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#FFFFFF' }]}>Send invitation</Text>}
           </TouchableOpacity>
           <Text style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.xs }]}>Current collaborators</Text>
@@ -2048,7 +2048,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           </View>
           <TextInput value={collaborationEditText} onChangeText={(value) => setCollaborationEditText(value.slice(0, STATUS_TEXT_LIMIT))} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Collaborative Status caption" placeholder="Edit the Status caption" placeholderTextColor={colors.textSecondary} style={[typography.body, { color: colors.textPrimary, minHeight: 120, maxHeight: 220, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md || 12, padding: spacing.md, textAlignVertical: 'top' }]} />
           <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right', marginTop: spacing.xs }]}>{collaborationEditText.length}/{STATUS_TEXT_LIMIT}</Text>
-          <TouchableOpacity onPress={saveCollaborativeText} disabled={collaborationSavingText || !collaborationEditText.trim()} accessibilityRole="button" accessibilityState={{ disabled: collaborationSavingText || !collaborationEditText.trim(), busy: collaborationSavingText }} style={{ minHeight: 48, marginTop: spacing.md, borderRadius: radii.md || 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: collaborationSavingText || !collaborationEditText.trim() ? 0.45 : 1 }}>
+          <TouchableOpacity onPress={saveCollaborativeText} disabled={collaborationSavingText || !collaborationEditText.trim()} accessibilityLabel="Save collaborative caption" accessibilityRole="button" accessibilityState={{ disabled: collaborationSavingText || !collaborationEditText.trim(), busy: collaborationSavingText }} style={{ minHeight: 48, marginTop: spacing.md, borderRadius: radii.md || 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: collaborationSavingText || !collaborationEditText.trim() ? 0.45 : 1 }}>
             {collaborationSavingText ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#FFFFFF' }]}>Save caption</Text>}
           </TouchableOpacity>
         </View>
