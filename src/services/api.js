@@ -2297,6 +2297,15 @@ export async function publishChannelPost(channelId, body, clientRequestId = null
   return result.post;
 }
 
+export async function shareStatusToChannel(channelId, statusId, caption = null) {
+  if (!channelId || !statusId) throw new Error('Choose a channel and an active Status to share.');
+  const result = await backendFetch(`/channels/${encodeURIComponent(channelId)}/status-shares`, {
+    method: 'POST',
+    body: JSON.stringify({ statusId, caption }),
+  });
+  return result.post;
+}
+
 export async function updateChannelPost(channelId, postId, body) {
   const result = await backendFetch(`/channels/${encodeURIComponent(channelId)}/posts/${encodeURIComponent(postId)}`, { method: 'PATCH', body: JSON.stringify({ body }) });
   return result.post;
