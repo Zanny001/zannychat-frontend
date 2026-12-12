@@ -1285,7 +1285,7 @@ export default function ChatScreen({ route, navigation }) {
     }
     try {
       const call = await startCall({ conversationId: display.id, calleeId: display.participant.id, callType });
-      navigation.navigate('OutgoingCall', { call, callType, participantName: display.participant.name || 'ZannyChat contact', avatarColor: display.participant.avatarColor });
+      navigation.navigate('OutgoingCall', { call, callType, participantName: display.participant.name || 'ZannyChat contact', avatarColor: display.participant.avatarColor, avatarUrl: display.participant.avatarUrl });
     } catch (error) {
       Alert.alert('Could not start call', error?.message || 'Check your connection and try again.');
     }
