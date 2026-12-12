@@ -458,6 +458,7 @@ export default function GroupCallScreen({ route, navigation }) {
   const [canEnd, setCanEnd] = useState(false);
   const [participantIds, setParticipantIds] = useState([]);
   const endingRef = useRef(false);
+  const minimizedRef = useRef(false);
   const connectionRef = useRef(null);
   const nativeConnectedRef = useRef(false);
   const preserveAudioSessionRef = useRef(false);
@@ -578,9 +579,37 @@ export default function GroupCallScreen({ route, navigation }) {
     });
   };
 
+  const returnFromCall = useCallback(() => {
+    const id = directCallId || connectionRef.current?.roomId;
+    if (minimizedRef.current) {
+      minimizedRef.current = false;
+      DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
+      navigation.dispatch(StackActions.pop(2));
+      return;
+    }
+    navigation.goBack();
+  }, [directCallId, navigation]);
+
+  const minimizeCall = useCallback(() => {
+    const id = directCallId || connectionRef.current?.roomId;
+    if (!id || minimizedRef.current) return;
+    minimizedRef.current = true;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id,
+      routeName: 'GroupCall',
+      title: conversationName || 'Group call',
+      callType: connectionRef.current?.callType || callType,
+      status: 'Connected',
+      isGroup: !directCallId,
+    });
+    navigation.push('Main');
+  }, [directCallId, conversationName, callType, navigation]);
+
+  const endCallRef = useRef(null);
+
   const endCall = async () => {
     if (endingRef.current) return;
-    if (!connection) { navigation.goBack(); return; }
+    if (!connection) { returnFromCall(); return; }
     endingRef.current = true;
     try {
       if (directCallId) {
@@ -594,9 +623,28 @@ export default function GroupCallScreen({ route, navigation }) {
       endingRef.current = false;
       setErrorText(error?.message || 'The call could not be ended on the server. Leaving this device now.');
     } finally {
-      navigation.goBack();
+      returnFromCall();
     }
   };
+  endCallRef.current = endCall;
+
+  useEffect(() => {
+    const focus = navigation.addListener('focus', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: directCallId || connectionRef.current?.roomId });
+      }
+    });
+    return focus;
+  }, [navigation, directCallId]);
+
+  useEffect(() => {
+    const endRequest = DeviceEventEmitter.addListener('zannychat:call-mini-player-end', ({ id } = {}) => {
+      const currentId = directCallId || connectionRef.current?.roomId;
+      if (id && id === currentId && minimizedRef.current) endCallRef.current?.();
+    });
+    return () => endRequest.remove();
+  }, [directCallId]);
 
   const handleRoomConnected = useCallback(() => {
     if (nativeConnectedRef.current) return;
@@ -635,7 +683,7 @@ export default function GroupCallScreen({ route, navigation }) {
       } else if (['declined', 'cancelled', 'ended', 'missed', 'failed'].includes(next.status)) {
         endingRef.current = true;
         if (nativeCallId) reportNativeCallEnded(nativeCallId, 'remoteEnded').catch(() => {});
-        navigation.goBack();
+        returnFromCall();
       }
     };
     const channel = supabase.channel(`direct-livekit-call:${directCallId}`)
@@ -658,7 +706,18 @@ export default function GroupCallScreen({ route, navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
       <View style={styles.header}>
-        <Text style={[styles.brand, typography.small, { color: colors.primary }]}>ZannyChat</Text>
+        <View style={styles.headerTopRow}>
+          <Text style={[styles.brand, typography.small, { color: colors.primary }]}>ZannyChat</Text>
+          <Pressable
+            onPress={minimizeCall}
+            accessibilityRole="button"
+            accessibilityLabel="Minimize call"
+            hitSlop={10}
+            style={({ pressed }) => [styles.minimizeButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.75 }]}
+          >
+            <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
+          </Pressable>
+        </View>
         <Text style={[styles.title, typography.title, { color: colors.textPrimary }]} numberOfLines={1}>{conversationName}</Text>
         <Text style={[styles.subtitle, typography.caption, { color: colors.textSecondary }]}>
           {(connection?.callType || callType) === 'video' ? 'Group video call' : 'Group audio call'}
@@ -701,7 +760,9 @@ export default function GroupCallScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  header: { alignItems: 'center', paddingTop: 14, paddingBottom: 10, paddingHorizontal: 20 },
+  header: { alignItems: 'center', paddingTop: 8, paddingBottom: 10, paddingHorizontal: 20 },
+  headerTopRow: { width: '100%', minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  minimizeButton: { width: 42, height: 42, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   brand: { fontSize: 12, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
   title: { fontSize: 22, fontWeight: '800', marginTop: 8, maxWidth: '100%', textAlign: 'center' },
   subtitle: { fontSize: 13, marginTop: 4 },
