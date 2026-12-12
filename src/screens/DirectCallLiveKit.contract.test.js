@@ -78,7 +78,8 @@ test('late LiveKit token responses cannot resurrect a call after the user ends o
   const webEnd = webCall.slice(webCall.indexOf('const endCall'), webCall.indexOf('useEffect', webCall.indexOf('const endCall')));
   assert.doesNotMatch(webEnd, /if \(!endStatePersisted\) endingRef\.current = false/);
   assert.match(webEnd, /pcRef\.current\?\.close\(\)/);
-  assert.match(webEnd, /navigation\.goBack\(\)/);
+  assert.match(webEnd, /returnFromCall\(\)/);
+  assert.match(webCall, /const returnFromCall = useCallback\(\(\) => \{[\s\S]*?navigation\.goBack\(\)/);
 });
 
 
