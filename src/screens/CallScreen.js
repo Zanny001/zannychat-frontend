@@ -181,6 +181,10 @@ export default function CallScreen({ route, navigation }) {
   }, [navigation]);
 
   useEffect(() => {
+    if (call?.id) DeviceEventEmitter.emit('zannychat:call-mini-player-status', { id: call.id, status: phase });
+  }, [call?.id, phase]);
+
+  useEffect(() => {
     const endRequest = DeviceEventEmitter.addListener('zannychat:call-mini-player-end', ({ id } = {}) => {
       if (id && id === callRef.current?.id && minimizedRef.current) endCall('ended');
     });
