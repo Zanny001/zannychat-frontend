@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { DeviceEventEmitter, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { StackActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -68,6 +69,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const remoteAudioTracksRef = useRef(new Map());
   const activeRef = useRef(false);
   const endedRef = useRef(false);
+  const minimizedRef = useRef(false);
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
@@ -362,6 +364,36 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     } catch (_) { setAudioBlocked(true); }
   }, []);
 
+  const returnFromCall = useCallback(() => {
+    const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
+    if (minimizedRef.current) {
+      minimizedRef.current = false;
+      DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
+      const state = navigation.getState?.();
+      const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
+      const popCount = callIndex >= 0 ? state.routes.length - callIndex : 2;
+      navigation.dispatch(StackActions.pop(Math.max(1, popCount)));
+      return;
+    }
+    navigation.goBack();
+  }, [directCallId, connection?.roomId, navigation, route.key]);
+
+  const minimizeCall = useCallback(() => {
+    const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
+    if (!id || !roomRef.current || minimizedRef.current) return;
+    minimizedRef.current = true;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id,
+      routeName: 'GroupCall',
+      title: conversationName || 'Group call',
+      callType: connection?.callType || callType,
+      status,
+      isGroup: !directCallId,
+      endLabel: canEnd ? 'End call' : 'Leave call',
+    });
+    navigation.push('Main');
+  }, [directCallId, connection?.roomId, conversationName, callType, status, canEnd, navigation]);
+
   const endCall = useCallback(() => {
     if (endedRef.current) return;
     endedRef.current = true;
@@ -375,7 +407,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       }
     } catch (_) {}
     const activeRoomId = connection?.roomId || joinedRoomIdRef.current || roomId;
-    navigation.goBack();
+    returnFromCall();
     const persistLeave = directCallId
       ? updateCallStatus(directCallId, 'ended')
       : activeRoomId
@@ -386,7 +418,40 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       // fallback if the best-effort leave request cannot reach the server.
       console.warn('[calls] local room disconnected; server leave update failed:', error?.message || error);
     });
-  }, [canEnd, connection?.roomId, directCallId, navigation, roomId]);
+  }, [canEnd, connection?.roomId, directCallId, returnFromCall, roomId]);
+
+  useEffect(() => {
+    const focus = navigation.addListener('focus', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: directCallId || connection?.roomId || joinedRoomIdRef.current });
+      }
+    });
+    return focus;
+  }, [navigation, directCallId, connection?.roomId]);
+
+  useEffect(() => {
+    const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
+    if (id) DeviceEventEmitter.emit('zannychat:call-mini-player-status', { id, status });
+  }, [directCallId, connection?.roomId, status]);
+
+  useEffect(() => {
+    const endRequest = DeviceEventEmitter.addListener('zannychat:call-mini-player-end', ({ id } = {}) => {
+      const currentId = directCallId || connection?.roomId || joinedRoomIdRef.current;
+      if (id && id === currentId && minimizedRef.current) endCall();
+    });
+    return () => endRequest.remove();
+  }, [directCallId, connection?.roomId, endCall]);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: directCallId || connection?.roomId || joinedRoomIdRef.current });
+      }
+    });
+    return unsubscribe;
+  }, [navigation, directCallId, connection?.roomId]);
 
   const invitePerson = useCallback(async (person) => {
     if (directCallId) {
@@ -435,7 +500,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         });
       } else if (['declined', 'cancelled', 'ended', 'missed', 'failed'].includes(next.status)) {
         endedRef.current = true;
-        navigation.goBack();
+        returnFromCall();
       }
     };
     const channel = supabase.channel(`direct-livekit-call-web:${directCallId}`)
@@ -498,6 +563,15 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           <Text style={[typography.title, { color: colors.textPrimary }]}>{conversationName || 'Group call'}</Text>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{status} · {participantIds.length || 1} connected</Text>
         </View>
+        <TouchableOpacity
+          onPress={minimizeCall}
+          disabled={!connection}
+          accessibilityRole="button"
+          accessibilityLabel="Minimize call"
+          style={[styles.minimizeButton, { backgroundColor: colors.surface, borderColor: colors.border }, !connection && { opacity: 0.4 }]}
+        >
+          <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participantIds.length} connected`}>
@@ -665,6 +739,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, minHeight: '100%' },
   header: { minHeight: 68, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   headerCopy: { flex: 1, gap: 4 },
+  minimizeButton: { width: 42, height: 42, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
   error: { paddingHorizontal: 18, paddingTop: 10 },
   rosterStrip: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8, gap: 7, width: '100%', maxWidth: 760, alignSelf: 'center' },
   rosterEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
