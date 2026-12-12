@@ -97,3 +97,11 @@ test('group audio spotlights the actual active speaker with an accessible identi
   assert.ok(screen.includes('speakerAvatarRing'));
   assert.ok(screen.includes('speakerStatus'));
 });
+
+
+test('native group video grid adapts columns to narrow phones, standard devices and wide screens', () => {
+  assert.ok(screen.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(screen.includes('const videoColumns = viewportWidth < 520 ? 1 : viewportWidth >= 1000 ? 3 : 2'));
+  assert.ok(screen.includes('`group-video-grid-${videoColumns}`'));
+  assert.ok(screen.includes('numColumns={videoColumns}'));
+});
