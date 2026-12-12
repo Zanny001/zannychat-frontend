@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, DeviceEventEmitter, FlatList, Platform, StatusBar, StyleSheet, Text, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, FlatList, Platform, StatusBar, StyleSheet, Text, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useRoomContext, useTracks, useParticipants } from '@livekit/react-native';
@@ -17,6 +17,8 @@ import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, r
 function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onParticipantsChange, endLabel, nativeCallId, nativeRequestId, isCaller, onRoomConnected, directCall, qualityCallId }) {
   const room = useRoomContext();
   const { colors, typography, layout } = useTheme();
+  const { width: viewportWidth } = useWindowDimensions();
+  const videoColumns = viewportWidth < 520 ? 1 : viewportWidth >= 1000 ? 3 : 2;
   const cameraTracks = useTracks([Track.Source.Camera]);
   const participants = useParticipants();
   const [, setParticipantMediaRevision] = useState(0);
@@ -246,10 +248,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
 
       {(isVideo || tracks.length > 0) ? (
         <FlatList
+          key={`group-video-grid-${videoColumns}`}
           style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1 }}
           data={tracks}
           keyExtractor={(track) => track.participant.identity}
-          numColumns={2}
+          numColumns={videoColumns}
           contentContainerStyle={styles.tiles}
           renderItem={({ item }) => (
             <View style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}>
