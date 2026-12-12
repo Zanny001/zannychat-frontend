@@ -7,10 +7,10 @@ const group = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.ur
 
 test('direct web call stops local media and navigates away before best-effort call-end persistence', () => {
   const start = direct.indexOf('const endCall = useCallback');
-  const end = direct.indexOf('}, [call, isCaller, navigation]);', start);
+  const end = direct.indexOf('}, [call, isCaller, returnFromCall]);', start);
   const handler = direct.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.ok(handler.indexOf('pcRef.current?.close()') < handler.indexOf('navigation.goBack();'));
+  assert.ok(handler.indexOf('pcRef.current?.close()') < handler.indexOf('returnFromCall();'));
   assert.ok(handler.indexOf('localStreamRef.current?.getTracks') < handler.indexOf('navigation.goBack();'));
   assert.ok(handler.indexOf('navigation.goBack();') < handler.indexOf('updateCallStatus(current.id, nextStatus)'));
   assert.doesNotMatch(handler, /endingRef.current = false/);
@@ -18,7 +18,7 @@ test('direct web call stops local media and navigates away before best-effort ca
 
 test('web group call disconnects and stops published local tracks before immediate navigation', () => {
   const start = group.indexOf('const endCall = useCallback');
-  const end = group.indexOf('}, [canEnd, connection?.roomId, directCallId, navigation, roomId]);', start);
+  const end = group.indexOf('}, [canEnd, connection?.roomId, directCallId, returnFromCall, roomId]);', start);
   const handler = group.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.ok(handler.indexOf('activeRoom?.disconnect()') < handler.indexOf('navigation.goBack();'));
