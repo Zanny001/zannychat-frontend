@@ -721,7 +721,7 @@ export default function CallScreen({ route, navigation }) {
         </View>
       ) : null}
       <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
-        <TouchableOpacity onPress={minimizeCall} accessibilityRole="button" accessibilityLabel="Minimize call"><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
+        <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityState={{ disabled: phase !== 'Connected' }}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : hexToRgba(colors.surface, 0.78), borderColor: colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
