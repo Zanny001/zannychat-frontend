@@ -6,7 +6,7 @@ const player = fs.readFileSync(new URL('./CallMiniPlayer.js', import.meta.url), 
 
 test('persistent call mini-player exposes accessible restore and end actions with host-aware wording', () => {
   assert.ok(player.includes('onPress={onRestore}'));
-  assert.ok(player.includes('onPress={onEnd}'));
+  assert.ok(player.includes('onEnd?.()'));
   assert.ok(player.includes("accessibilityLabel={call.endLabel || 'End call'}"));
   assert.ok(player.includes('Return to ${kind} with ${title}'));
   assert.ok(player.includes('isInterrupted'));
