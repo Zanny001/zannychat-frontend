@@ -34,6 +34,10 @@ function ChannelStatusShareCard({ share, statusId, colors, spacing, radii, typog
         <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>SHARED STATUS</Text>
       </View>
       {!share ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This Status is no longer available or has expired.</Text> : null}
+      {share?.verifiedPublisher ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: spacing.xs }}>
+        <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
+        <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>{share.verifiedPublisher.applicantType === 'business' ? 'Verified publisher' : 'Verified creator'}</Text>
+      </View> : null}
       {share?.text ? <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.xs }]}>{share.text}</Text> : null}
       {share?.mediaUrl && share.mediaKind === 'image' ? <Image source={{ uri: share.mediaUrl }} resizeMode="cover" accessibilityLabel="Shared Status image" style={{ width: '100%', height: 220, borderRadius: radii.md || 12 }} /> : null}
       {share?.mediaUrl && share.mediaKind === 'video' ? <ChannelStatusShareVideo uri={share.mediaUrl} /> : null}
