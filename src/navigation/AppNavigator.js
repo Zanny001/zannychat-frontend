@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, DeviceEventEmitter, StyleSheet, View, Platform, Linking } from 'react-native';
-import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, DeviceEventEmitter, StyleSheet, View, Pressable, Text, Platform, Linking } from 'react-native';
+import { NavigationContainer, DarkTheme, StackActions, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
@@ -77,6 +77,7 @@ import { clearNativeCallMapping, getNativeCallMapping, initializeNativeCallSyste
 import { completeGoogleOAuthCallback } from '../services/googleAuth';
 import { takePendingAuthRoute } from './pendingAuthRoute';
 import CallRouteErrorBoundary from '../components/CallRouteErrorBoundary';
+import CallMiniPlayer from '../components/CallMiniPlayer';
 import LiveRouteErrorBoundary from '../components/LiveRouteErrorBoundary';
 
 // Lets code outside the component tree (the push-notification tap
@@ -164,6 +165,7 @@ function TabIcon({ name, color, size, focused, accent, cameraAccent, cameraForeg
 
 function MainTabNavigator() {
   const { colors } = useTheme();
+  const [miniCall, setMiniCall] = useState(null);
   const reducedMotion = useReducedMotion();
 
   return (
@@ -283,6 +285,49 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
     const subscription = Linking.addEventListener('url', ({ url }) => handleUrl(url));
     return () => { active = false; subscription?.remove?.(); };
   }, []);
+
+  useEffect(() => {
+    const started = DeviceEventEmitter.addListener('zannychat:call-mini-player', (payload) => {
+      if (!payload?.id || !['Call', 'GroupCall'].includes(payload.routeName)) return;
+      setMiniCall(payload);
+    });
+    const restored = DeviceEventEmitter.addListener('zannychat:call-mini-player-restored', ({ id } = {}) => {
+      setMiniCall((current) => (!id || current?.id === id ? null : current));
+    });
+    const status = DeviceEventEmitter.addListener('zannychat:call-mini-player-status', ({ id, status: nextStatus } = {}) => {
+      setMiniCall((current) => (current?.id === id ? { ...current, status: nextStatus } : current));
+    });
+    const ended = DeviceEventEmitter.addListener('zannychat:call-mini-player-ended', ({ id } = {}) => {
+      setMiniCall((current) => (current?.id === id ? { ...current, status: 'Call ended' } : current));
+    });
+    return () => {
+      started.remove();
+      restored.remove();
+      status.remove();
+      ended.remove();
+    };
+  }, []);
+
+  const restoreMiniCall = () => {
+    if (!miniCall || !navigationRef.isReady()) return;
+    const state = navigationRef.getRootState();
+    const topRoute = state?.routes?.[state.index];
+    const previousRoute = state?.routes?.[state.index - 1];
+    if (topRoute?.name === 'Main' && previousRoute?.name === miniCall.routeName) {
+      navigationRef.dispatch(StackActions.pop(1));
+      return;
+    }
+    const existingCallRoute = state?.routes?.find((item) => item.name === miniCall.routeName);
+    if (existingCallRoute) {
+      navigationRef.navigate({ name: miniCall.routeName, key: existingCallRoute.key });
+    }
+  };
+
+  const endMiniCall = () => {
+    if (!miniCall?.id) return;
+    setMiniCall((current) => (current?.id === miniCall.id ? { ...current, status: 'Ending call…' } : current));
+    DeviceEventEmitter.emit('zannychat:call-mini-player-end', { id: miniCall.id });
+  };
 
   const incomingUnsubscribeRef = useRef(null);
   const incomingIdsRef = useRef(new Set());
@@ -505,6 +550,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
 
   return (
     <NavigationContainer ref={navigationRef} onReady={() => { if (pendingIncomingRef.current) { const pending = pendingIncomingRef.current; pendingIncomingRef.current = null; navigationRef.navigate('IncomingCall', pending); } }} theme={navTheme} linking={{ prefixes: ['zannychat://'], config: { screens: { PasswordReset: 'reset-password', JoinGroup: 'join-group', QRContact: 'contact/:userId', LiveStream: 'LiveStream', LiveReplay: 'LiveReplay' } } }}>
+      <>
       <RootStack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRouteName}>
         {(!SUPABASE_ENABLED || !isAuthenticated) && <RootStack.Group navigationKey="guest">
           <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
@@ -577,6 +623,8 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="Help" component={HelpScreen} />
         </RootStack.Group>}
       </RootStack.Navigator>
+      {canAccessApp && miniCall ? <CallMiniPlayer call={miniCall} onRestore={restoreMiniCall} onEnd={endMiniCall} /> : null}
+      </>
     </NavigationContainer>
   );
 }
