@@ -1045,3 +1045,11 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - A read-only source-contract inspection matched the newly added implementation anchors across native/web group calls, private video and chat separators. This is not a substitute for executing the Node test suite or device verification.
 - Latest source checkpoint is recorded in PR #417; no production changes or migrations.
 - **Next:** complete chat header/composer/attachment-sheet audit and call mini-player/navigation architecture; then obtain exact-head CI, platform builds, accessibility and two-account/device evidence before merge.
+
+
+**Latest continuation checkpoint — 2026-12-13**
+- Native and web group video now keep every connected participant represented in the video layout, even when a camera is disabled or a video track has not yet become available. Tiles show participant identity/avatar and truthful "Camera off" or "Connecting video…" state; the web layout also shows a waiting state when no remote participant has joined.
+- Added regression-contract assertions for native and web camera-off participant completeness.
+- The current scope remains frontend presentation/lifecycle work using the existing Supabase, native-call and LiveKit services. No backend schema/API change has been made or inferred necessary from this slice.
+- Mini-call overlay/navigation is still a design/architecture item, not implemented: the current direct-call route teardown ends media on route removal, so a persistent mini-player must keep the real call screen/session mounted and coordinate call termination, restore, Android back, OS interruptions and group-room teardown. Do not fake this with a visual overlay.
+- **Next action:** complete chat header/composer/attachment-sheet audit and design the safe persistent-call navigation contract before implementing mini-call behavior; then exact-head CI and platform/device acceptance.
