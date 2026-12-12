@@ -9,5 +9,6 @@ test('chat header distinguishes private and group conversations', () => {
   assert.ok(screen.includes("title={display.participant?.name || (display.isGroup ? 'Group conversation' : '…')}"));
   assert.ok(screen.includes('avatar={{'));
   assert.ok(screen.includes('isGroup: Boolean(display.isGroup)'));
+  assert.ok(screen.includes('online: SUPABASE_ENABLED ? peerOnline : Boolean(display.participant?.online)'));
   assert.ok(screen.includes("display.isGroup ? `${display.memberCount || ''} members`.trim()"));
 });
