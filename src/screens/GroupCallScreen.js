@@ -655,6 +655,16 @@ export default function GroupCallScreen({ route, navigation }) {
     return () => endRequest.remove();
   }, [directCallId]);
 
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: directCallId || connectionRef.current?.roomId });
+      }
+    });
+    return unsubscribe;
+  }, [navigation, directCallId]);
+
   const handleRoomConnected = useCallback(() => {
     if (nativeConnectedRef.current) return;
     if (isCaller && nativeCallId) {
