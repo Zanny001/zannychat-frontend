@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import ChatBubble from './ChatBubble';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -30,8 +30,17 @@ export default function ChatMessageRow({
 
   if (item?.type === 'day') {
     return (
-      <View style={{ alignItems: 'center', marginVertical: spacing.sm }}>
-        <Text style={[typography.small, { color: colors.textSecondary }]}>{item.label}</Text>
+      <View
+        accessible
+        accessibilityRole="text"
+        accessibilityLabel={item.label}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginVertical: spacing.md, paddingHorizontal: spacing.md }}
+      >
+        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle || colors.border }} />
+        <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surface }}>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{item.label}</Text>
+        </View>
+        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle || colors.border }} />
       </View>
     );
   }
