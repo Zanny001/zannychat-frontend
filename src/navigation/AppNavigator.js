@@ -166,6 +166,7 @@ function TabIcon({ name, color, size, focused, accent, cameraAccent, cameraForeg
 function MainTabNavigator() {
   const { colors } = useTheme();
   const [miniCall, setMiniCall] = useState(null);
+  const [currentRouteName, setCurrentRouteName] = useState(initialRouteName);
   const reducedMotion = useReducedMotion();
 
   return (
@@ -549,7 +550,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
   };
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={() => { if (pendingIncomingRef.current) { const pending = pendingIncomingRef.current; pendingIncomingRef.current = null; navigationRef.navigate('IncomingCall', pending); } }} theme={navTheme} linking={{ prefixes: ['zannychat://'], config: { screens: { PasswordReset: 'reset-password', JoinGroup: 'join-group', QRContact: 'contact/:userId', LiveStream: 'LiveStream', LiveReplay: 'LiveReplay' } } }}>
+    <NavigationContainer ref={navigationRef} onReady={() => { setCurrentRouteName(navigationRef.getCurrentRoute()?.name || initialRouteName); if (pendingIncomingRef.current) { const pending = pendingIncomingRef.current; pendingIncomingRef.current = null; navigationRef.navigate('IncomingCall', pending); } }} onStateChange={() => setCurrentRouteName(navigationRef.getCurrentRoute()?.name || '')} theme={navTheme} linking={{ prefixes: ['zannychat://'], config: { screens: { PasswordReset: 'reset-password', JoinGroup: 'join-group', QRContact: 'contact/:userId', LiveStream: 'LiveStream', LiveReplay: 'LiveReplay' } } }}>
       <>
       <RootStack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRouteName}>
         {(!SUPABASE_ENABLED || !isAuthenticated) && <RootStack.Group navigationKey="guest">
@@ -623,7 +624,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="Help" component={HelpScreen} />
         </RootStack.Group>}
       </RootStack.Navigator>
-      {canAccessApp && miniCall ? <CallMiniPlayer call={miniCall} onRestore={restoreMiniCall} onEnd={endMiniCall} /> : null}
+      {canAccessApp && miniCall && !['Call', 'GroupCall', 'IncomingCall', 'OutgoingCall'].includes(currentRouteName) ? <CallMiniPlayer call={miniCall} onRestore={restoreMiniCall} onEnd={endMiniCall} /> : null}
       </>
     </NavigationContainer>
   );
