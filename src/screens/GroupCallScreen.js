@@ -260,6 +260,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       </View>
 
       {(isVideo || tracks.length > 0) ? (
+        <>
         {pinnedVideoParticipant ? (
           <Pressable
             onPress={() => setPinnedParticipantId(null)}
@@ -327,6 +328,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             )
           }
         />
+        </>
       ) : (
         <View style={styles.audioStage}>
           <View
