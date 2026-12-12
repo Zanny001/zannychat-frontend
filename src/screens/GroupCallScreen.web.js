@@ -451,6 +451,27 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     : null;
   const featuredSpeaker = activeSpeaker || roomRef.current?.localParticipant || roomRef.current?.remoteParticipants?.values?.().next?.().value || null;
   const remoteVideoTracksView = remoteVideoTracks;
+  const localParticipant = roomRef.current?.localParticipant || null;
+  const remoteParticipants = roomRef.current ? Array.from(roomRef.current.remoteParticipants.values()) : [];
+  const videoParticipantEntries = [
+    ...(localParticipant ? [{
+      identity: localParticipant.identity,
+      participant: localParticipant,
+      track: !cameraOff ? localCameraTrack : null,
+      isLocal: true,
+      cameraOff: cameraOff || localParticipant.isCameraEnabled === false,
+    }] : []),
+    ...remoteParticipants.map((participant) => {
+      const publication = remoteVideoTracksView.find((entry) => entry.participant?.identity === participant.identity);
+      return {
+        identity: participant.identity,
+        participant,
+        track: publication && !publication.isMuted ? publication.track : null,
+        isLocal: false,
+        cameraOff: participant.isCameraEnabled === false || Boolean(publication?.isMuted),
+      };
+    }),
+  ];
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
@@ -496,15 +517,32 @@ export default function GroupCallScreenWeb({ route, navigation }) {
 
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
         <ScrollView contentContainerStyle={styles.videoGrid}>
-          {localCameraTrack && !cameraOff
-            ? <MediaTile track={localCameraTrack} name="You" local colors={colors} tileWidth={videoTileWidth} />
-            : <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Your camera is off</Text></View>}
-          {remoteVideoTracksView.map(({ track, participant, isMuted }) => (
-            isMuted
-              ? <View key={track.sid} style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>{participant?.name || participant?.identity || 'Participant'} camera is off</Text></View>
-              : <MediaTile key={track.sid} track={track} name={participant?.name || participant?.identity || 'Participant'} colors={colors} tileWidth={videoTileWidth} />
+          {videoParticipantEntries.map((entry) => (
+            entry.track ? (
+              <MediaTile
+                key={entry.identity}
+                track={entry.track}
+                name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'}
+                local={entry.isLocal}
+                colors={colors}
+                tileWidth={videoTileWidth}
+              />
+            ) : (
+              <View key={entry.identity} style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Avatar name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'} color={colors.primary} size={68} />
+                <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
+                <Text style={[typography.small, { color: colors.textSecondary }]}>
+                  {entry.cameraOff ? 'Camera off' : 'Connecting video…'}
+                </Text>
+              </View>
+            )
           ))}
-          {!remoteVideoTracksView.length ? <View style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="people" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other cameras…</Text></View> : null}
+          {videoParticipantEntries.length <= 1 ? (
+            <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Ionicons name="people" size={28} color={colors.textSecondary} />
+              <Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other participants…</Text>
+            </View>
+          ) : null}
         </ScrollView>
       ) : (
         <View style={styles.audioStage}>
