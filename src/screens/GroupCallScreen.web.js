@@ -391,7 +391,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       callType: connection?.callType || callType,
       status,
       isGroup: !directCallId,
-      endLabel: canEnd ? 'End call' : 'Leave call',
+      endLabel: canEnd ? 'End room' : 'Leave call',
     });
     navigation.push('Main');
   }, [directCallId, connection?.roomId, conversationName, callType, status, canEnd, navigation]);
