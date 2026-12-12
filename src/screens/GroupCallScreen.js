@@ -18,7 +18,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const room = useRoomContext();
   const { colors, typography, layout } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
-  const videoColumns = viewportWidth < 520 ? 1 : viewportWidth >= 1000 ? 3 : 2;
+  const videoColumns = viewportWidth < 360 ? 1 : viewportWidth >= 1000 ? 3 : 2;
   const cameraTracks = useTracks([Track.Source.Camera]);
   const participants = useParticipants();
   const [, setParticipantMediaRevision] = useState(0);
