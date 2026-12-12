@@ -26,8 +26,10 @@ Notifications.setNotificationHandler({
     const isSupportUpdate = notificationType === 'support_reply';
     const isStatusReply = notificationType === 'status_reply';
     const isStatusReaction = notificationType === 'status_reaction';
+    const isStatusCollaborationInvite = notificationType === 'status_collaboration_invitation';
     const statusActivityEnabled = (!isStatusReply || prefs.statusRepliesEnabled !== false)
-      && (!isStatusReaction || prefs.statusReactionsEnabled !== false);
+      && (!isStatusReaction || prefs.statusReactionsEnabled !== false)
+      && (!isStatusCollaborationInvite || prefs.statusCollaborationInvitesEnabled !== false);
     const supportUpdatesEnabled = prefs.supportUpdatesEnabled !== false;
     const quietNow = shouldQuietForegroundNotification(new Date(), prefs);
     return {
@@ -56,6 +58,7 @@ function buildServerPushPreferenceFields(prefs = {}) {
     support_updates_enabled: prefs.supportUpdatesEnabled !== false,
     status_replies_enabled: prefs.statusRepliesEnabled !== false,
     status_reactions_enabled: prefs.statusReactionsEnabled !== false,
+    status_collaboration_invites_enabled: prefs.statusCollaborationInvitesEnabled !== false,
     quiet_hours_enabled: Boolean(prefs.quietHoursEnabled),
     quiet_hours_start: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursStart || '') ? prefs.quietHoursStart : '22:00',
     quiet_hours_end: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursEnd || '') ? prefs.quietHoursEnd : '08:00',

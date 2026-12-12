@@ -100,3 +100,14 @@ test('Status activity notification taps open Updates and deduplicate by status a
   assert.match(service, /setNotificationChannelAsync\('status'/);
   assert.match(service, /setNotificationChannelAsync\('status-silent'/);
 });
+
+
+test('Status collaboration invitations have a separate local and server-side notification preference', () => {
+  const prefs = fs.readFileSync(new URL('../services/notificationPrefs.js', import.meta.url), 'utf8');
+  assert.match(prefs, /statusCollaborationInvitesEnabled: true/);
+  assert.match(screen, /label="Status collaboration invites"/);
+  assert.match(screen, /statusCollaborationInvitesEnabled/);
+  assert.match(screen, /statusCollaborationInvitesEnabled', 'quietHoursEnabled/);
+  assert.match(service, /status_collaboration_invites_enabled: prefs\.statusCollaborationInvitesEnabled !== false/);
+  assert.match(service, /isStatusCollaborationInvite = notificationType === 'status_collaboration_invitation'/);
+});

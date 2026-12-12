@@ -45,7 +45,7 @@ export default function NotificationsScreen({ navigation }) {
     setPrefs({ ...next });
     const storageError = getNotificationPrefsPersistenceError();
     setPersistenceError(storageError);
-    const preferenceKeys = ['soundEnabled', 'supportUpdatesEnabled', 'statusRepliesEnabled', 'statusReactionsEnabled', 'quietHoursEnabled', 'quietHoursStart', 'quietHoursEnd'];
+    const preferenceKeys = ['soundEnabled', 'supportUpdatesEnabled', 'statusRepliesEnabled', 'statusReactionsEnabled', 'statusCollaborationInvitesEnabled', 'quietHoursEnabled', 'quietHoursStart', 'quietHoursEnd'];
     const shouldSync = next.pushEnabled && Platform.OS !== 'web'
       && preferenceKeys.some((key) => Object.prototype.hasOwnProperty.call(patch || {}, key));
     if (shouldSync) {
@@ -227,6 +227,13 @@ export default function NotificationsScreen({ navigation }) {
             detail="Know when someone reacts to one of your Status updates"
             value={prefs.statusReactionsEnabled !== false}
             onValueChange={(v) => update({ statusReactionsEnabled: v })}
+          />
+          <PrefRow
+            icon="people-outline"
+            label="Status collaboration invites"
+            detail="Know when someone invites you to co-author a Status"
+            value={prefs.statusCollaborationInvitesEnabled !== false}
+            onValueChange={(v) => update({ statusCollaborationInvitesEnabled: v })}
           />
           <PrefRow
             icon="volume-high-outline"
