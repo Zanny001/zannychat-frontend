@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../components/Avatar';
@@ -16,6 +16,9 @@ const FALLBACK_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stu
 export default function CallScreenWeb({ route, navigation }) {
   const params = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
+  const { width: viewportWidth } = useWindowDimensions();
+  const selfViewWidth = Math.min(156, Math.max(104, viewportWidth * 0.29));
+  const selfViewHeight = Math.round(selfViewWidth * 1.42);
   const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor } = params;
   const initial = initialCall || { id: callId, conversation_id: conversationId, call_type: callType, status: 'accepted' };
   const [call, setCall] = useState(initial);
@@ -666,10 +669,32 @@ export default function CallScreenWeb({ route, navigation }) {
         ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true,
         style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' },
       }) : null}
-      {activeCallType === 'video' && localStream && !cameraOff ? React.createElement('video', {
-        ref: localVideoRef, autoPlay: true, playsInline: true, muted: true,
-        style: { position: 'absolute', right: 16, top: 76, width: 112, height: 160, objectFit: 'cover', borderRadius: 18, zIndex: 2, backgroundColor: '#242133' },
-      }) : null}
+      {(activeCallType === 'video' || call?.call_type === 'video') ? (
+        <View
+          accessible
+          accessibilityLabel={cameraOff ? 'Your video preview, camera off' : 'Your video preview'}
+          style={[
+            styles.localVideoFrame,
+            {
+              width: selfViewWidth,
+              height: selfViewHeight,
+              borderColor: hexToRgba(colors.textPrimary, 0.22),
+              backgroundColor: colors.surface,
+            },
+          ]}
+        >
+          {localStream && !cameraOff ? React.createElement('video', {
+            ref: localVideoRef, autoPlay: true, playsInline: true, muted: true,
+            style: { width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#242133' },
+          }) : (
+            <View style={styles.localVideoPlaceholder}>
+              <Avatar name="You" color={colors.primary} size={Math.round(selfViewWidth * 0.34)} />
+              <Text style={[typography.small, { color: colors.textSecondary }]}>Camera off</Text>
+            </View>
+          )}
+          <View style={styles.localVideoLabel}><Text style={styles.localVideoLabelText}>You</Text></View>
+        </View>
+      ) : null}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => endCall('ended')} accessibilityRole="button" accessibilityLabel="Close call">
           <Ionicons name="chevron-down" size={26} color={foreground} />
@@ -726,6 +751,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#11101A' },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addPeopleButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  localVideoFrame: { position: 'absolute', right: 16, top: 76, borderRadius: 20, overflow: 'hidden', borderWidth: 1, zIndex: 2, elevation: 5, shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  localVideoPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  localVideoLabel: { position: 'absolute', left: 7, top: 7, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.76)' },
+  localVideoLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   encryption: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.08)' },
   encryptionText: {},
   identity: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
