@@ -1,9 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, Alert, Share, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Share, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, Pressable, View, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
@@ -18,6 +19,28 @@ import { clearChannelPostDraft, saveChannelPostDraft } from '../utils/channelDra
 import { clearChannelPublishRequest, getChannelPublishRequest, markChannelPublishRequestComplete } from '../utils/channelPublishRequest';
 import { isCurrentChannelRequest } from '../utils/channelRequestGuard';
 import { filterChannelDirectory, getChannelDirectoryCounts } from '../utils/channelDirectory';
+
+function ChannelStatusShareVideo({ uri }) {
+  const player = useVideoPlayer(uri, (instance) => { instance.loop = false; });
+  return <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height: 220, borderRadius: 14 }} />;
+}
+
+function ChannelStatusShareCard({ share, colors, spacing, radii, typography }) {
+  if (!share) return null;
+  return (
+    <View style={{ marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.md || 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
+        <Ionicons name="aperture-outline" size={17} color={colors.primary} />
+        <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>SHARED STATUS</Text>
+      </View>
+      {share.text ? <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.xs }]}>{share.text}</Text> : null}
+      {share.mediaUrl && share.mediaKind === 'image' ? <Image source={{ uri: share.mediaUrl }} resizeMode="cover" accessibilityLabel="Shared Status image" style={{ width: '100%', height: 220, borderRadius: radii.md || 12 }} /> : null}
+      {share.mediaUrl && share.mediaKind === 'video' ? <ChannelStatusShareVideo uri={share.mediaUrl} /> : null}
+      {!share.mediaUrl && !share.text ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This Status is no longer available or has expired.</Text> : null}
+      <Text style={[typography.caption, { color: colors.textSecondary, marginTop: spacing.xs }]}>Status visibility and expiry still apply.</Text>
+    </View>
+  );
+}
 
 const QUICK_COMPOSER_EMOJIS = ['😀', '😂', '🥰', '😍', '😊', '🙏', '👍', '👏', '❤️', '🔥', '🎉', '💯', '✨', '😢', '😮', '🇳🇬'];
 
@@ -701,6 +724,7 @@ export default function ChannelsScreen({ navigation }) {
                 {post.is_pinned ? <Ionicons name="pin" size={16} color={colors.primary} accessibilityLabel="Pinned post" /> : null}
               </View>
               <Text style={[typography.body, { color: colors.textPrimary }]}>{post.body}</Text>
+              <ChannelStatusShareCard share={post.statusShare} colors={colors} spacing={spacing} radii={radii} typography={typography} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                 {['👍', '❤️', '😂', '😮', '👏'].map((emoji) => {
                   const count = post.reactionCounts?.[emoji] || 0;
