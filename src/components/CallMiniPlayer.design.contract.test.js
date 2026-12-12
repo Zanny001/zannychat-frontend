@@ -11,4 +11,7 @@ test('persistent call mini-player exposes accessible restore and end actions wit
   assert.ok(player.includes('Return to ${kind} with ${title}'));
   assert.ok(player.includes('isInterrupted'));
   assert.ok(player.includes('useSafeAreaInsets'));
+  assert.ok(player.includes("call.endLabel === 'End room'"));
+  assert.ok(player.includes('End room for everyone?'));
+  assert.ok(player.includes('Keep room'));
 });
