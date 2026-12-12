@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { StackActions } from '@react-navigation/native';
 import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +20,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const { width: viewportWidth } = useWindowDimensions();
   const selfViewWidth = Math.min(156, Math.max(104, viewportWidth * 0.29));
   const selfViewHeight = Math.round(selfViewWidth * 1.42);
-  const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor } = params;
+  const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor, avatarUrl } = params;
   const initial = initialCall || { id: callId, conversation_id: conversationId, call_type: callType, status: 'accepted' };
   const [call, setCall] = useState(initial);
   const [phase, setPhase] = useState('Connecting…');
@@ -55,6 +56,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const disconnectTimerRef = useRef(null);
   const upgradeNavigatedRef = useRef(false);
   const endingRef = useRef(false);
+  const minimizedRef = useRef(false);
 
   const immersiveVideo = activeCallType === 'video' || remoteVideoActive;
   const foreground = immersiveVideo ? '#FFFFFF' : colors.textPrimary;
@@ -138,6 +140,37 @@ export default function CallScreenWeb({ route, navigation }) {
     return true;
   }, [activeCallType, conversationId, navigation, navigateToConference, participantName]);
 
+  const returnFromCall = useCallback(() => {
+    const id = callRef.current?.id;
+    if (minimizedRef.current) {
+      minimizedRef.current = false;
+      DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
+      const state = navigation.getState?.();
+      const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
+      const popCount = callIndex >= 0 ? state.routes.length - callIndex : 2;
+      navigation.dispatch(StackActions.pop(Math.max(1, popCount)));
+      return;
+    }
+    navigation.goBack();
+  }, [navigation, route.key]);
+
+  const minimizeCall = useCallback(() => {
+    const current = callRef.current || call;
+    if (!current?.id || minimizedRef.current) return;
+    minimizedRef.current = true;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id: current.id,
+      routeName: 'Call',
+      title: participantName || 'ZannyChat contact',
+      callType: activeCallType,
+      status: phase,
+      avatarColor,
+      avatarUrl,
+      isGroup: false,
+    });
+    navigation.push('Main');
+  }, [call, navigation, participantName, activeCallType, phase, avatarColor, avatarUrl]);
+
   const endCall = useCallback((reason = 'ended') => {
     if (endingRef.current) return;
     endingRef.current = true;
@@ -146,7 +179,7 @@ export default function CallScreenWeb({ route, navigation }) {
     try { localStreamRef.current?.getTracks?.().forEach((track) => track.stop()); } catch (_) {}
     try { remoteStreamRef.current?.getTracks?.().forEach((track) => track.stop()); } catch (_) {}
     const current = callRef.current || call;
-    navigation.goBack();
+    returnFromCall();
     if (current?.id && ['ringing', 'accepted'].includes(current.status)) {
       const nextStatus = getCallEndStatus({ reason, isCaller, status: current.status });
       updateCallStatus(current.id, nextStatus)
@@ -155,7 +188,7 @@ export default function CallScreenWeb({ route, navigation }) {
           console.warn('[calls] local media stopped; call-end status will be reconciled after network recovery:', error?.message || error);
         });
     }
-  }, [call, isCaller, navigation]);
+  }, [call, isCaller, returnFromCall]);
 
   useEffect(() => {
     if (!navigation?.addListener) return undefined;
@@ -169,10 +202,37 @@ export default function CallScreenWeb({ route, navigation }) {
       updateCallStatus(current.id, nextStatus)
         .then((updated) => { callRef.current = { ...current, ...updated }; })
         .catch(() => {})
-        .finally(() => navigation.dispatch(event.data.action));
+        .finally(() => {
+          if (minimizedRef.current) {
+            minimizedRef.current = false;
+            DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: current.id });
+          }
+          navigation.dispatch(event.data.action);
+        });
     });
     return unsubscribe;
   }, [call, isCaller, navigation]);
+
+  useEffect(() => {
+    const focus = navigation.addListener('focus', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: callRef.current?.id });
+      }
+    });
+    return focus;
+  }, [navigation]);
+
+  useEffect(() => {
+    if (call?.id) DeviceEventEmitter.emit('zannychat:call-mini-player-status', { id: call.id, status: phase });
+  }, [call?.id, phase]);
+
+  useEffect(() => {
+    const endRequest = DeviceEventEmitter.addListener('zannychat:call-mini-player-end', ({ id } = {}) => {
+      if (id && id === callRef.current?.id && minimizedRef.current) endCall('ended');
+    });
+    return () => endRequest.remove();
+  }, [endCall]);
 
   useEffect(() => {
     activeRef.current = true;
@@ -365,7 +425,7 @@ export default function CallScreenWeb({ route, navigation }) {
                 callRef.current = { ...current, ...updated };
               } catch (_) {}
             }
-            if (activeRef.current) navigation.goBack();
+            if (activeRef.current) returnFromCall();
           }, 120_000);
         }
 
@@ -438,7 +498,7 @@ export default function CallScreenWeb({ route, navigation }) {
               const { data: latestCall, error: stateError } = await supabase.from('call_sessions').select('id,conversation_id,call_type,status,group_room_id').eq('id', next.id).maybeSingle();
               if (!stateError && (!latestCall || latestCall.status !== 'accepted' || latestCall.group_room_id)) {
                 if (latestCall?.group_room_id) await navigateToConference({ id: latestCall.group_room_id, conversation_id: latestCall.conversation_id, call_type: latestCall.call_type });
-                else { endingRef.current = true; navigation.goBack(); }
+                else { endingRef.current = true; returnFromCall(); }
                 return;
               }
               console.warn('[calls] LiveKit direct transport unavailable; retaining WebRTC fallback:', liveKitError?.message || liveKitError);
@@ -448,7 +508,7 @@ export default function CallScreenWeb({ route, navigation }) {
         } else if (isTerminalCallStatus(next.status)) {
           endingRef.current = true;
           setPhase(next.status === 'declined' ? 'Call declined' : next.status === 'missed' ? 'No answer' : 'Call ended');
-          setTimeout(() => { if (activeRef.current) navigation.goBack(); }, 700);
+          setTimeout(() => { if (activeRef.current) returnFromCall(); }, 700);
         }
       }, async () => {
         if (!supabase || !activeRef.current) return;
