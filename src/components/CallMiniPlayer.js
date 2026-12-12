@@ -72,7 +72,7 @@ export default function CallMiniPlayer({ call, onRestore, onEnd }) {
           <Pressable
             onPress={onEnd}
             accessibilityRole="button"
-            accessibilityLabel="End call"
+            accessibilityLabel={call.endLabel || 'End call'}
             hitSlop={8}
             style={({ pressed }) => [
               styles.end,
