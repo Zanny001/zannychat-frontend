@@ -141,6 +141,7 @@ test('web group video keeps every connected participant represented when video i
   assert.ok(web.includes('const videoParticipantEntries = ['));
   assert.ok(web.includes('...remoteParticipants.map((participant) => {'));
   assert.ok(web.includes('track: publication && !publication.isMuted ? publication.track : null'));
-  assert.ok(web.includes('entry.cameraOff ? \'Camera off\' : \'Connecting video…\''));
+  assert.ok(web.includes("entry.cameraOff ? (entry.isLocal ? 'Your camera is off'"));
+  assert.ok(web.includes("'Participant'} camera is off`) : 'Connecting video…'"));
   assert.ok(web.includes('Waiting for other participants…'));
 });
