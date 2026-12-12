@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DeviceEventEmitter, ActivityIndicator, Alert, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, ActivityIndicator, Alert, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RTCView, mediaDevices, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, MediaStream } from '@livekit/react-native-webrtc';
@@ -19,6 +19,9 @@ const FALLBACK_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stu
 
 export default function CallScreen({ route, navigation }) {
   const { colors, typography, resolvedMode, layout } = useTheme();
+  const { width: viewportWidth } = useWindowDimensions();
+  const selfViewWidth = Math.min(156, Math.max(104, viewportWidth * 0.29));
+  const selfViewHeight = Math.round(selfViewWidth * 1.42);
   const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor, nativeCallId = null, nativeRequestId = null } = route.params || {};
   const [activeCallType, setActiveCallType] = useState(initialCall?.call_type || callType);
   const [remoteVideoActive, setRemoteVideoActive] = useState(false);
@@ -633,7 +636,33 @@ export default function CallScreen({ route, navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: immersiveVideo ? '#11101A' : colors.background }]}>
       <StatusBar barStyle={!immersiveVideo && resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
       {remoteVideoActive && remoteStream ? <RTCView streamURL={remoteStream.toURL()} objectFit="cover" style={StyleSheet.absoluteFill} /> : null}
-      {activeCallType === 'video' && localStream && !cameraOff ? <RTCView streamURL={localStream.toURL()} mirror objectFit="cover" style={styles.localVideo} /> : null}
+      {(activeCallType === 'video' || call?.call_type === 'video') ? (
+        <View
+          accessible
+          accessibilityLabel={cameraOff ? 'Your video preview, camera off' : 'Your video preview'}
+          style={[
+            styles.localVideoFrame,
+            {
+              width: selfViewWidth,
+              height: selfViewHeight,
+              borderColor: hexToRgba(colors.textPrimary, 0.22),
+              backgroundColor: colors.surface,
+            },
+          ]}
+        >
+          {localStream && !cameraOff ? (
+            <RTCView streamURL={localStream.toURL()} mirror objectFit="cover" style={StyleSheet.absoluteFill} />
+          ) : (
+            <View style={styles.localVideoPlaceholder}>
+              <Avatar name="You" color={colors.primary} size={Math.round(selfViewWidth * 0.34)} />
+              <Text style={[typography.small, { color: colors.textSecondary }]}>Camera off</Text>
+            </View>
+          )}
+          <View style={styles.localVideoLabel}>
+            <Text style={styles.localVideoLabelText}>You</Text>
+          </View>
+        </View>
+      ) : null}
       <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
         <TouchableOpacity onPress={() => endCall(isCaller && call?.status === 'ringing' ? 'cancelled' : 'ended')} accessibilityRole="button" accessibilityLabel="Close call"><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : hexToRgba(colors.surface, 0.78), borderColor: colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
@@ -697,7 +726,10 @@ const styles = StyleSheet.create({
   error: { textAlign: 'center', marginTop: 16, maxWidth: 290 },
   retry: { padding: 10, marginTop: 8 },
   retryText: {},
-  localVideo: { position: 'absolute', right: 16, top: 76, width: 112, height: 160, borderRadius: 18, overflow: 'hidden', zIndex: 2 },
+  localVideoFrame: { position: 'absolute', right: 16, top: 76, borderRadius: 20, overflow: 'hidden', borderWidth: 1, zIndex: 2, elevation: 5, shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  localVideoPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  localVideoLabel: { position: 'absolute', left: 7, top: 7, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.76)' },
+  localVideoLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   bottom: { paddingHorizontal: 22, paddingBottom: 28, alignItems: 'center' },
   controlsRow: { width: '100%', maxWidth: layout.contentMaxWidth, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8, rowGap: 8, padding: 10, borderRadius: 28, borderWidth: 1, marginBottom: 20 },
   control: { width: 64, minWidth: 64, height: 68, minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4 },
