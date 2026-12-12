@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const screen = fs.readFileSync(new URL('./ChatScreen.js', import.meta.url), 'utf8');
+
+test('chat header distinguishes private and group conversations', () => {
+  assert.ok(screen.includes("eyebrow={display.isGroup ? 'GROUP CONVERSATION' : 'PRIVATE CONVERSATION'}"));
+  assert.ok(screen.includes("title={display.participant?.name || '…'}"));
+  assert.ok(screen.includes("display.isGroup ? `${display.memberCount || ''} members`.trim()"));
+});
