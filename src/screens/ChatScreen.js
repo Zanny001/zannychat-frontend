@@ -1309,7 +1309,7 @@ export default function ChatScreen({ route, navigation }) {
           name: display.participant?.name,
           color: display.participant?.avatarColor,
           imageUrl: display.participant?.avatarUrl,
-          online: peerOnline,
+          online: SUPABASE_ENABLED ? peerOnline : Boolean(display.participant?.online),
           isGroup: Boolean(display.isGroup),
           size: 42,
         }}
