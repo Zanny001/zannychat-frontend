@@ -25,18 +25,19 @@ function ChannelStatusShareVideo({ uri }) {
   return <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height: 220, borderRadius: 14 }} />;
 }
 
-function ChannelStatusShareCard({ share, colors, spacing, radii, typography }) {
-  if (!share) return null;
+function ChannelStatusShareCard({ share, statusId, colors, spacing, radii, typography }) {
+  if (!share && !statusId) return null;
   return (
     <View style={{ marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.md || 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
         <Ionicons name="aperture-outline" size={17} color={colors.primary} />
         <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>SHARED STATUS</Text>
       </View>
-      {share.text ? <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.xs }]}>{share.text}</Text> : null}
-      {share.mediaUrl && share.mediaKind === 'image' ? <Image source={{ uri: share.mediaUrl }} resizeMode="cover" accessibilityLabel="Shared Status image" style={{ width: '100%', height: 220, borderRadius: radii.md || 12 }} /> : null}
-      {share.mediaUrl && share.mediaKind === 'video' ? <ChannelStatusShareVideo uri={share.mediaUrl} /> : null}
-      {!share.mediaUrl && !share.text ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This Status is no longer available or has expired.</Text> : null}
+      {!share ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This Status is no longer available or has expired.</Text> : null}
+      {share?.text ? <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.xs }]}>{share.text}</Text> : null}
+      {share?.mediaUrl && share.mediaKind === 'image' ? <Image source={{ uri: share.mediaUrl }} resizeMode="cover" accessibilityLabel="Shared Status image" style={{ width: '100%', height: 220, borderRadius: radii.md || 12 }} /> : null}
+      {share?.mediaUrl && share.mediaKind === 'video' ? <ChannelStatusShareVideo uri={share.mediaUrl} /> : null}
+      {share && !share.mediaUrl && !share.text ? <Text style={[typography.caption, { color: colors.textSecondary }]}>This Status is no longer available or has expired.</Text> : null}
       <Text style={[typography.caption, { color: colors.textSecondary, marginTop: spacing.xs }]}>Status visibility and expiry still apply.</Text>
     </View>
   );
@@ -724,7 +725,7 @@ export default function ChannelsScreen({ navigation }) {
                 {post.is_pinned ? <Ionicons name="pin" size={16} color={colors.primary} accessibilityLabel="Pinned post" /> : null}
               </View>
               <Text style={[typography.body, { color: colors.textPrimary }]}>{post.body}</Text>
-              <ChannelStatusShareCard share={post.statusShare} colors={colors} spacing={spacing} radii={radii} typography={typography} />
+              <ChannelStatusShareCard share={post.statusShare} statusId={post.status_id} colors={colors} spacing={spacing} radii={radii} typography={typography} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                 {['👍', '❤️', '😂', '😮', '👏'].map((emoji) => {
                   const count = post.reactionCounts?.[emoji] || 0;
