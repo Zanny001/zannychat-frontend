@@ -125,3 +125,12 @@ test('web group video tiles adapt across phone, standard and wide viewports', ()
   assert.ok(web.includes('tileWidth={videoTileWidth}'));
   assert.ok(web.includes('width: videoTileWidth'));
 });
+
+
+test('native group video keeps every connected participant visible when their camera is off', () => {
+  assert.ok(screen.includes('const videoParticipants = participants.map((participant) => ({ participant, track: tracksByIdentity.get(participant.identity) || null }))'));
+  assert.ok(screen.includes('data={videoParticipants}'));
+  assert.ok(screen.includes('item.track ?'));
+  assert.ok(screen.includes('videoPlaceholder'));
+  assert.ok(screen.includes("item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'"));
+});
