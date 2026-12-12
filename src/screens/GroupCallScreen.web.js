@@ -513,7 +513,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         }
       });
     return () => { active = false; supabase.removeChannel(channel); };
-  }, [callType, conversationId, directCallId, navigation]);
+  }, [callType, conversationId, directCallId, navigation, returnFromCall]);
 
   const localCameraTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
   const activeSpeaker = activeSpeakerIdentity
