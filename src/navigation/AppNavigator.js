@@ -320,7 +320,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
     }
     const existingCallRoute = state?.routes?.find((item) => item.name === miniCall.routeName);
     if (existingCallRoute) {
-      navigationRef.navigate({ name: miniCall.routeName, key: existingCallRoute.key });
+      navigationRef.dispatch(StackActions.popTo(miniCall.routeName));
     }
   };
 
