@@ -589,11 +589,14 @@ export default function GroupCallScreen({ route, navigation }) {
     if (minimizedRef.current) {
       minimizedRef.current = false;
       DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
-      navigation.dispatch(StackActions.pop(2));
+      const state = navigation.getState?.();
+      const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
+      const popCount = callIndex >= 0 ? state.routes.length - callIndex : 2;
+      navigation.dispatch(StackActions.pop(Math.max(1, popCount)));
       return;
     }
     navigation.goBack();
-  }, [directCallId, navigation]);
+  }, [directCallId, navigation, route.key]);
 
   const minimizeCall = useCallback(() => {
     const id = directCallId || connectionRef.current?.roomId;
