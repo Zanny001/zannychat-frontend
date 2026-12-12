@@ -984,3 +984,26 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - The new production deployment for merge SHA `b4b9eee9eecc98e511d4b939376ce778f782465d` was BUILDING at this checkpoint. Verify READY state and production alias before calling it deployed.
 - Remaining calling nuance: the user confirmed clear two-way audio; a separate forced browser autoplay-denied then gesture-unlock scenario has not been explicitly confirmed by the user.
 - Voice-note playback/speed/seek acceptance and LIVE creator/viewer/guest lifecycle acceptance remain open.
+
+
+## Communication experience milestone — 2026-12-13
+
+**Scope:** Crown Aurora premium Chat, private audio, group audio, private video and group video experience, including their shared lifecycle and navigation.
+
+**Design contract:** `docs/COMMUNICATION_EXPERIENCE_DESIGN_SPEC_20261213.md`. This specification evolves the existing Signal & Thread semantic theme system, Royal Neon/Crown Aurora default mood, nine built-in moods, custom palettes, Manrope/Space Grotesk, Knot mark, accessibility and reduced-motion support. The 390 × 844 frame is a reference, not a device limit.
+
+**Repository checkpoint:** frontend `main` observed at `3036896c6cb0dbae60b4798d3d38421084f140e9`. Working branch: `feat/crown-aurora-communication-experience-20261213`. Design-spec commit: `bee69891c350733d480733fa1cbde679d47d7be5`.
+
+**Existing implementation to preserve:**
+- Chat: `src/screens/ChatScreen.js`, `src/hooks/useChatTimeline.js`, `src/hooks/useMessageOutbox.js`, `src/components/ChatMessageRow.js`, `src/components/InputBar.js`, and service-backed APIs. Existing capabilities include receipts, outbox/retry, attachments, voice notes, reactions, pins, drafts, saved messages, reversible history actions and account isolation.
+- Direct calls: `src/screens/IncomingCallScreen.js`, `src/screens/OutgoingCallScreen.js`, `src/screens/CallScreen.js`, `src/services/calls.js`, native call system and backend notification/reconciliation.
+- Group calls: `src/screens/GroupCallScreen.js`, LiveKit React Native/client integration and backend `/group-calls` contracts.
+- Call history/navigation: `src/screens/CallHistoryScreen.js`, `src/navigation/AppNavigator.js`, `CallRouteErrorBoundary`.
+- Existing call quality telemetry PR #408 and regression fixes #369, #370, #371 are merged and must remain intact.
+- Premium support/messaging PR #410 is merged and must not be duplicated.
+
+**Isolation and safety:** frontend Status PR #416 and paired backend Status PR #347 remain separate draft work. This milestone does not alter, merge or deploy those branches. No production migration, production feature-flag activation or production configuration change is authorized by this checkpoint. Preserve the near-zero budget; do not add paid dependencies without disclosure and approval. Do not claim E2EE unless the independently reviewed E2EE architecture has shipped.
+
+**Current status:** Design specification committed on the milestone branch. Functional source audit is in progress; no communication screen implementation changes or production deployment are claimed yet.
+
+**Next action:** complete source-level audit of ChatScreen and its hooks/components/services; direct-call state lifecycle and native surfaces; GroupCallScreen/LiveKit behavior; backend direct/group call routes, workers and authorization; relevant Supabase schema/RLS; existing workflows and platform tests. Record findings and a file-level change plan before editing shared call/chat source.
