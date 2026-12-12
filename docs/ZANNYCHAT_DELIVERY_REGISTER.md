@@ -1036,3 +1036,12 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - Latest commits include `9d9618c`, `94a2b09`, `d3cadae`, `64845e7`, `31a5ca7` and their contract tests. Full branch head is tracked by PR #417.
 - These are source changes only. No exact-head automated workflow run was returned in the GitHub Actions lookup; the Vercel check was pending at the previous checkpoint. Do not infer that source contracts have passed until CI reports the exact current head.
 - **Next:** finish the chat conversation visual audit (header, composer, message/media cards, search/selection/attachment sheets), inspect group video camera-off participant tiles and direct-call web/native state parity, then run all release checks on the final head.
+
+
+**Group-video participant completeness — 2026-12-13**
+- Native group video now builds the tile list from the complete LiveKit participant roster and joins each participant to their published camera track. Participants remain visible when their camera is off or their video is not yet available, with avatar-based placeholders and truthful camera/connecting labels.
+- Web group video now builds a complete participant tile list from the local participant and remote room participants, matching subscribed video tracks by participant identity. Camera-off/unavailable participants remain visible, and a waiting state appears when the room has no remote participant yet.
+- Added contract assertions for native and web participant completeness and placeholder states.
+- A read-only source-contract inspection matched the newly added implementation anchors across native/web group calls, private video and chat separators. This is not a substitute for executing the Node test suite or device verification.
+- Latest source checkpoint is recorded in PR #417; no production changes or migrations.
+- **Next:** complete chat header/composer/attachment-sheet audit and call mini-player/navigation architecture; then obtain exact-head CI, platform builds, accessibility and two-account/device evidence before merge.
