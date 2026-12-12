@@ -1303,8 +1303,16 @@ export default function ChatScreen({ route, navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: resolveChatCanvas(chatCanvasKey, colors.background) }}>
       <Header
         eyebrow={display.isGroup ? 'GROUP CONVERSATION' : 'PRIVATE CONVERSATION'}
-        title={display.participant?.name || '…'}
+        title={display.participant?.name || (display.isGroup ? 'Group conversation' : '…')}
         subtitle={subtitle}
+        avatar={{
+          name: display.participant?.name,
+          color: display.participant?.avatarColor,
+          imageUrl: display.participant?.avatarUrl,
+          online: peerOnline,
+          isGroup: Boolean(display.isGroup),
+          size: 42,
+        }}
         onTitlePress={!display.isGroup && display.participant?.id ? () => navigation.navigate('PeerProfile', { participant: display.participant, conversation: display }) : undefined}
         onBack={() => navigation.goBack()}
         right={
