@@ -18,6 +18,7 @@ import PasswordResetScreen from '../screens/PasswordResetScreen';
 import AuthRequiredScreen from '../screens/AuthRequiredScreen';
 import ChatListScreen from '../screens/ChatListScreen';
 import StatusUpdatesScreen from '../screens/StatusUpdatesScreen';
+import CreatorVerificationScreen from '../screens/CreatorVerificationScreen';
 import ChannelsScreen from '../screens/ChannelsScreen';
 import ChatScreen from '../screens/ChatScreen';
 import NewChatScreen from '../screens/NewChatScreen';
@@ -562,6 +563,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="PinnedMessages" component={PinnedMessagesScreen} />
           <RootStack.Screen name="ChatFolders" component={ChatFoldersScreen} />
           <RootStack.Screen name="StatusUpdates" component={StatusUpdatesScreen} />
+          <RootStack.Screen name="CreatorVerification" component={CreatorVerificationScreen} options={{ animation: 'slide_from_right' }} />
           <RootStack.Screen name="Polls" component={PollsScreen} />
           <RootStack.Screen name="Events" component={EventsScreen} />
           <RootStack.Screen name="ScheduledMessages" component={ScheduledMessagesScreen} />
