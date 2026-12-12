@@ -55,7 +55,7 @@ export default function CallMiniPlayer({ call, onRestore, onEnd }) {
               isGroup={isGroup}
             />
             <View style={styles.copy}>
-              <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{title}</Text>
+              <Text numberOfLines={1} style={[typography.body, { color: colors.textPrimary }]}>{title}</Text>
               <View style={styles.statusRow}>
                 <Ionicons
                   name={isInterrupted ? 'alert-circle-outline' : isVideo ? 'videocam' : 'call'}
