@@ -212,7 +212,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     ? videoParticipants.filter((entry) => entry.participant.identity !== pinnedParticipantId)
     : videoParticipants;
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
-  const featuredSpeaker = activeSpeaker || participants.find((participant) => participant.isLocal) || participants[0] || null;
+  const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null;
 
   useEffect(() => {
     if (pinnedParticipantId && !participants.some((participant) => participant.identity === pinnedParticipantId)) {
