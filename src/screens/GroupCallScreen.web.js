@@ -39,7 +39,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', connection: initialConnection = null } = route.params || {};
   const { colors, typography } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
-  const videoTileWidth = viewportWidth < 520 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
+  const videoTileWidth = viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
   const [connection, setConnection] = useState(null);
   const [status, setStatus] = useState('Connecting…');
   const [errorText, setErrorText] = useState('');
