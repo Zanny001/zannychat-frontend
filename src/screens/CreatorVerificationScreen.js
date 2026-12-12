@@ -226,6 +226,12 @@ export default function CreatorVerificationScreen({ navigation }) {
           <Text style={[typography.body, { color: colors.textPrimary, marginTop: 4 }]}>{badge.display_name} · {badge.applicant_type === 'business' ? badge.business_name || 'Business' : 'Creator'}</Text>
           <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 4 }]}>Verified {new Date(badge.verified_at).toLocaleDateString()}</Text>
         </GlassCard> : null}
+        {applicationStatus === 'rejected' || applicationStatus === 'withdrawn' ? <TouchableOpacity
+          onPress={() => { setApplicationId(null); setApplicationStatus('new'); setEvidenceCount(0); setReviewerNotes(''); setNotice('You can now prepare a new application.'); setError(''); }}
+          accessibilityRole="button" accessibilityLabel="Start a new publisher verification application"
+          style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md || 12, borderWidth: 1, borderColor: colors.primary, marginBottom: spacing.md }}>
+          <Text style={[typography.bodyStrong, { color: colors.primary }]}>Start a new application</Text>
+        </TouchableOpacity> : null}
         <GlassCard style={{ padding: spacing.md, marginBottom: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
             <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Application status</Text>
