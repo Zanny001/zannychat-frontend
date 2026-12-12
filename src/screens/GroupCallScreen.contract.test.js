@@ -145,3 +145,13 @@ test('web group video keeps every connected participant represented when video i
   assert.ok(web.includes("'Participant'} camera is off`) : 'Connecting video…'"));
   assert.ok(web.includes('Waiting for other participants…'));
 });
+
+
+test('native group video supports a locally pinned participant and clears stale pins when they leave', () => {
+  assert.ok(screen.includes('const [pinnedParticipantId, setPinnedParticipantId] = useState(null)'));
+  assert.ok(screen.includes('const pinnedVideoParticipant = videoParticipants.find'));
+  assert.ok(screen.includes('const galleryVideoParticipants = pinnedVideoParticipant'));
+  assert.ok(screen.includes('setPinnedParticipantId(null)'));
+  assert.ok(screen.includes('Unpin'));
+  assert.ok(screen.includes('Pin ${item.participant.name || item.participant.identity} video'));
+});
