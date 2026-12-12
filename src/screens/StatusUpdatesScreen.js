@@ -29,7 +29,7 @@ import { deleteStatusDraftMedia, persistStatusDraftMedia } from '../utils/status
 import { groupStatusUpdates } from '../utils/groupStatusUpdates';
 import { firstUnseenStatus, markStatusSeen, markStatusesSeen, readSeenStatusIds, retainActiveSeenStatusIds, unreadStatusCount, writeSeenStatusIds } from '../utils/statusSeen';
 import { readStatusDurationPreferences, writeStatusDurationPreferences } from '../utils/statusDurationStorage';
-import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, translateStatusText, suggestStatusCaptions, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, getStatusDiscoverySettings, setStatusDiscoveryEnabled, listPublicStatusFeed, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
+import { deleteStatus, listActiveStatuses, listStatusReactions, normalizeStatusText, publishPhotoStatus, publishVideoStatus, publishTextStatus, recordStatusView, reactToStatus, removeStatusReaction, listStatusReplies, sendStatusReply, listMutedStatusUsers, muteStatusUser, unmuteStatusUser, listStatusContacts, listStatusExclusions, setStatusExcludedUser, listStatusAudienceCircles, createStatusAudienceCircle, deleteStatusAudienceCircle, listStatusAudienceCircleMembers, replaceStatusAudienceCircleMembers, scheduleStatus, listScheduledStatuses, cancelScheduledStatus, archiveExpiredStatuses, listStatusArchives, deleteStatusArchive, listStatusHighlights, createStatusHighlight, deleteStatusHighlight, translateStatusText, suggestStatusCaptions, resolveStatusUserNames, subscribeToStatusChanges, refreshStatusMediaUrl, getStatusDiscoverySettings, setStatusDiscoveryEnabled, listPublicStatusFeed, listStatusCollaborationInvites, createStatusCollaborationInvite, respondStatusCollaborationInvite, revokeStatusCollaborationInvite, updateCollaborativeStatusText, STATUS_REACTIONS, STATUS_TEXT_LIMIT } from '../services/statusUpdates';
 
 function StatusVideo({ uri, height = '65%', paused = false, onError }) {
   const player = useVideoPlayer(uri, (instance) => { instance.loop = true; if (!paused) instance.play(); });
@@ -130,6 +130,17 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [sendingReply, setSendingReply] = useState(false);
   const [mutedUsers, setMutedUsers] = useState([]);
   const [statusUserNames, setStatusUserNames] = useState({});
+  const [collaborationInvites, setCollaborationInvites] = useState([]);
+  const [collaborationContacts, setCollaborationContacts] = useState([]);
+  const [collaborationModalOpen, setCollaborationModalOpen] = useState(false);
+  const [collaborationTarget, setCollaborationTarget] = useState(null);
+  const [collaborationContactId, setCollaborationContactId] = useState('');
+  const [collaborationCanEditText, setCollaborationCanEditText] = useState(true);
+  const [collaborationBusy, setCollaborationBusy] = useState(false);
+  const [collaborationError, setCollaborationError] = useState('');
+  const [collaborationEditOpen, setCollaborationEditOpen] = useState(false);
+  const [collaborationEditText, setCollaborationEditText] = useState('');
+  const [collaborationSavingText, setCollaborationSavingText] = useState(false);
   const [privacyContacts, setPrivacyContacts] = useState([]);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [privacyCentreOpen, setPrivacyCentreOpen] = useState(false);
@@ -186,6 +197,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
   const visibleFriendStatusGroups = friendStatusGroups.filter((group) => matchesStatusGroup(group) && matchesStatusFilter(group));
   const visibleGroupedStatuses = groupedStatuses.filter((group) => group.latest?.is_own || (matchesStatusGroup(group) && matchesStatusFilter(group)));
+  const pendingCollaborationInvites = collaborationInvites.filter((invite) => invite.role === 'collaborator' && invite.state === 'pending');
+  const managedCollaborationInvites = collaborationInvites.filter((invite) => invite.role === 'owner'
+    && invite.statusId === collaborationTarget?.id
+    && ['pending', 'accepted'].includes(invite.state));
   const discoverStatuses = statuses.filter((item) => !item.is_own && ['image', 'video'].includes(item.media_kind)).slice(0, 8);
   const statusComposerReady = Boolean(myProfile?.id) && statusDraftReady;
 
@@ -324,6 +339,17 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     // Privacy controls can contain account-specific contacts and selected
     // recipients. Close and clear them before the next account is loaded.
     setPrivacyContacts([]);
+    setCollaborationInvites([]);
+    setCollaborationContacts([]);
+    setCollaborationModalOpen(false);
+    setCollaborationTarget(null);
+    setCollaborationContactId('');
+    setCollaborationCanEditText(true);
+    setCollaborationBusy(false);
+    setCollaborationError('');
+    setCollaborationEditOpen(false);
+    setCollaborationEditText('');
+    setCollaborationSavingText(false);
     setPrivacyModalOpen(false);
     setPrivacyBusy(false);
     setPrivacyLoadError('');
@@ -1254,6 +1280,127 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     } finally { setPrivacyBusy(false); }
   };
 
+  const refreshStatusCollaborations = useCallback(async () => {
+    try {
+      const invites = await listStatusCollaborationInvites();
+      setCollaborationInvites(invites);
+      const ids = [...new Set((invites || []).flatMap((invite) => [invite.ownerId, invite.collaboratorId]).filter(Boolean))];
+      if (ids.length) {
+        const names = await resolveStatusUserNames(ids).catch(() => ({}));
+        setStatusUserNames((current) => ({ ...current, ...names }));
+      }
+      setCollaborationError('');
+    } catch (e) {
+      setCollaborationError(e?.message || 'Status collaborations are not available on this connection yet.');
+      setCollaborationInvites([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (myProfile?.id) refreshStatusCollaborations();
+  }, [myProfile?.id, refreshStatusCollaborations]);
+
+  const openCollaborationManager = async (status) => {
+    if (!status?.id || !status.is_own) return;
+    setCollaborationTarget(status);
+    setCollaborationContactId('');
+    setCollaborationCanEditText(true);
+    setCollaborationError('');
+    setCollaborationModalOpen(true);
+    setCollaborationBusy(true);
+    try {
+      const [contacts, invites] = await Promise.all([
+        listStatusContacts(),
+        listStatusCollaborationInvites(),
+      ]);
+      setCollaborationContacts(contacts || []);
+      setCollaborationInvites(invites || []);
+      const ids = [...new Set((invites || []).flatMap((invite) => [invite.ownerId, invite.collaboratorId]).filter(Boolean))];
+      if (ids.length) {
+        const names = await resolveStatusUserNames(ids).catch(() => ({}));
+        setStatusUserNames((current) => ({ ...current, ...names }));
+      }
+    } catch (e) {
+      setCollaborationError(e?.message || 'Could not load Status collaborators.');
+    } finally {
+      setCollaborationBusy(false);
+    }
+  };
+
+  const inviteSelectedCollaborator = async () => {
+    if (!collaborationTarget?.id || !collaborationContactId || collaborationBusy) return;
+    setCollaborationBusy(true);
+    setCollaborationError('');
+    try {
+      await createStatusCollaborationInvite(collaborationTarget.id, collaborationContactId, collaborationCanEditText);
+      setCollaborationContactId('');
+      await refreshStatusCollaborations();
+      Alert.alert('Invitation sent', 'Your contact can now accept or decline the Status collaboration invitation.');
+    } catch (e) {
+      setCollaborationError(e?.message || 'Could not send the collaboration invitation.');
+    } finally {
+      setCollaborationBusy(false);
+    }
+  };
+
+  const respondToCollaborationInvite = async (invite, accept) => {
+    if (!invite?.inviteId || collaborationBusy) return;
+    setCollaborationBusy(true);
+    setCollaborationError('');
+    try {
+      await respondStatusCollaborationInvite(invite.inviteId, accept);
+      await refreshStatusCollaborations();
+      await refresh();
+      if (accept) Alert.alert('Collaboration accepted', 'This Status is now available in your stories while it remains active.');
+    } catch (e) {
+      setCollaborationError(e?.message || 'Could not update the collaboration invitation.');
+      Alert.alert('Collaboration unavailable', e?.message || 'Refresh and try again.');
+    } finally {
+      setCollaborationBusy(false);
+    }
+  };
+
+  const revokeCollaborationInvite = (invite) => {
+    if (!invite?.inviteId || collaborationBusy) return;
+    Alert.alert('Revoke collaborator access?', 'This immediately removes the collaborator’s access to this Status.', [
+      { text: 'Keep access', style: 'cancel' },
+      { text: 'Revoke access', style: 'destructive', onPress: async () => {
+        setCollaborationBusy(true);
+        setCollaborationError('');
+        try {
+          await revokeStatusCollaborationInvite(invite.inviteId);
+          await refreshStatusCollaborations();
+        } catch (e) {
+          setCollaborationError(e?.message || 'Could not revoke collaborator access.');
+        } finally {
+          setCollaborationBusy(false);
+        }
+      } },
+    ]);
+  };
+
+  const openCollaborativeTextEditor = () => {
+    if (!viewing?.can_collaborate_edit_text || !viewing?.id) return;
+    setCollaborationEditText(String(viewing.text || ''));
+    setCollaborationEditOpen(true);
+  };
+
+  const saveCollaborativeText = async () => {
+    if (!viewing?.id || collaborationSavingText) return;
+    setCollaborationSavingText(true);
+    try {
+      const nextText = await updateCollaborativeStatusText(viewing.id, collaborationEditText);
+      setViewing((current) => current?.id === viewing.id ? { ...current, text: nextText } : current);
+      setStatuses((current) => current.map((item) => item.id === viewing.id ? { ...item, text: nextText } : item));
+      setCollaborationEditOpen(false);
+      Alert.alert('Caption updated', 'Your collaborative Status edit has been saved.');
+    } catch (e) {
+      Alert.alert('Could not update caption', e?.message || 'Please try again.');
+    } finally {
+      setCollaborationSavingText(false);
+    }
+  };
+
   const remove = (item) => Alert.alert('Delete status?', 'This removes your status immediately.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: async () => { try { await deleteStatus(item.id); setStatuses((old) => old.filter((s) => s.id !== item.id)); } catch (e) { Alert.alert('Could not delete status', e?.message || 'Please try again.'); } } },
@@ -1274,6 +1421,25 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       ListHeaderComponent={
         <View>
           {error ? <View style={{ padding: spacing.md, marginBottom: spacing.sm }}><Text style={[typography.body, { color: colors.textSecondary }]}>{error}</Text><TouchableOpacity onPress={refresh} accessibilityRole="button" accessibilityLabel="Refresh statuses" style={{ minHeight: 48, justifyContent: 'center', paddingVertical: spacing.md }}><Text style={[typography.bodyStrong, { color: colors.primary }]}>Try again</Text></TouchableOpacity></View> : null}
+          {pendingCollaborationInvites.length ? <View style={{ marginBottom: spacing.md, padding: spacing.md, borderRadius: radii.lg || 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm }}>
+              <Ionicons name="people-outline" size={20} color={colors.primary} />
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Co-author invitations</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>{pendingCollaborationInvites.length}</Text>
+            </View>
+            {pendingCollaborationInvites.map((invite) => <View key={invite.inviteId} style={{ paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs }}>
+              <Text style={[typography.body, { color: colors.textPrimary }]}>{statusUserNames[invite.ownerId] || 'A contact'} invited you to collaborate on a Status.</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{invite.canEditText ? 'Caption editing permission included' : 'View access only'}</Text>
+              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+                <TouchableOpacity onPress={() => respondToCollaborationInvite(invite, true)} disabled={collaborationBusy} accessibilityRole="button" accessibilityLabel="Accept Status collaboration invitation" style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.md || 12, backgroundColor: colors.primary, opacity: collaborationBusy ? 0.5 : 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#FFFFFF' }]}>Accept</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => respondToCollaborationInvite(invite, false)} disabled={collaborationBusy} accessibilityRole="button" accessibilityLabel="Decline Status collaboration invitation" style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.md || 12, borderWidth: 1, borderColor: colors.border, opacity: collaborationBusy ? 0.5 : 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>Decline</Text>
+                </TouchableOpacity>
+              </View>
+            </View>)}
+          </View> : null}
           <View style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md, marginBottom: spacing.md }}>
             <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
             <TextInput value={statusSearch} onChangeText={setStatusSearch} placeholder="Search stories by person or text" placeholderTextColor={colors.textSecondary} accessibilityLabel="Search stories by person or text" returnKeyType="search" style={[typography.body, { color: colors.textPrimary, flex: 1, minWidth: 0, paddingVertical: spacing.sm, paddingLeft: spacing.sm }]} />
@@ -1798,6 +1964,14 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <TouchableOpacity onPress={submitReply} disabled={sendingReply || !replyText.trim()} accessibilityRole="button" accessibilityLabel="Send status reply" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: '#9B7BFF', borderRadius: 24, opacity: sendingReply || !replyText.trim() ? 0.45 : 1 }}><Ionicons name="send" size={18} color="#FFFFFF" /></TouchableOpacity>
           </View> : null}
           {viewing?.is_own ? <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}><Text style={{ color: '#E8E0F7', fontSize: 12 }}>Your status · {viewing.view_count || 0} views</Text></View> : null}
+          {viewing?.is_own ? <TouchableOpacity onPress={() => openCollaborationManager(viewing)} accessibilityRole="button" accessibilityLabel="Manage Status co-authors" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
+            <Ionicons name="people-outline" size={17} color="#D7C8FF" />
+            <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Manage co-authors</Text>
+          </TouchableOpacity> : null}
+          {viewing?.can_collaborate_edit_text ? <TouchableOpacity onPress={openCollaborativeTextEditor} accessibilityRole="button" accessibilityLabel="Edit collaborative Status caption" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
+            <Ionicons name="create-outline" size={17} color="#D7C8FF" />
+            <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Edit caption</Text>
+          </TouchableOpacity> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.sm }}>
             <Text style={{ color: '#BDB5CC', fontSize: 11 }}>{reduceMotionEnabled && statusPaused ? 'Reduced motion is enabled · playback is paused' : 'Tap sides to navigate · Hold to pause'}</Text>
             <TouchableOpacity onPress={() => setStatusPaused((paused) => !paused)} accessibilityRole="button" accessibilityLabel={statusPaused ? 'Resume automatic status progression' : 'Pause automatic status progression'} style={{ minHeight: 40, paddingHorizontal: 12, justifyContent: 'center' }}><Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '600' }}>{statusPaused ? 'Resume' : 'Pause'}</Text></TouchableOpacity>
@@ -1809,6 +1983,75 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <TouchableOpacity onPress={() => changeStatusDuration(viewing.media_kind === 'image' ? 'image' : viewing.media_kind === 'video' ? 'video' : 'text', STATUS_DURATION_STEP_MS)} disabled={getStatusDurationMs(viewing, statusDurations) >= 60000} accessibilityRole="button" accessibilityLabel="Increase this Status display duration by five seconds" style={{ minWidth: 38, minHeight: 38, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add-circle-outline" size={19} color="#D7C8FF" /></TouchableOpacity>
           </View>
         </View> : null}
+      </View>
+    </Modal>
+    <Modal visible={collaborationModalOpen} transparent animationType="slide" onRequestClose={() => setCollaborationModalOpen(false)}>
+      <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
+        <View style={{ maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Status co-authors</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>You keep control of the audience and publishing.</Text>
+            </View>
+            <TouchableOpacity onPress={() => setCollaborationModalOpen(false)} accessibilityRole="button" accessibilityLabel="Close Status co-authors" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={23} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+          {collaborationError ? <Text accessibilityRole="alert" style={[typography.caption, { color: colors.danger || '#D94A5A', marginBottom: spacing.sm }]}>{collaborationError}</Text> : null}
+          <Text style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.xs }]}>Invite a contact</Text>
+          {collaborationBusy && !collaborationContacts.length ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} /> : null}
+          <ScrollView style={{ maxHeight: 190 }} keyboardShouldPersistTaps="handled">
+            {collaborationContacts.map((contact) => <TouchableOpacity key={contact.id} onPress={() => setCollaborationContactId(contact.id)} accessibilityRole="radio" accessibilityState={{ selected: collaborationContactId === contact.id }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: spacing.xs }}>
+              <Ionicons name={collaborationContactId === contact.id ? 'radio-button-on' : 'radio-button-off'} size={19} color={collaborationContactId === contact.id ? colors.primary : colors.textSecondary} />
+              <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>{contact.name || 'ZannyChat user'}</Text>
+            </TouchableOpacity>)}
+            {!collaborationBusy && !collaborationContacts.length ? <Text style={[typography.caption, { color: colors.textSecondary, paddingVertical: spacing.md }]}>No contacts are available to invite yet.</Text> : null}
+          </ScrollView>
+          <TouchableOpacity onPress={() => setCollaborationCanEditText((value) => !value)} accessibilityRole="switch" accessibilityState={{ checked: collaborationCanEditText }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Ionicons name={collaborationCanEditText ? 'checkbox' : 'square-outline'} size={20} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Allow caption editing</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Collaborators cannot change the audience or publish on your behalf.</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={inviteSelectedCollaborator} disabled={collaborationBusy || !collaborationContactId} accessibilityRole="button" accessibilityState={{ disabled: collaborationBusy || !collaborationContactId, busy: collaborationBusy }} style={{ minHeight: 48, borderRadius: radii.md || 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: collaborationBusy || !collaborationContactId ? 0.45 : 1, marginBottom: spacing.md }}>
+            {collaborationBusy ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#FFFFFF' }]}>Send invitation</Text>}
+          </TouchableOpacity>
+          <Text style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.xs }]}>Current collaborators</Text>
+          <ScrollView style={{ maxHeight: 190 }}>
+            {managedCollaborationInvites.map((invite) => {
+              const contact = collaborationContacts.find((item) => item.id === invite.collaboratorId);
+              const name = contact?.name || statusUserNames[invite.collaboratorId] || 'ZannyChat user';
+              return <View key={invite.inviteId} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: spacing.xs }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.body, { color: colors.textPrimary }]}>{name}</Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>{invite.state === 'accepted' ? 'Accepted' : 'Invitation pending'} · {invite.canEditText ? 'Can edit caption' : 'View only'}</Text>
+                </View>
+                <TouchableOpacity onPress={() => revokeCollaborationInvite(invite)} disabled={collaborationBusy} accessibilityRole="button" accessibilityLabel={'Revoke access for ' + name} style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.sm, opacity: collaborationBusy ? 0.5 : 1 }}>
+                  <Text style={[typography.caption, { color: colors.danger || '#D94A5A', fontWeight: '700' }]}>Revoke</Text>
+                </TouchableOpacity>
+              </View>;
+            })}
+            {!managedCollaborationInvites.length ? <Text style={[typography.caption, { color: colors.textSecondary, paddingVertical: spacing.md }]}>No collaborators have been invited to this Status.</Text> : null}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+    <Modal visible={collaborationEditOpen} transparent animationType="slide" onRequestClose={() => setCollaborationEditOpen(false)}>
+      <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
+            <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Edit Status caption</Text>
+            <TouchableOpacity onPress={() => setCollaborationEditOpen(false)} accessibilityRole="button" accessibilityLabel="Close caption editor" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={23} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+          <TextInput value={collaborationEditText} onChangeText={(value) => setCollaborationEditText(value.slice(0, STATUS_TEXT_LIMIT))} multiline maxLength={STATUS_TEXT_LIMIT} accessibilityLabel="Collaborative Status caption" placeholder="Edit the Status caption" placeholderTextColor={colors.textSecondary} style={[typography.body, { color: colors.textPrimary, minHeight: 120, maxHeight: 220, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md || 12, padding: spacing.md, textAlignVertical: 'top' }]} />
+          <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'right', marginTop: spacing.xs }]}>{collaborationEditText.length}/{STATUS_TEXT_LIMIT}</Text>
+          <TouchableOpacity onPress={saveCollaborativeText} disabled={collaborationSavingText || !collaborationEditText.trim()} accessibilityRole="button" accessibilityState={{ disabled: collaborationSavingText || !collaborationEditText.trim(), busy: collaborationSavingText }} style={{ minHeight: 48, marginTop: spacing.md, borderRadius: radii.md || 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: collaborationSavingText || !collaborationEditText.trim() ? 0.45 : 1 }}>
+            {collaborationSavingText ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Text style={[typography.bodyStrong, { color: colors.onPrimary || '#FFFFFF' }]}>Save caption</Text>}
+          </TouchableOpacity>
+        </View>
       </View>
     </Modal>
   </SafeAreaView>;
