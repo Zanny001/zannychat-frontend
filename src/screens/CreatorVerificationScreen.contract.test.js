@@ -47,4 +47,6 @@ test('channel and community feeds render shared Status media with expired-state 
   assert.match(channels, /ChannelStatusShareCard/);
   assert.match(channels, /ChannelStatusShareVideo/);
   assert.match(channels, /This Status is no longer available or has expired/);
+  assert.match(channels, /verifiedPublisher/);
+  assert.match(channels, /Verified creator/);
 });
