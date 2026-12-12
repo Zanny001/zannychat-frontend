@@ -134,3 +134,13 @@ test('native group video keeps every connected participant visible when their ca
   assert.ok(screen.includes('videoPlaceholder'));
   assert.ok(screen.includes("item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'"));
 });
+
+
+test('web group video keeps every connected participant represented when video is muted or unavailable', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('const videoParticipantEntries = ['));
+  assert.ok(web.includes('...remoteParticipants.map((participant) => {'));
+  assert.ok(web.includes('track: publication && !publication.isMuted ? publication.track : null'));
+  assert.ok(web.includes('entry.cameraOff ? \'Camera off\' : \'Connecting video…\''));
+  assert.ok(web.includes('Waiting for other participants…'));
+});
