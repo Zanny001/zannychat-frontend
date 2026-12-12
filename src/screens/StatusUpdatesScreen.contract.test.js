@@ -181,7 +181,7 @@ test('Immersive viewer exposes the existing confirmed mute flow for another acco
 });
 
 test('Immersive viewer can file a confirmed status report through the authenticated safety API', () => {
-  assert.ok(screen.includes('import { getCurrentUser, reportUser } from \'../services/api\';'));
+  assert.ok(screen.includes('import { getCurrentUser, reportUser, listChannels, shareStatusToChannel } from \'../services/api\';'));
   assert.ok(screen.includes('onPress={() => reportStatus(viewing)}'));
   assert.ok(screen.includes('accessibilityLabel="Report this status"'));
   assert.ok(screen.includes('Your report will be sent to ZannyChat for review.'));
