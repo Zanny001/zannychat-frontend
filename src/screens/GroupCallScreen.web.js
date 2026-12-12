@@ -10,6 +10,12 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 
+function getParticipantDisplayName(participant, fallback = 'Participant') {
+  const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
+  if (name) return name;
+  return participant?.isLocal ? 'You' : fallback;
+}
+
 function MediaTile({ track, name, local, colors, tileWidth }) {
   const elementRef = useRef(null);
   useEffect(() => {
@@ -505,7 +511,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               <View key={identity} style={[styles.rosterChip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <View style={[styles.rosterPresence, { backgroundColor: colors.online }]} />
                 <Text style={[typography.small, styles.rosterName, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {participant?.name || identity}{identity === roomRef.current?.localParticipant?.identity ? ' · You' : ''}
+                  {getParticipantDisplayName(participant, identity === roomRef.current?.localParticipant?.identity ? 'You' : 'Participant')}
                 </Text>
                 <Ionicons
                   name={participant?.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'}
@@ -533,20 +539,20 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             <TouchableOpacity
               onPress={() => setPinnedParticipantId(null)}
               accessibilityRole="button"
-              accessibilityLabel={`Unpin ${pinnedVideoParticipant.isLocal ? 'your video' : pinnedVideoParticipant.participant?.name || pinnedVideoParticipant.identity}`}
+              accessibilityLabel={`Unpin ${getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')}`}
               style={[styles.pinnedVideoTile, { backgroundColor: colors.surface, borderColor: colors.primary }]}
             >
               {pinnedVideoParticipant.track ? (
                 <MediaTile
                   track={pinnedVideoParticipant.track}
-                  name={pinnedVideoParticipant.isLocal ? 'You' : pinnedVideoParticipant.participant?.name || pinnedVideoParticipant.identity || 'Participant'}
+                  name={getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')}
                   local={pinnedVideoParticipant.isLocal}
                   colors={colors}
                   tileWidth="100%"
                 />
               ) : (
                 <View style={[styles.placeholderTile, { width: '100%', maxHeight: 420, backgroundColor: colors.surface, borderColor: colors.primary }]}>
-                  <Avatar name={pinnedVideoParticipant.isLocal ? 'You' : pinnedVideoParticipant.participant?.name || pinnedVideoParticipant.identity || 'Participant'} color={colors.primary} size={76} />
+                  <Avatar name={getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')} color={colors.primary} size={76} />
                   <Text style={[typography.small, { color: colors.textSecondary }]}>
                     {pinnedVideoParticipant.cameraOff ? 'Camera is off' : 'Connecting video…'}
                   </Text>
@@ -561,19 +567,19 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                 key={entry.identity}
                 onPress={() => setPinnedParticipantId(entry.identity)}
                 accessibilityRole="button"
-                accessibilityLabel={`Pin ${entry.isLocal ? 'your video' : entry.participant?.name || entry.identity} video`}
+                accessibilityLabel={`Pin ${getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')} video`}
               >
                 {entry.track ? (
                   <MediaTile
                     track={entry.track}
-                    name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'}
+                    name={getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')}
                     local={entry.isLocal}
                     colors={colors}
                     tileWidth={videoTileWidth}
                   />
                 ) : (
                   <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Avatar name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'} color={colors.primary} size={68} />
+                    <Avatar name={getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')} color={colors.primary} size={68} />
                     <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
                     <Text style={[typography.small, { color: colors.textSecondary }]}>
                       {entry.cameraOff ? (entry.isLocal ? 'Your camera is off' : `${entry.participant?.name || 'Participant'} camera is off`) : 'Connecting video…'}
@@ -593,9 +599,9 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       ) : (
         <View style={styles.audioStage}>
           <View style={[styles.speakerAvatarRing, { backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07), borderColor: activeSpeaker ? colors.primary : colors.border }]}>
-            {featuredSpeaker ? <Avatar name={featuredSpeaker.name || featuredSpeaker.identity || 'ZannyChat member'} color={colors.primary} size={104} /> : <Ionicons name="people" size={42} color={colors.textSecondary} />}
+            {featuredSpeaker ? <Avatar name={getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant')} color={colors.primary} size={104} /> : <Ionicons name="people" size={42} color={colors.textSecondary} />}
           </View>
-          <Text style={[typography.title, { color: colors.textPrimary }]}>{featuredSpeaker?.name || featuredSpeaker?.identity || (directCallId ? 'Voice call' : 'Voice conference')}</Text>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>{featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant') : (directCallId ? 'Voice call' : 'Voice conference')}</Text>
           <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}</Text>
