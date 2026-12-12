@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, DeviceEventEmitter, StyleSheet, View, Pressable, Text, Platform, Linking } from 'react-native';
+import { Animated, DeviceEventEmitter, StyleSheet, View, Platform, Linking } from 'react-native';
 import { NavigationContainer, DarkTheme, StackActions, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
