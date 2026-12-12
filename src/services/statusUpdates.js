@@ -891,6 +891,14 @@ export async function createCreatorVerificationApplication(application) {
   });
 }
 
+export async function updateCreatorVerificationApplication(applicationId, application) {
+  if (!BACKEND_ENABLED || !applicationId) throw new Error('Choose a valid verification draft.');
+  return backendFetch(`/creator-verification/applications/${encodeURIComponent(applicationId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(application || {}),
+  });
+}
+
 export async function getCreatorVerificationEvidenceUploadUrl(applicationId, file) {
   if (!BACKEND_ENABLED || !applicationId || !file) throw new Error('Choose an application and evidence file.');
   return backendFetch(`/creator-verification/applications/${encodeURIComponent(applicationId)}/evidence/upload-url`, {
