@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -10,7 +10,7 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 
-function MediaTile({ track, name, local, colors }) {
+function MediaTile({ track, name, local, colors, tileWidth }) {
   const elementRef = useRef(null);
   useEffect(() => {
     if (!track || !elementRef.current) return undefined;
@@ -28,7 +28,7 @@ function MediaTile({ track, name, local, colors }) {
     };
   }, [track, local]);
   return (
-    <View style={[styles.videoTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+    <View style={[styles.videoTile, { width: tileWidth, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
       <View ref={elementRef} style={styles.videoElement} />
       <View style={styles.videoName}><Text style={styles.videoNameText}>{name}</Text></View>
     </View>
@@ -38,6 +38,8 @@ function MediaTile({ track, name, local, colors }) {
 export default function GroupCallScreenWeb({ route, navigation }) {
   const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', connection: initialConnection = null } = route.params || {};
   const { colors, typography } = useTheme();
+  const { width: viewportWidth } = useWindowDimensions();
+  const videoTileWidth = viewportWidth < 520 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
   const [connection, setConnection] = useState(null);
   const [status, setStatus] = useState('Connecting…');
   const [errorText, setErrorText] = useState('');
@@ -495,12 +497,12 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
         <ScrollView contentContainerStyle={styles.videoGrid}>
           {localCameraTrack && !cameraOff
-            ? <MediaTile track={localCameraTrack} name="You" local colors={colors} />
-            : <View style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Your camera is off</Text></View>}
+            ? <MediaTile track={localCameraTrack} name="You" local colors={colors} tileWidth={videoTileWidth} />
+            : <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Your camera is off</Text></View>}
           {remoteVideoTracksView.map(({ track, participant, isMuted }) => (
             isMuted
               ? <View key={track.sid} style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>{participant?.name || participant?.identity || 'Participant'} camera is off</Text></View>
-              : <MediaTile key={track.sid} track={track} name={participant?.name || participant?.identity || 'Participant'} colors={colors} />
+              : <MediaTile key={track.sid} track={track} name={participant?.name || participant?.identity || 'Participant'} colors={colors} tileWidth={videoTileWidth} />
           ))}
           {!remoteVideoTracksView.length ? <View style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="people" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other cameras…</Text></View> : null}
         </ScrollView>
