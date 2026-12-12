@@ -90,7 +90,7 @@ test('native and web group calls expose guarded front and rear camera switching'
 
 test('group audio spotlights the actual active speaker with an accessible identity and state', () => {
   assert.ok(screen.includes('const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null'));
-  assert.ok(screen.includes('const featuredSpeaker = activeSpeaker || participants.find((participant) => participant.isLocal) || participants[0] || null'));
+  assert.ok(screen.includes('const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null'));
   assert.ok(screen.includes('<Avatar'));
   assert.ok(screen.includes('Speaking now'));
   assert.ok(screen.includes('You are speaking'));
