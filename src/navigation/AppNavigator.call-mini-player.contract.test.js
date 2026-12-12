@@ -9,6 +9,7 @@ test('root navigator owns the persistent call player and restores the existing c
   assert.ok(navigator.includes("'zannychat:call-mini-player-restored'"));
   assert.ok(navigator.includes("'zannychat:call-mini-player-end'"));
   assert.ok(navigator.includes('navigationRef.dispatch(StackActions.pop(1))'));
+  assert.ok(navigator.includes('navigationRef.dispatch(StackActions.popTo(miniCall.routeName))'));
   assert.ok(navigator.includes('<CallMiniPlayer'));
   assert.ok(navigator.includes("!['Call', 'GroupCall', 'IncomingCall', 'OutgoingCall'].includes(currentRouteName)"));
 });
