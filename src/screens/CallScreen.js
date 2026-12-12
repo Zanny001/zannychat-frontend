@@ -208,6 +208,10 @@ export default function CallScreen({ route, navigation }) {
         .catch(() => {})
         .finally(() => {
           if (nativeCallId) endNativeCall(nativeCallId).catch(() => {});
+          if (minimizedRef.current) {
+            minimizedRef.current = false;
+            DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: current.id });
+          }
           navigation.dispatch(event.data.action);
         });
     });
