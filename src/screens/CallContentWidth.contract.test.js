@@ -51,7 +51,7 @@ test('group-call tiles and participant chips surface the active speaker without 
   assert.ok(files.group.includes('item.participant.isSpeaking'));
   assert.ok(files.group.includes('SPEAKING'));
   assert.ok(files.group.includes("participant.isSpeaking ? 'volume-high' : 'person-circle-outline'"));
-  assert.ok(files.group.includes('accessibilityLabel={`${participant.name'));
+  assert.ok(files.group.includes('accessibilityLabel={`${getParticipantDisplayName(participant)}'));
   assert.ok(files.group.includes('borderColor: item.participant.isSpeaking ? colors.accent'));
 });
 
