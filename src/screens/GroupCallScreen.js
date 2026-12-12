@@ -750,6 +750,7 @@ export default function GroupCallScreen({ route, navigation }) {
             disabled={!connection}
             accessibilityRole="button"
             accessibilityLabel="Minimize call"
+            accessibilityHint={(connection?.callType || callType) === 'video' ? 'Video call controls' : 'Audio call controls'}
             hitSlop={10}
             style={({ pressed }) => [styles.minimizeButton, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.75 }, !connection && { opacity: 0.4 }]}
           >
