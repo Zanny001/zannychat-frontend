@@ -24,6 +24,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [, setParticipantMediaRevision] = useState(0);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
+  const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [isVideo, setIsVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const cameraSwitchInProgressRef = useRef(false);
@@ -206,8 +207,18 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const tracks = cameraTracks.filter(isTrackReference);
   const tracksByIdentity = new Map(tracks.map((track) => [track.participant.identity, track]));
   const videoParticipants = participants.map((participant) => ({ participant, track: tracksByIdentity.get(participant.identity) || null }));
+  const pinnedVideoParticipant = videoParticipants.find((entry) => entry.participant.identity === pinnedParticipantId) || null;
+  const galleryVideoParticipants = pinnedVideoParticipant
+    ? videoParticipants.filter((entry) => entry.participant.identity !== pinnedParticipantId)
+    : videoParticipants;
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
   const featuredSpeaker = activeSpeaker || participants.find((participant) => participant.isLocal) || participants[0] || null;
+
+  useEffect(() => {
+    if (pinnedParticipantId && !participants.some((participant) => participant.identity === pinnedParticipantId)) {
+      setPinnedParticipantId(null);
+    }
+  }, [participants, pinnedParticipantId]);
   const controlStyle = (pressed, active = false, destructive = false) => [
     styles.control,
     { backgroundColor: destructive ? colors.danger : active ? colors.primary : colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, shadowColor: destructive ? colors.danger : active ? colors.primary : colors.textPrimary, shadowOpacity: destructive || active ? 0.28 : 0.1, shadowRadius: active ? 13 : 7, shadowOffset: { width: 0, height: 5 }, elevation: active || destructive ? 5 : 2 },
@@ -249,15 +260,45 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       </View>
 
       {(isVideo || tracks.length > 0) ? (
+        {pinnedVideoParticipant ? (
+          <Pressable
+            onPress={() => setPinnedParticipantId(null)}
+            accessibilityRole="button"
+            accessibilityLabel={`Unpin ${pinnedVideoParticipant.participant.name || pinnedVideoParticipant.participant.identity}`}
+            style={[styles.pinnedTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary }]}
+          >
+            {pinnedVideoParticipant.track ? (
+              <VideoTrack trackRef={pinnedVideoParticipant.track} style={styles.video} />
+            ) : (
+              <View style={styles.videoPlaceholder}>
+                <Avatar name={pinnedVideoParticipant.participant.name || pinnedVideoParticipant.participant.identity || 'Participant'} color={colors.primary} size={76} />
+                <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
+                  {pinnedVideoParticipant.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
+                </Text>
+              </View>
+            )}
+            <View style={styles.tileCaption}>
+              <View style={styles.tileCaptionRow}>
+                <Text style={[styles.tileName, typography.small]} numberOfLines={1}>{pinnedVideoParticipant.participant.name || pinnedVideoParticipant.participant.identity}</Text>
+                <Text style={styles.speakingLabel}>PINNED · TAP TO UNPIN</Text>
+              </View>
+            </View>
+          </Pressable>
+        ) : null}
         <FlatList
           key={`group-video-grid-${videoColumns}`}
           style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1 }}
-          data={videoParticipants}
+          data={galleryVideoParticipants}
           keyExtractor={(item) => item.participant.identity}
           numColumns={videoColumns}
           contentContainerStyle={styles.tiles}
           renderItem={({ item }) => (
-            <View style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}>
+            <Pressable
+              onPress={() => setPinnedParticipantId(item.participant.identity)}
+              accessibilityRole="button"
+              accessibilityLabel={`Pin ${item.participant.name || item.participant.identity} video`}
+              style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}
+            >
               {item.track ? (
                 <VideoTrack trackRef={item.track} style={styles.video} />
               ) : (
@@ -271,13 +312,19 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               <View style={styles.tileCaption}>
                 <View style={styles.tileCaptionRow}><Text style={[styles.tileName, typography.small]} numberOfLines={1}>{item.participant.name || item.participant.identity}</Text>{item.participant.isSpeaking ? <Text style={styles.speakingLabel}>SPEAKING</Text> : null}</View>
               </View>
-            </View>
+            </Pressable>
           )}
           ListEmptyComponent={
+            pinnedVideoParticipant ? (
+              <View style={styles.videoEmpty}>
+                <Text style={[styles.empty, typography.body, { color: colors.textSecondary }]}>Pinned participant is in focus. Select the featured video to return to the gallery.</Text>
+              </View>
+            ) : (
             <View style={styles.videoEmpty}>
               <Ionicons name="videocam-off-outline" size={30} color={colors.textSecondary} />
               <Text style={[styles.empty, typography.body, { color: colors.textSecondary }]}>Waiting for participants to turn on video…</Text>
             </View>
+            )
           }
         />
       ) : (
@@ -662,6 +709,7 @@ const styles = StyleSheet.create({
   rosterName: { maxWidth: 150, fontSize: 11, fontWeight: '700' },
   tiles: { padding: 8, gap: 8, flexGrow: 1 },
   tile: { flex: 1, minHeight: 190, margin: 4, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  pinnedTile: { width: '100%', minHeight: 250, maxHeight: 420, borderRadius: 22, borderWidth: 2, overflow: 'hidden', marginHorizontal: 8, marginTop: 8 },
   video: { flex: 1, minHeight: 190 },
   videoPlaceholder: { flex: 1, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 10 },
   placeholderLabel: { textAlign: 'center', paddingHorizontal: 8 },
