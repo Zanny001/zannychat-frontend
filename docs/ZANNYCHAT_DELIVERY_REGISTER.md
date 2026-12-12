@@ -1025,3 +1025,14 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - Branch comparison: seven commits ahead of frontend `main`, zero behind; GitHub currently reports PR #417 mergeable. Vercel is the only reported check and was pending at the last check; no GitHub Actions workflow runs were returned for the inspected head.
 - These are source-level changes only. Native device rendering, screen-reader and orientation acceptance remain outstanding.
 - **Next:** audit and refine private-call video stage and call controls, then inspect group-video camera-off/participant placeholder behavior and align web/native responsive presentation without changing call-session or media transport semantics.
+
+
+**Private video and cross-platform group-call polish — 2026-12-13**
+- Native and web private video now use a viewport-scaled floating self-view with a clear "You" identity label and an intentional camera-off placeholder. The preview remains visible for a video-origin call when the user switches their camera off; the call itself is not ended or misrepresented.
+- Web group audio now subscribes to LiveKit `ActiveSpeakersChanged`, spotlights the actual speaker with identity/avatar and removes the listener during teardown.
+- Web group video tiles now adapt their width to narrow phone, standard and wide viewports, matching the native responsive intent.
+- Chat timeline day separators now use an accessible, theme-aware surface with balanced dividers instead of isolated plain text.
+- Added source-contract coverage for native/web private video self-view, web active-speaker listener lifecycle, responsive web group video and accessible chat date separators.
+- Latest commits include `9d9618c`, `94a2b09`, `d3cadae`, `64845e7`, `31a5ca7` and their contract tests. Full branch head is tracked by PR #417.
+- These are source changes only. No exact-head automated workflow run was returned in the GitHub Actions lookup; the Vercel check was pending at the previous checkpoint. Do not infer that source contracts have passed until CI reports the exact current head.
+- **Next:** finish the chat conversation visual audit (header, composer, message/media cards, search/selection/attachment sheets), inspect group video camera-off participant tiles and direct-call web/native state parity, then run all release checks on the final head.
