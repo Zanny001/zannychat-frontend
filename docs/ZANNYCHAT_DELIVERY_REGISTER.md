@@ -1007,3 +1007,12 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 **Current status:** Design specification committed on the milestone branch. Functional source audit is in progress; no communication screen implementation changes or production deployment are claimed yet.
 
 **Next action:** complete source-level audit of ChatScreen and its hooks/components/services; direct-call state lifecycle and native surfaces; GroupCallScreen/LiveKit behavior; backend direct/group call routes, workers and authorization; relevant Supabase schema/RLS; existing workflows and platform tests. Record findings and a file-level change plan before editing shared call/chat source.
+
+
+**Implementation checkpoint — 2026-12-13**
+- Added a speaker spotlight to the native group audio stage: the actual LiveKit active speaker is featured with an avatar, identity and explicit speaking state; when no participant is speaking, the stage falls back to the local participant/first available participant without fabricating activity.
+- Added a source-contract test covering active-speaker selection, speaker identity and the visible state.
+- Source files changed: `src/screens/GroupCallScreen.js`, `src/screens/GroupCallScreen.contract.test.js`.
+- Latest branch head: `05aa41b69dd9c60d86138c70f7d01447827d056c`; branch is four commits ahead of main and zero behind at the recorded comparison.
+- No workflow run was returned for the branch push checkpoint. Exact-head CI and runtime/device verification are still required. No merge or deployment has occurred.
+- **Next:** complete the group audio/video layout and lifecycle audit, then implement the highest-value responsive participant-stage improvements while preserving LiveKit join/leave, host authorization, camera/audio controls, heartbeat, cleanup and quality telemetry.
