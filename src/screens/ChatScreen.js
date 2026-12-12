@@ -1625,6 +1625,7 @@ export default function ChatScreen({ route, navigation }) {
         visible={activeSheet === 'attach'}
         title="Attach"
         options={attachOptions}
+        variant="grid"
         onClose={() => setActiveSheet(null)}
       />
 
