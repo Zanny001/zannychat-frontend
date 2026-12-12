@@ -237,7 +237,7 @@ export default function CreatorVerificationScreen({ navigation }) {
         <GlassCard style={{ padding: spacing.md }}>
           <Text style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.sm }]}>Applicant details</Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
-            {['individual', 'business'].map((type) => <TouchableOpacity key={type} onPress={() => setApplicantType(type)} disabled={!editable || busy} accessibilityRole="button" accessibilityState={{ selected: applicantType === type, disabled: !editable || busy }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md || 12, borderWidth: 1, borderColor: applicantType === type ? colors.primary : colors.border, backgroundColor: applicantType === type ? colors.surface : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            {['individual', 'business'].map((type) => <TouchableOpacity key={type} onPress={() => setApplicantType(type)} disabled={!editable || busy} accessibilityRole="button" accessibilityLabel={type === 'individual' ? 'Apply as an individual creator' : 'Apply as a business'} accessibilityState={{ selected: applicantType === type, disabled: !editable || busy }} style={{ flex: 1, minHeight: 44, borderRadius: radii.md || 12, borderWidth: 1, borderColor: applicantType === type ? colors.primary : colors.border, backgroundColor: applicantType === type ? colors.surface : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={[typography.bodyStrong, { color: applicantType === type ? colors.primary : colors.textSecondary }]}>{type === 'individual' ? 'Individual creator' : 'Business'}</Text>
             </TouchableOpacity>)}
           </View>
@@ -250,7 +250,7 @@ export default function CreatorVerificationScreen({ navigation }) {
           <View style={{ marginBottom: spacing.md }}>
             <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}>Evidence category</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-              {EVIDENCE_KINDS.map((item) => <TouchableOpacity key={item.key} onPress={() => setEvidenceKind(item.key)} disabled={!editable || busy} accessibilityRole="button" accessibilityState={{ selected: evidenceKind === item.key, disabled: !editable || busy }} style={{ borderRadius: 18, paddingHorizontal: spacing.sm, minHeight: 38, justifyContent: 'center', borderWidth: 1, borderColor: evidenceKind === item.key ? colors.primary : colors.border }}>
+              {EVIDENCE_KINDS.map((item) => <TouchableOpacity key={item.key} onPress={() => setEvidenceKind(item.key)} disabled={!editable || busy} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: evidenceKind === item.key, disabled: !editable || busy }} style={{ borderRadius: 18, paddingHorizontal: spacing.sm, minHeight: 38, justifyContent: 'center', borderWidth: 1, borderColor: evidenceKind === item.key ? colors.primary : colors.border }}>
                 <Text style={[typography.caption, { color: evidenceKind === item.key ? colors.primary : colors.textSecondary }]}>{item.label}</Text>
               </TouchableOpacity>)}
             </View>
