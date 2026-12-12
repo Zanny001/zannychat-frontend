@@ -456,7 +456,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       ? roomRef.current?.localParticipant
       : roomRef.current?.remoteParticipants?.get(activeSpeakerIdentity))
     : null;
-  const featuredSpeaker = activeSpeaker || roomRef.current?.localParticipant || roomRef.current?.remoteParticipants?.values?.().next?.().value || null;
+  const featuredSpeaker = activeSpeaker || roomRef.current?.remoteParticipants?.values?.().next?.().value || roomRef.current?.localParticipant || null;
   const remoteVideoTracksView = remoteVideoTracks;
   const localParticipant = roomRef.current?.localParticipant || null;
   const remoteParticipants = roomRef.current ? Array.from(roomRef.current.remoteParticipants.values()) : [];
