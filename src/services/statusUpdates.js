@@ -162,6 +162,24 @@ export async function listActiveStatuses() {
   // Defense in depth: never render another user's private-only status even if a query/RLS policy is misconfigured.
   // Supabase RLS must still enforce this rule server-side; this filter is not a security boundary.
   const rows = filterVisibleStatusRows(data || [], userId, [...mutedOwners], [...excludedOwners], selectedStatusIds);
+  const collaborationPermissions = new Map();
+  if (userId) {
+    try {
+      const { data: permissionRows, error: permissionError } = await supabase.rpc('list_my_status_collaboration_permissions');
+      if (!permissionError) {
+        for (const permission of permissionRows || []) {
+          collaborationPermissions.set(permission.status_id, {
+            canEditText: permission.can_edit_text === true,
+            ownerId: permission.owner_id || null,
+          });
+        }
+      } else if (!['PGRST202', '42883'].includes(permissionError.code)) {
+        console.warn('Status collaboration permissions could not be loaded');
+      }
+    } catch (_) {
+      // A missing collaboration migration must not break the ordinary Status feed.
+    }
+  }
   const ownedIds = rows.filter((row) => row.user_id === userId).map((row) => row.id);
   const counts = new Map();
   // Aggregate receipts in PostgreSQL instead of downloading every viewer row.
@@ -179,7 +197,14 @@ export async function listActiveStatuses() {
   }
   return Promise.all(rows.map(async (row) => {
     const isOwn = row.user_id === userId;
-    const base = { ...row, is_own: isOwn, view_count: isOwn ? (counts.get(row.id) || 0) : undefined };
+    const collaboration = collaborationPermissions.get(row.id);
+    const base = {
+      ...row,
+      is_own: isOwn,
+      view_count: isOwn ? (counts.get(row.id) || 0) : undefined,
+      can_collaborate_edit_text: collaboration?.canEditText === true,
+      collaboration_owner_id: collaboration?.ownerId || null,
+    };
     if (!['image', 'video'].includes(row.media_kind) || !row.media_path) return base;
     // Never mint a signed URL for a path that does not belong to this exact status row.
     if (!isSafeStatusMediaPath(row)) return { ...base, media_url: null };
@@ -789,4 +814,60 @@ export async function listPublicStatusFeed(limit = 20, before = null) {
     })),
     nextCursor: response?.nextCursor || null,
   };
+}
+
+
+export async function listStatusCollaborationInvites() {
+  if (!BACKEND_ENABLED) throw new Error('Status collaboration requires an authenticated backend connection.');
+  const response = await backendFetch('/status/collaboration/invites');
+  return Array.isArray(response?.invites) ? response.invites : [];
+}
+
+export async function createStatusCollaborationInvite(statusId, collaboratorId, canEditText = false) {
+  if (!BACKEND_ENABLED) throw new Error('Status collaboration requires an authenticated backend connection.');
+  if (!statusId || !collaboratorId || statusId === collaboratorId) {
+    throw new Error('Choose a valid Status and a different collaborator.');
+  }
+  const response = await backendFetch(`/status/collaboration/${encodeURIComponent(statusId)}/invites`, {
+    method: 'POST',
+    body: JSON.stringify({ collaboratorId, canEditText: canEditText === true }),
+  });
+  if (!response?.invite) throw new Error('The collaboration invitation was not created.');
+  return response.invite;
+}
+
+export async function respondStatusCollaborationInvite(inviteId, accept) {
+  if (!BACKEND_ENABLED) throw new Error('Status collaboration requires an authenticated backend connection.');
+  if (!inviteId || typeof accept !== 'boolean') throw new Error('Choose a valid collaboration decision.');
+  const response = await backendFetch(`/status/collaboration/invites/${encodeURIComponent(inviteId)}/respond`, {
+    method: 'PATCH',
+    body: JSON.stringify({ accept }),
+  });
+  if (!response?.invite) throw new Error('The collaboration decision could not be saved.');
+  return response.invite;
+}
+
+export async function revokeStatusCollaborationInvite(inviteId) {
+  if (!BACKEND_ENABLED) throw new Error('Status collaboration requires an authenticated backend connection.');
+  if (!inviteId) throw new Error('Choose a valid collaboration invitation.');
+  const response = await backendFetch(`/status/collaboration/invites/${encodeURIComponent(inviteId)}`, {
+    method: 'DELETE',
+  });
+  if (!response?.invite) throw new Error('The collaboration invitation could not be revoked.');
+  return response.invite;
+}
+
+export async function updateCollaborativeStatusText(statusId, text) {
+  if (!BACKEND_ENABLED) throw new Error('Status collaboration requires an authenticated backend connection.');
+  if (!statusId) throw new Error('Choose a valid Status.');
+  const normalized = normalizeStatusText(text);
+  if (!normalized || normalized.length > STATUS_TEXT_LIMIT) {
+    throw new Error(`Status text must contain 1–${STATUS_TEXT_LIMIT} characters.`);
+  }
+  const response = await backendFetch(`/status/collaboration/${encodeURIComponent(statusId)}/text`, {
+    method: 'PATCH',
+    body: JSON.stringify({ text: normalized }),
+  });
+  if (response?.updated !== true) throw new Error('The collaborative Status edit could not be saved.');
+  return normalized;
 }
