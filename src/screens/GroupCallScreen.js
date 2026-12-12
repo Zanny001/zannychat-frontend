@@ -240,7 +240,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             <View key={participant.identity} style={[styles.rosterChip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border || colors.surfaceAlt }]}>
               <View style={[styles.rosterPresence, { backgroundColor: colors.online }]} />
               <Text style={[styles.rosterName, typography.small, { color: colors.textPrimary }]} numberOfLines={1}>
-                {participant.name || participant.identity}{participant.isLocal ? ' · You' : ''}
+                {getParticipantDisplayName(participant)}
               </Text>
               <Ionicons
                 name={participant.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'}
@@ -265,14 +265,14 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <Pressable
             onPress={() => setPinnedParticipantId(null)}
             accessibilityRole="button"
-            accessibilityLabel={`Unpin ${pinnedVideoParticipant.participant.name || pinnedVideoParticipant.participant.identity}`}
+            accessibilityLabel={`Unpin ${getParticipantDisplayName(pinnedVideoParticipant.participant)}`}
             style={[styles.pinnedTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary }]}
           >
             {pinnedVideoParticipant.track ? (
               <VideoTrack trackRef={pinnedVideoParticipant.track} style={styles.video} />
             ) : (
               <View style={styles.videoPlaceholder}>
-                <Avatar name={pinnedVideoParticipant.participant.name || pinnedVideoParticipant.participant.identity || 'Participant'} color={colors.primary} size={76} />
+                <Avatar name={getParticipantDisplayName(pinnedVideoParticipant.participant)} color={colors.primary} size={76} />
                 <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
                   {pinnedVideoParticipant.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
                 </Text>
@@ -280,7 +280,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             )}
             <View style={styles.tileCaption}>
               <View style={styles.tileCaptionRow}>
-                <Text style={[styles.tileName, typography.small]} numberOfLines={1}>{pinnedVideoParticipant.participant.name || pinnedVideoParticipant.participant.identity}</Text>
+                <Text style={[styles.tileName, typography.small]} numberOfLines={1}>{getParticipantDisplayName(pinnedVideoParticipant.participant)}</Text>
                 <Text style={styles.speakingLabel}>PINNED · TAP TO UNPIN</Text>
               </View>
             </View>
@@ -297,21 +297,21 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             <Pressable
               onPress={() => setPinnedParticipantId(item.participant.identity)}
               accessibilityRole="button"
-              accessibilityLabel={`Pin ${item.participant.name || item.participant.identity} video`}
+              accessibilityLabel={`Pin ${getParticipantDisplayName(item.participant)} video`}
               style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}
             >
               {item.track ? (
                 <VideoTrack trackRef={item.track} style={styles.video} />
               ) : (
                 <View style={styles.videoPlaceholder}>
-                  <Avatar name={item.participant.name || item.participant.identity || 'Participant'} color={colors.primary} size={68} />
+                  <Avatar name={getParticipantDisplayName(item.participant)} color={colors.primary} size={68} />
                   <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
                     {item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
                   </Text>
                 </View>
               )}
               <View style={styles.tileCaption}>
-                <View style={styles.tileCaptionRow}><Text style={[styles.tileName, typography.small]} numberOfLines={1}>{item.participant.name || item.participant.identity}</Text>{item.participant.isSpeaking ? <Text style={styles.speakingLabel}>SPEAKING</Text> : null}</View>
+                <View style={styles.tileCaptionRow}><Text style={[styles.tileName, typography.small]} numberOfLines={1}>{getParticipantDisplayName(item.participant)}</Text>{item.participant.isSpeaking ? <Text style={styles.speakingLabel}>SPEAKING</Text> : null}</View>
               </View>
             </Pressable>
           )}
@@ -343,7 +343,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           >
             {featuredSpeaker ? (
               <Avatar
-                name={featuredSpeaker.name || featuredSpeaker.identity || 'ZannyChat member'}
+                name={getParticipantDisplayName(featuredSpeaker, directCall ? 'Contact' : 'Participant')}
                 color={colors.primary}
                 size={104}
               />
@@ -352,7 +352,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             )}
           </View>
           <Text style={[styles.audioTitle, typography.title, { color: colors.textPrimary }]}>
-            {featuredSpeaker?.name || featuredSpeaker?.identity || (directCall ? 'Voice call' : 'Group audio call')}
+            {featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCall ? 'Contact' : 'Participant') : (directCall ? 'Voice call' : 'Group audio call')}
           </Text>
           <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
@@ -363,7 +363,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>Everyone in the room can hear you when your microphone is on.</Text>
           <View style={styles.participantList}>
             {participants.map((participant) => (
-              <View key={participant.identity} accessibilityRole="text" accessibilityLabel={`${participant.name || participant.identity}${participant.isLocal ? ' (you)' : ''}${participant.isSpeaking ? ', speaking' : ''}`} style={[styles.participantChip, { backgroundColor: participant.isSpeaking ? hexToRgba(colors.primary, 0.12) : colors.surfaceAlt, borderColor: participant.isSpeaking ? colors.primary : colors.border || colors.surfaceAlt }]}>
+              <View key={participant.identity} accessibilityRole="text" accessibilityLabel={`${getParticipantDisplayName(participant)}${participant.isSpeaking ? ', speaking' : ''}`} style={[styles.participantChip, { backgroundColor: participant.isSpeaking ? hexToRgba(colors.primary, 0.12) : colors.surfaceAlt, borderColor: participant.isSpeaking ? colors.primary : colors.border || colors.surfaceAlt }]}>
                 <Ionicons name={participant.isSpeaking ? 'volume-high' : 'person-circle-outline'} size={18} color={participant.isSpeaking ? colors.primary : colors.textSecondary} />
                 <Text style={[styles.participantName, typography.small, { color: colors.textPrimary }]} numberOfLines={1}>
                   {participant.name || participant.identity}
@@ -439,6 +439,12 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       </View>
     </View>
   );
+}
+
+function getParticipantDisplayName(participant, fallback = 'Participant') {
+  const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
+  if (name) return name;
+  return participant?.isLocal ? 'You' : fallback;
 }
 
 export default function GroupCallScreen({ route, navigation }) {
