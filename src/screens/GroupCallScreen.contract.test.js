@@ -27,7 +27,7 @@ test('group call surfaces participant presence and live connection recovery stat
   assert.ok(screen.includes('RoomEvent.Reconnecting'));
   assert.ok(screen.includes('RoomEvent.Reconnected'));
   assert.ok(screen.includes('participants.length'));
-  assert.ok(screen.includes('participant.name || participant.identity'));
+  assert.ok(screen.includes('getParticipantDisplayName(participant)'));
 });
 
 test('group call actions use accessible Pressable controls with selected and pressed feedback', () => {
@@ -165,4 +165,13 @@ test('web group video supports a local featured participant and clears the pin w
   assert.ok(web.includes('setPinnedParticipantId(null)'));
   assert.ok(web.includes('pinnedVideoTile'));
   assert.ok(web.includes('Unpin'));
+});
+
+
+test('native and web group-call UI never falls back to raw participant identity identifiers', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('function getParticipantDisplayName(participant, fallback = \'Participant\')'));
+    assert.ok(source.includes("return participant?.isLocal ? 'You' : fallback"));
+  }
 });
