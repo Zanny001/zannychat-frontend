@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const nativeCall = fs.readFileSync(new URL('./CallScreen.js', import.meta.url), 'utf8');
+const webCall = fs.readFileSync(new URL('./CallScreen.web.js', import.meta.url), 'utf8');
+const nativeGroup = fs.readFileSync(new URL('./GroupCallScreen.js', import.meta.url), 'utf8');
+const webGroup = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+
+test('private audio/video routes keep their existing session mounted while minimized on native and web', () => {
+  for (const source of [nativeCall, webCall]) {
+    assert.ok(source.includes("routeName: 'Call'"));
+    assert.ok(source.includes("DeviceEventEmitter.emit('zannychat:call-mini-player'"));
+    assert.ok(source.includes("navigation.push('Main')"));
+    assert.ok(source.includes("'zannychat:call-mini-player-end'"));
+    assert.ok(source.includes('StackActions.pop'));
+    assert.ok(source.includes("disabled={phase !== 'Connected'}"));
+  }
+});
+
+test('group audio/video routes support minimize, restore and host-aware leave/end on native and web', () => {
+  for (const source of [nativeGroup, webGroup]) {
+    assert.ok(source.includes("routeName: 'GroupCall'"));
+    assert.ok(source.includes("DeviceEventEmitter.emit('zannychat:call-mini-player'"));
+    assert.ok(source.includes("navigation.push('Main')"));
+    assert.ok(source.includes("'zannychat:call-mini-player-end'"));
+    assert.ok(source.includes('endLabel: canEnd ?'));
+    assert.ok(source.includes('StackActions.pop'));
+  }
+});
