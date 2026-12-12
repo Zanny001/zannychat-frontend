@@ -7,6 +7,7 @@ import { backendFetch } from '../services/backendClient';
 import { supabase } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
 import CallInvitePicker from '../components/CallInvitePicker';
+import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 
 function MediaTile({ track, name, local, colors }) {
@@ -47,6 +48,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const cameraSwitchInProgressRef = useRef(false);
   const [remoteVideoTracks, setRemoteVideoTracks] = useState([]);
   const [participantIds, setParticipantIds] = useState([]);
+  const [activeSpeakerIdentity, setActiveSpeakerIdentity] = useState(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
@@ -139,6 +141,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
     room.on(RoomEvent.ParticipantConnected, refreshParticipants);
     room.on(RoomEvent.ParticipantDisconnected, refreshParticipants);
+    const onActiveSpeakersChanged = (speakers) => {
+      if (active) setActiveSpeakerIdentity(speakers?.[0]?.identity || null);
+    };
+    room.on(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => setAudioBlocked(!room.canPlaybackAudio));
     room.on(RoomEvent.Reconnecting, () => { if (active) setStatus('Reconnecting…'); });
     room.on(RoomEvent.Reconnected, () => { if (active) setStatus('Connected'); });
@@ -222,6 +228,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     return () => {
       active = false;
       activeRef.current = false;
+      room.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
       room.removeAllListeners();
       for (const [trackSid, element] of remoteAudioTracksRef.current) {
         try {
@@ -435,6 +442,12 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   }, [callType, conversationId, directCallId, navigation]);
 
   const localCameraTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+  const activeSpeaker = activeSpeakerIdentity
+    ? (activeSpeakerIdentity === roomRef.current?.localParticipant?.identity
+      ? roomRef.current?.localParticipant
+      : roomRef.current?.remoteParticipants?.get(activeSpeakerIdentity))
+    : null;
+  const featuredSpeaker = activeSpeaker || roomRef.current?.localParticipant || roomRef.current?.remoteParticipants?.values?.().next?.().value || null;
   const remoteVideoTracksView = remoteVideoTracks;
 
   return (
@@ -493,8 +506,14 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         </ScrollView>
       ) : (
         <View style={styles.audioStage}>
-          <View style={[styles.audioOrb, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="people" size={44} color={colors.primary} /></View>
-          <Text style={[typography.title, { color: colors.textPrimary }]}>{directCallId ? 'Voice call' : 'Voice conference'}</Text>
+          <View style={[styles.speakerAvatarRing, { backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07), borderColor: activeSpeaker ? colors.primary : colors.border }]}>
+            {featuredSpeaker ? <Avatar name={featuredSpeaker.name || featuredSpeaker.identity || 'ZannyChat member'} color={colors.primary} size={104} /> : <Ionicons name="people" size={42} color={colors.textSecondary} />}
+          </View>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>{featuredSpeaker?.name || featuredSpeaker?.identity || (directCallId ? 'Voice call' : 'Voice conference')}</Text>
+          <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
+            <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
+            <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}</Text>
+          </View>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{participantIds.length || 1} participants connected</Text>
         </View>
       )}
@@ -568,7 +587,8 @@ const styles = StyleSheet.create({
   videoNameText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   placeholderTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 9 },
   audioStage: { flex: 1, minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  audioOrb: { width: 116, height: 116, borderRadius: 58, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  speakerAvatarRing: { width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  speakerStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   hiddenAudio: { width: 0, height: 0, overflow: 'hidden' },
   audioUnlock: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 13, marginBottom: 8 },
   controls: { width: '100%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 9, marginHorizontal: 12, marginBottom: 14, paddingHorizontal: 12, paddingVertical: 14, borderWidth: 1, borderRadius: 28 },
