@@ -51,6 +51,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [remoteVideoTracks, setRemoteVideoTracks] = useState([]);
   const [participantIds, setParticipantIds] = useState([]);
   const [activeSpeakerIdentity, setActiveSpeakerIdentity] = useState(null);
+  const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
@@ -472,6 +473,17 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       };
     }),
   ];
+  const pinnedVideoParticipant = videoParticipantEntries.find((entry) => entry.identity === pinnedParticipantId) || null;
+  const galleryVideoParticipantEntries = pinnedVideoParticipant
+    ? videoParticipantEntries.filter((entry) => entry.identity !== pinnedParticipantId)
+    : videoParticipantEntries;
+
+  useEffect(() => {
+    if (pinnedParticipantId && !participantIds.includes(pinnedParticipantId)) {
+      setPinnedParticipantId(null);
+    }
+  }, [participantIds, pinnedParticipantId]);
+
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
@@ -516,34 +528,68 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       {errorText ? <Text style={[typography.small, styles.error, { color: colors.danger }]}>{errorText}</Text> : null}
 
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
-        <ScrollView contentContainerStyle={styles.videoGrid}>
-          {videoParticipantEntries.map((entry) => (
-            entry.track ? (
-              <MediaTile
-                key={entry.identity}
-                track={entry.track}
-                name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'}
-                local={entry.isLocal}
-                colors={colors}
-                tileWidth={videoTileWidth}
-              />
-            ) : (
-              <View key={entry.identity} style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Avatar name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'} color={colors.primary} size={68} />
-                <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
-                <Text style={[typography.small, { color: colors.textSecondary }]}>
-                  {entry.cameraOff ? (entry.isLocal ? 'Your camera is off' : `${entry.participant?.name || 'Participant'} camera is off`) : 'Connecting video…'}
-                </Text>
-              </View>
-            )
-          ))}
-          {videoParticipantEntries.length <= 1 ? (
-            <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Ionicons name="people" size={28} color={colors.textSecondary} />
-              <Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other participants…</Text>
-            </View>
+        <>
+          {pinnedVideoParticipant ? (
+            <TouchableOpacity
+              onPress={() => setPinnedParticipantId(null)}
+              accessibilityRole="button"
+              accessibilityLabel={`Unpin ${pinnedVideoParticipant.isLocal ? 'your video' : pinnedVideoParticipant.participant?.name || pinnedVideoParticipant.identity}`}
+              style={[styles.pinnedVideoTile, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+            >
+              {pinnedVideoParticipant.track ? (
+                <MediaTile
+                  track={pinnedVideoParticipant.track}
+                  name={pinnedVideoParticipant.isLocal ? 'You' : pinnedVideoParticipant.participant?.name || pinnedVideoParticipant.identity || 'Participant'}
+                  local={pinnedVideoParticipant.isLocal}
+                  colors={colors}
+                  tileWidth="100%"
+                />
+              ) : (
+                <View style={[styles.placeholderTile, { width: '100%', maxHeight: 420, backgroundColor: colors.surface, borderColor: colors.primary }]}>
+                  <Avatar name={pinnedVideoParticipant.isLocal ? 'You' : pinnedVideoParticipant.participant?.name || pinnedVideoParticipant.identity || 'Participant'} color={colors.primary} size={76} />
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>
+                    {pinnedVideoParticipant.cameraOff ? 'Camera is off' : 'Connecting video…'}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.pinLabel}><Text style={styles.pinLabelText}>PINNED · TAP TO UNPIN</Text></View>
+            </TouchableOpacity>
           ) : null}
-        </ScrollView>
+          <ScrollView contentContainerStyle={styles.videoGrid}>
+            {galleryVideoParticipantEntries.map((entry) => (
+              <TouchableOpacity
+                key={entry.identity}
+                onPress={() => setPinnedParticipantId(entry.identity)}
+                accessibilityRole="button"
+                accessibilityLabel={`Pin ${entry.isLocal ? 'your video' : entry.participant?.name || entry.identity} video`}
+              >
+                {entry.track ? (
+                  <MediaTile
+                    track={entry.track}
+                    name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'}
+                    local={entry.isLocal}
+                    colors={colors}
+                    tileWidth={videoTileWidth}
+                  />
+                ) : (
+                  <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <Avatar name={entry.isLocal ? 'You' : entry.participant?.name || entry.identity || 'Participant'} color={colors.primary} size={68} />
+                    <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>
+                      {entry.cameraOff ? (entry.isLocal ? 'Your camera is off' : `${entry.participant?.name || 'Participant'} camera is off`) : 'Connecting video…'}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            ))}
+            {galleryVideoParticipantEntries.length <= 1 && !pinnedVideoParticipant ? (
+              <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Ionicons name="people" size={28} color={colors.textSecondary} />
+                <Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other participants…</Text>
+              </View>
+            ) : null}
+          </ScrollView>
+        </>
       ) : (
         <View style={styles.audioStage}>
           <View style={[styles.speakerAvatarRing, { backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07), borderColor: activeSpeaker ? colors.primary : colors.border }]}>
@@ -621,6 +667,9 @@ const styles = StyleSheet.create({
   rosterPresence: { width: 6, height: 6, borderRadius: 3 },
   rosterName: { maxWidth: 150, fontSize: 11, fontWeight: '700' },
   videoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, padding: 14, justifyContent: 'center' },
+  pinnedVideoTile: { width: '100%', maxWidth: 760, minHeight: 260, maxHeight: 440, alignSelf: 'center', borderWidth: 2, borderRadius: 20, overflow: 'hidden', marginHorizontal: 14, marginTop: 10 },
+  pinLabel: { position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.78)' },
+  pinLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   videoTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
   videoElement: { flex: 1, width: '100%', minHeight: 180 },
   videoName: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
