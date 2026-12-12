@@ -70,6 +70,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const activeRef = useRef(false);
   const endedRef = useRef(false);
   const minimizedRef = useRef(wasMinimized);
+  const miniPlayerAnnouncedRef = useRef(false);
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
@@ -382,6 +383,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
     if (!id || !roomRef.current || minimizedRef.current) return;
     minimizedRef.current = true;
+    miniPlayerAnnouncedRef.current = true;
     DeviceEventEmitter.emit('zannychat:call-mini-player', {
       id,
       routeName: 'GroupCall',
@@ -421,7 +423,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   }, [canEnd, connection?.roomId, directCallId, returnFromCall, roomId]);
 
   useEffect(() => {
-    if (!wasMinimized) return;
+    if (!wasMinimized || !minimizedRef.current || miniPlayerAnnouncedRef.current) return;
     const id = directCallId || connection?.roomId || roomId || joinedRoomIdRef.current;
     if (!id) return;
     DeviceEventEmitter.emit('zannychat:call-mini-player', {
