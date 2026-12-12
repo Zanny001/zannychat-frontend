@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
-import { getCurrentUser, reportUser } from '../services/api';
+import { getCurrentUser, reportUser, listChannels, shareStatusToChannel } from '../services/api';
 import { filterStatusContacts } from '../utils/filterStatusContacts';
 import { updateSelectedAudienceIds } from '../utils/statusAudienceSelection';
 import { resolveStatusPublishAudience } from '../utils/statusPublishAudience';
@@ -141,6 +141,12 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   const [collaborationEditOpen, setCollaborationEditOpen] = useState(false);
   const [collaborationEditText, setCollaborationEditText] = useState('');
   const [collaborationSavingText, setCollaborationSavingText] = useState(false);
+  const [communityShareModalOpen, setCommunityShareModalOpen] = useState(false);
+  const [communityShareChannels, setCommunityShareChannels] = useState([]);
+  const [communityShareLoading, setCommunityShareLoading] = useState(false);
+  const [communityShareBusyId, setCommunityShareBusyId] = useState('');
+  const [communityShareCaption, setCommunityShareCaption] = useState('');
+  const [communityShareError, setCommunityShareError] = useState('');
   const [privacyContacts, setPrivacyContacts] = useState([]);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [privacyCentreOpen, setPrivacyCentreOpen] = useState(false);
@@ -1379,6 +1385,40 @@ export default function StatusUpdatesScreen({ navigation, route }) {
     ]);
   };
 
+  const openCommunityShare = async () => {
+    if (!viewing?.is_own || viewing?.audience !== 'public' || !viewing?.id || !myProfile?.id) return;
+    setCommunityShareModalOpen(true);
+    setCommunityShareLoading(true);
+    setCommunityShareError('');
+    setCommunityShareCaption('');
+    try {
+      const rows = await listChannels('');
+      const owned = (Array.isArray(rows) ? rows : []).filter((channel) => channel.owner_id === myProfile.id);
+      setCommunityShareChannels(owned);
+      if (!owned.length) setCommunityShareError('Create a channel first. Only channels you own can publish Status shares.');
+    } catch (error) {
+      setCommunityShareChannels([]);
+      setCommunityShareError(error?.message || 'Could not load your channels.');
+    } finally {
+      setCommunityShareLoading(false);
+    }
+  };
+
+  const confirmCommunityShare = async (channel) => {
+    if (!viewing?.id || !channel?.id || communityShareBusyId) return;
+    setCommunityShareBusyId(channel.id);
+    setCommunityShareError('');
+    try {
+      await shareStatusToChannel(channel.id, viewing.id, communityShareCaption.trim() || null);
+      setCommunityShareModalOpen(false);
+      Alert.alert('Status shared', 'Your public Status is now linked in the channel. Its media remains governed by Status visibility and expiry.');
+    } catch (error) {
+      setCommunityShareError(error?.message || 'Could not share this Status to the channel.');
+    } finally {
+      setCommunityShareBusyId('');
+    }
+  };
+
   const openCollaborativeTextEditor = () => {
     if (!viewing?.can_collaborate_edit_text || !viewing?.id) return;
     setCollaborationEditText(String(viewing.text || ''));
@@ -1964,6 +2004,10 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <TouchableOpacity onPress={submitReply} disabled={sendingReply || !replyText.trim()} accessibilityRole="button" accessibilityLabel="Send status reply" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: '#9B7BFF', borderRadius: 24, opacity: sendingReply || !replyText.trim() ? 0.45 : 1 }}><Ionicons name="send" size={18} color="#FFFFFF" /></TouchableOpacity>
           </View> : null}
           {viewing?.is_own ? <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}><Text style={{ color: '#E8E0F7', fontSize: 12 }}>Your status · {viewing.view_count || 0} views</Text></View> : null}
+          {viewing?.is_own && viewing?.audience === 'public' ? <TouchableOpacity onPress={openCommunityShare} accessibilityRole="button" accessibilityLabel="Share public Status to a channel" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
+            <Ionicons name="megaphone-outline" size={17} color="#D7C8FF" />
+            <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Share to channel</Text>
+          </TouchableOpacity> : null}
           {viewing?.is_own ? <TouchableOpacity onPress={() => openCollaborationManager(viewing)} accessibilityRole="button" accessibilityLabel="Manage Status co-authors" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
             <Ionicons name="people-outline" size={17} color="#D7C8FF" />
             <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Manage co-authors</Text>
@@ -1983,6 +2027,34 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <TouchableOpacity onPress={() => changeStatusDuration(viewing.media_kind === 'image' ? 'image' : viewing.media_kind === 'video' ? 'video' : 'text', STATUS_DURATION_STEP_MS)} disabled={getStatusDurationMs(viewing, statusDurations) >= 60000} accessibilityRole="button" accessibilityLabel="Increase this Status display duration by five seconds" style={{ minWidth: 38, minHeight: 38, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add-circle-outline" size={19} color="#D7C8FF" /></TouchableOpacity>
           </View>
         </View> : null}
+      </View>
+    </Modal>
+    <Modal visible={communityShareModalOpen} transparent animationType="slide" onRequestClose={() => setCommunityShareModalOpen(false)}>
+      <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
+        <View style={{ maxHeight: '78%', backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Share to your channel</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>Only active public Status updates can be shared. Channel members still respect Status privacy and expiry.</Text>
+            </View>
+            <TouchableOpacity onPress={() => setCommunityShareModalOpen(false)} accessibilityRole="button" accessibilityLabel="Close channel sharing" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={22} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+          <TextInput value={communityShareCaption} onChangeText={setCommunityShareCaption} maxLength={1000} placeholder="Add a channel caption (optional)" placeholderTextColor={colors.textSecondary} accessibilityLabel="Channel share caption" style={{ minHeight: 48, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md || 12, paddingHorizontal: spacing.md, marginBottom: spacing.sm }} />
+          {communityShareLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} /> : null}
+          {communityShareError ? <Text style={[typography.caption, { color: colors.danger || '#D44B5B', marginBottom: spacing.sm }]}>{communityShareError}</Text> : null}
+          <ScrollView style={{ maxHeight: 300 }}>
+            {communityShareChannels.map((channel) => <TouchableOpacity key={channel.id} onPress={() => confirmCommunityShare(channel)} disabled={Boolean(communityShareBusyId)} accessibilityRole="button" accessibilityLabel={`Share Status to ${channel.title}`} style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, opacity: communityShareBusyId && communityShareBusyId !== channel.id ? 0.5 : 1 }}>
+              <Ionicons name="people-circle-outline" size={24} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{channel.title}</Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{channel.is_private ? 'Private channel' : 'Public channel'}</Text>
+              </View>
+              {communityShareBusyId === channel.id ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="arrow-forward-circle" size={22} color={colors.primary} />}
+            </TouchableOpacity>)}
+          </ScrollView>
+        </View>
       </View>
     </Modal>
     <Modal visible={collaborationModalOpen} transparent animationType="slide" onRequestClose={() => setCollaborationModalOpen(false)}>
