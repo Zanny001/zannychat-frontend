@@ -118,7 +118,7 @@ test('Status collaboration invitations have a separate local and server-side not
 
 
 test('remote push control is disabled on web where browser call alerts are configured separately', () => {
-  assert.match(screen, /Platform\\.OS\\s*===\\s*'web'\\s*\\?\\s*'Remote push is available in installed native apps/);
+  assert.match(screen, /Platform\.OS\s*===\s*'web'\s*\?\s*'Remote push is available in installed native apps/);
   assert.match(screen, /disabled=\{!SUPABASE_ENABLED \|\| pushActionBusy \|\| Platform\.OS === 'web'\}/);
   assert.match(screen, /if \(pushActionBusy \|\| !SUPABASE_ENABLED \|\| Platform\.OS === 'web'\) return/);
   assert.match(screen, /Browser incoming call alerts/);
