@@ -187,3 +187,14 @@ test('group hosts confirm room termination on native and web while participants 
     assert.ok(source.includes('onEnd={requestEndCall}') || source.includes('onPress={requestEndCall}'));
   }
 });
+
+test('native group end confirmation calls the established end handler through a ref without temporal-dead-zone access', () => {
+  const requestStart = screen.indexOf('const requestEndCall = useCallback');
+  const requestEnd = screen.indexOf('const invitePerson', requestStart);
+  const handler = screen.slice(requestStart, requestEnd);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart);
+  assert.ok(handler.includes('endCallRef.current?.()'));
+  assert.equal(handler.includes('endCall()'), false);
+  assert.ok(screen.indexOf('const endCallRef = useRef(null)') > requestStart);
+  assert.ok(screen.includes('endCallRef.current = endCall'));
+});
