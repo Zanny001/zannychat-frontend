@@ -26,14 +26,16 @@ test('outgoing private call presents a truthful ringing state without an indefin
 });
 
 test('incoming answer and decline controls retain generous touch targets', () => {
-  assert.ok(incoming.includes('width: 88, height: 88'));
+  assert.ok(incoming.includes('width: 92, height: 92'));
+  assert.ok(incoming.includes('compactAction: { width: 84, height: 84'));
   assert.ok(incoming.includes('accessibilityLabel="Answer call"'));
   assert.ok(incoming.includes('accessibilityLabel="Decline call"'));
 });
 
 test('outgoing cancellation remains clearly labelled and accessible', () => {
   assert.ok(outgoing.includes('accessibilityLabel="Cancel outgoing call"'));
-  assert.ok(outgoing.includes('width: 80, height: 80'));
+  assert.ok(outgoing.includes('width: 92, height: 92'));
+  assert.ok(outgoing.includes('compactCancelButton: { width: 84, height: 84'));
 });
 
 
