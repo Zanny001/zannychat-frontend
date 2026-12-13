@@ -24,7 +24,9 @@ Screen 02 covers the complete private audio lifecycle: incoming invitation, outg
 5. The active-call minimize action now has a 48 × 48 hit target and a meaningful accessibility hint.
 6. Contract tests cover these behaviors and existing active-call accessibility requirements.
 7. Direct private audio shows a measured connection grade using the existing LiveKit transport-statistics sampler; insufficient data remains “Measuring connection”, and the grade clears during reconnect/disconnect.
-8. Incoming and outgoing screens reconcile stale initial call states, including already-expired invitations, rather than leaving an inert call screen open.
+8. Both LiveKit and WebRTC private-audio paths surface speaking feedback only when the transport reports a real participant speaking state or a measured inbound audio level.
+9. Incoming and outgoing screens reconcile stale initial call states, including already-expired invitations, rather than leaving an inert call screen open.
+
 
 ## Required state matrix
 
