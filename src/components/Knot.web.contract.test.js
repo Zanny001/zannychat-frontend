@@ -19,7 +19,7 @@ test('web Knot keeps the stable SVG Path geometry and avoids Reanimated SVG host
 
 test('web Knot animates its wrapper with supported transforms and respects reduced motion', () => {
   assert.match(webKnot, /Animated\.timing/);
-  assert.match(webKnot, /useNativeDriver: true/);
+  assert.match(webKnot, /useNativeDriver: false/);
   assert.match(webKnot, /useReducedMotion/);
   assert.match(webKnot, /if \(!animated \|\| reducedMotion\)/);
   assert.match(webKnot, /progress\.stopAnimation\(\)/);
