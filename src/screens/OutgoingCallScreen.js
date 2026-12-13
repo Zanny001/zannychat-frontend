@@ -12,7 +12,7 @@ import { startCallTone, stopCallTone } from '../services/callAudio';
 import { endNativeCall } from '../services/nativeCallSystem';
 
 export default function OutgoingCallScreen({ route, navigation }) {
-  const { call: initialCall, callType = 'audio', participantName = 'ZannyChat contact', avatarColor: avatarColorParam } = route.params || {};
+  const { call: initialCall, callType = 'audio', participantName = 'ZannyChat contact', avatarColor: avatarColorParam, avatarUrl } = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
   const avatarColor = avatarColorParam || colors.primary;
   const [call, setCall] = useState(initialCall);
@@ -34,7 +34,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
       if (next.status === 'accepted') {
         stopCallTone();
         completedRef.current = true;
-        navigation.replace('Call', { call: next, callType: next.call_type, isCaller: true, participantName, avatarColor, nativeCallId: initialCall.nativeCallId });
+        navigation.replace('Call', { call: next, callType: next.call_type, isCaller: true, participantName, avatarColor, avatarUrl, nativeCallId: initialCall.nativeCallId });
       } else if (isTerminalCallStatus(next.status)) {
         stopCallTone();
         if (initialCall.nativeCallId) endNativeCall(initialCall.nativeCallId).catch(() => {});
@@ -84,7 +84,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
         <View style={styles.secure}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.caption, styles.secureText, { color: colors.textSecondary }]}>Encrypted media transport</Text></View>
       </View>
       <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
-        <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} size={112} /></View>
+        <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.kind, { color: colors.textSecondary }]}>{callType === 'video' ? 'Video call' : 'Audio call'}</Text>
         <ActivityIndicator size="small" color={colors.accent} style={{ marginTop: 18 }} />
