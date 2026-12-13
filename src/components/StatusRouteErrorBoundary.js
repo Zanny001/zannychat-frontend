@@ -7,7 +7,7 @@ import { reportClientRenderError } from '../services/clientDiagnostics';
 export default class StatusRouteErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, diagnosticId: null };
+    this.state = { hasError: false, diagnosticId: null, errorSummary: null };
   }
 
   static getDerivedStateFromError() {
@@ -15,10 +15,20 @@ export default class StatusRouteErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
+    const errorName = String(error?.name || 'Error').slice(0, 60);
+    const rawMessage = String(error?.message || 'Unknown Status rendering error');
+    // Keep enough information to identify common render failures without
+    // exposing URLs, credentials, or an entire stack trace in the UI.
+    const safeMessage = rawMessage
+      .replace(/https?:\/\/\S+/gi, '[url]')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+      .replace(/(access[_-]?token|refresh[_-]?token|authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
+      .slice(0, 220);
+    this.setState({ errorSummary: `${errorName}: ${safeMessage}` });
     console.error('[status] Unhandled Updates render error:', {
       route: this.props.routeName || 'Updates',
-      name: error?.name || 'Error',
-      message: error?.message || 'Unknown Status rendering error',
+      name: errorName,
+      message: safeMessage,
       componentStack: info?.componentStack || '',
     });
     reportClientRenderError({
@@ -47,13 +57,16 @@ export default class StatusRouteErrorBoundary extends React.Component {
           <Text style={styles.description}>
             Your chats are safe. Return to Chats and try Updates again. If the issue continues, the diagnostic reference helps us trace the failure.
           </Text>
+          {this.state.errorSummary ? (
+            <Text selectable style={styles.code}>Technical detail: {this.state.errorSummary}</Text>
+          ) : null}
           {this.state.diagnosticId ? (
             <Text selectable style={styles.code}>Diagnostic reference: {this.state.diagnosticId}</Text>
           ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Return to Chats" onPress={this.handleReturn} style={styles.button}>
             <Text style={styles.buttonText}>Return to Chats</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Retry opening Updates" onPress={() => this.setState({ hasError: false, diagnosticId: null })} style={styles.retry}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Retry opening Updates" onPress={() => this.setState({ hasError: false, diagnosticId: null, errorSummary: null })} style={styles.retry}>
             <Text style={styles.retryText}>Try again</Text>
           </Pressable>
         </View>
