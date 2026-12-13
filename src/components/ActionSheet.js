@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { hexToRgba } from '../utils/color';
 
-// A branded bottom sheet for attachment, reaction and conversation actions.
+// A compact floating action panel for attachment, reaction and conversation actions.
 // All actions use Pressable so keyboard, screen-reader and pressed states
 // behave consistently with the rest of the shared interaction system.
 //
@@ -39,7 +39,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
               borderBottomLeftRadius: radii.lg,
               borderBottomRightRadius: radii.lg,
               maxHeight: '68%',
-              width: '100%',
+              width: '94%',
               maxWidth: 520,
               alignSelf: 'center',
             },
@@ -200,7 +200,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.24)',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
