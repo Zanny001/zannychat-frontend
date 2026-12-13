@@ -1277,7 +1277,12 @@ export default function LiveStreamScreen({ route, navigation }) {
 
     {audioBlocked && <View style={{ position: 'absolute', top: '45%', alignSelf: 'center' }}><Action colors={colors} label="Enable LIVE audio" onPress={() => roomRef.current?.startAudio().then(() => setAudioBlocked(false)).catch((err) => setError(err?.message || 'Audio playback is blocked.'))} /></View>}
 
-    {showOverlayMenu && <View style={{ position: 'absolute', top: 76 + insets.top, right: 14, width: 230, padding: 10, borderRadius: 18, backgroundColor: 'rgba(12,11,24,0.96)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', gap: 7, zIndex: 20 }}>
+    {showOverlayMenu && <ScrollView
+      style={{ position: 'absolute', top: 76 + insets.top, right: 14, width: 230, maxHeight: '58%', padding: 10, borderRadius: 18, backgroundColor: 'rgba(12,11,24,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', zIndex: 20 }}
+      contentContainerStyle={{ gap: 7, paddingBottom: 2 }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       <Action colors={colors} label={commentsVisible ? 'Clean mode' : 'Exit clean mode'} onPress={() => { setCommentsVisible((value) => !value); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Share LIVE" onPress={() => { shareLiveStream(); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Minimize LIVE · Picture-in-picture" onPress={enterPictureInPicture} />
@@ -1302,7 +1307,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       </> : !publisherMode && stream.allow_guests ? <Action colors={colors} label={guestStatus === 'requested' ? 'Request pending' : 'Request to join'} disabled={guestStatus === 'requested'} onPress={() => { requestGuest(); setShowOverlayMenu(false); }} /> : null}
       {!creatorMode && <Action colors={colors} label="Report LIVE" onPress={() => { report(); setShowOverlayMenu(false); }} />}
       <Action colors={colors} label="Close menu" onPress={() => setShowOverlayMenu(false)} />
-    </View>}
+    </ScrollView>}
 
     {!!panel && <View style={{ position: 'absolute', top: 82 + insets.top, right: 14, bottom: 92 + insets.bottom, width: 360, maxWidth: '92%', padding: 14, borderRadius: 20, backgroundColor: 'rgba(12,11,24,0.97)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', zIndex: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>

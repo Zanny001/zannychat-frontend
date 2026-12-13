@@ -347,14 +347,14 @@ test('native LIVE viewers explicitly auto-subscribe to creator and guest media t
 });
 
 
-test('native LIVE stage uses a premium horizontally scrollable action rail on compact screens', () => {
+test('native LIVE stage uses a compact scrollable contextual controls popover', () => {
   assert.ok(screen.includes('ScrollView, StatusBar'));
-  assert.ok(screen.includes('showsHorizontalScrollIndicator={false}'));
+  assert.ok(screen.includes('showsVerticalScrollIndicator={false}'));
   assert.ok(screen.includes("top: Math.max(insets.top + 8, Platform.OS === 'android' ? 38 : 52)"));
   assert.ok(screen.includes('StyleSheet.absoluteFillObject'));
   assert.ok(screen.includes('showOverlayMenu && <ScrollView'));
-  assert.ok(screen.includes('width: 48, height: 48'));
-  assert.ok(screen.includes('width: 88,\n        minHeight: 68'));
+  assert.ok(screen.includes('minHeight: 48'));
+  assert.ok(screen.includes('width: 236, maxHeight: \'58%\''));
   assert.ok(screen.includes('accessibilityRole="button"'));
   assert.ok(screen.includes('accessibilityState={{ disabled, busy: loading }}'));
   assert.equal(screen.includes('minWidth: 48, height: 44'), false);
