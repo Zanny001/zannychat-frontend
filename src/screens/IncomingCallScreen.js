@@ -15,6 +15,7 @@ export default function IncomingCallScreen({ route, navigation }) {
   const { colors, typography, resolvedMode, layout } = useTheme();
   const avatarColor = avatarColorParam || colors.primary;
   const [busy, setBusy] = useState(false);
+  const [answerError, setAnswerError] = useState('');
   const closingRef = useRef(false);
   const autoAnswerHandledRef = useRef(false);
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((new Date(call?.expires_at || Date.now()).getTime() - Date.now()) / 1000)));
@@ -68,10 +69,14 @@ export default function IncomingCallScreen({ route, navigation }) {
     if (!nativeCallId) stopCallTone();
     if (Platform.OS !== 'web') Vibration.cancel();
     setBusy(true);
+    setAnswerError('');
     if (nativeCallId) {
       answerNativeCall(nativeCallId).catch((error) => {
         console.warn('[calls] native answer action failed:', error?.message || error);
-        setBusy(false);
+        if (!closingRef.current) {
+          setAnswerError('ZannyChat could not answer this call. Check your connection and try again.');
+          setBusy(false);
+        }
       });
       return;
     }
@@ -81,9 +86,8 @@ export default function IncomingCallScreen({ route, navigation }) {
       closingRef.current = true;
       navigation.replace('Call', { call: accepted, callType: call.call_type, isCaller: false, participantName, avatarColor });
     } catch (_) {
-      closingRef.current = true;
+      setAnswerError('The call could not be answered. It may have expired or lost its connection. You can try again if it is still ringing.');
       setBusy(false);
-      navigation.goBack();
     }
   };
 
@@ -107,7 +111,8 @@ export default function IncomingCallScreen({ route, navigation }) {
         <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
         <Text accessibilityRole="header" numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text accessibilityLabel={`${isVideo ? "Incoming video call" : "Incoming audio call"} from ${participantName}`} style={[typography.body, styles.callKind, { color: colors.textSecondary }]}>{isVideo ? 'Incoming video call' : 'Incoming audio call'}</Text>
-        <View style={[styles.statusPill, { backgroundColor: hexToRgba(colors.surface, 0.78), borderColor: colors.border }]}><View style={[styles.liveDot, { backgroundColor: colors.online }]} /><Text style={[typography.small, styles.statusText, { color: colors.textPrimary }]}>{remaining > 0 ? `Ringing · ${remaining}s` : 'Call expired'}</Text></View>
+        <View style={[styles.statusPill, { backgroundColor: hexToRgba(colors.surface, 0.78), borderColor: colors.border }]}><View style={[styles.liveDot, { backgroundColor: remaining > 0 ? colors.online : colors.danger }]} /><Text accessibilityLiveRegion="polite" style={[typography.small, styles.statusText, { color: colors.textPrimary }]}>{remaining > 0 ? `Ringing · ${remaining}s` : 'Call expired'}</Text></View>
+        {answerError ? <Text accessibilityRole="alert" style={[typography.small, styles.answerError, { color: colors.danger }]}>{answerError}</Text> : null}
       </View>
       <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border }]}>
         <TouchableOpacity onPress={decline} disabled={busy} accessibilityRole="button" accessibilityLabel="Decline call" style={[styles.action, styles.decline, { backgroundColor: colors.danger, borderColor: colors.border, shadowColor: colors.danger }]}>
@@ -138,6 +143,7 @@ const styles = StyleSheet.create({
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 19, paddingVertical: 8, paddingHorizontal: 13, borderRadius: 18 },
   liveDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: {},
+  answerError: { textAlign: 'center', marginTop: 14, maxWidth: 300 },
   actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 16, paddingBottom: 20, gap: 20, borderWidth: 1, borderRadius: 30 },
   action: { width: 88, height: 88, borderRadius: 30, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 6, shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   decline: {},
