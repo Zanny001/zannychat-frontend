@@ -756,7 +756,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             <Text style={[typography.small, { color: colors.textPrimary }]}>Add people</Text>
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity onPress={endCall} accessibilityRole="button" accessibilityLabel={canEnd ? 'End call' : 'Leave call'} style={[styles.control, { backgroundColor: colors.danger, borderColor: colors.danger }]}>
+        <TouchableOpacity onPress={requestEndCall} accessibilityRole="button" accessibilityLabel={canEnd ? 'End call' : 'Leave call'} style={[styles.control, { backgroundColor: colors.danger, borderColor: colors.danger }]}>
           <Ionicons name="call" size={21} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
           <Text style={[typography.small, { color: colors.onDanger }]}>{canEnd ? 'End call' : 'Leave'}</Text>
         </TouchableOpacity>
