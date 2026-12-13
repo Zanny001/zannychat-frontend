@@ -493,6 +493,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         connection: result,
         conversationId: result.room.conversation_id || conversationId,
         conversationName: 'Group call',
+        wasMinimized: minimizedRef.current,
         callType: result.room.call_type || callType,
       });
       return;
