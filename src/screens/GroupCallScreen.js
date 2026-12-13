@@ -523,7 +523,6 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               }}
             />
           ) : null}
-          </View>
         </View>
       )}
 
