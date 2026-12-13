@@ -23,7 +23,29 @@ export default function OutgoingCallScreen({ route, navigation }) {
   const completedRef = useRef(false);
 
   useEffect(() => {
-    if (!initialCall?.id || initialCall.status !== 'ringing' || new Date(initialCall.expires_at).getTime() <= Date.now()) return undefined;
+    if (!initialCall?.id) return undefined;
+    if (initialCall.status === 'accepted') {
+      completedRef.current = true;
+      navigation.replace('Call', { call: initialCall, callType: initialCall.call_type, isCaller: true, participantName, avatarColor, avatarUrl, nativeCallId: initialCall.nativeCallId });
+      return undefined;
+    }
+    if (initialCall.status !== 'ringing') {
+      completedRef.current = true;
+      setStatusText(initialCall.status === 'declined' ? 'Call declined' : initialCall.status === 'missed' ? 'No answer' : 'Call ended');
+      const terminalTimeout = setTimeout(() => navigation.goBack(), 800);
+      return () => clearTimeout(terminalTimeout);
+    }
+    const expiresAt = Date.parse(initialCall.expires_at || '');
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      completedRef.current = true;
+      stopCallTone();
+      setStatusText('No answer');
+      updateCallStatus(initialCall.id, 'missed').catch(() => {}).finally(() => {
+        if (initialCall.nativeCallId) endNativeCall(initialCall.nativeCallId).catch(() => {});
+        if (activeRef.current) navigation.goBack();
+      });
+      return undefined;
+    }
     activeRef.current = true;
     startCallTone('outgoing');
     let unsubscribe = () => {};
