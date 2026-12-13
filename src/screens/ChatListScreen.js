@@ -825,11 +825,15 @@ export default function ChatListScreen({ navigation }) {
                 accessibilityRole="button"
                 accessibilityLabel="Cancel delete chat"
                 style={{
+                  minWidth: 88,
+                  minHeight: 48,
                   paddingVertical: spacing.sm,
                   paddingHorizontal: spacing.md,
                   borderRadius: 10,
                   borderWidth: 1,
                   borderColor: colors.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 <Text style={{ color: colors.textPrimary }}>
@@ -843,11 +847,15 @@ export default function ChatListScreen({ navigation }) {
                 accessibilityRole="button"
                 accessibilityLabel="Confirm delete chat"
                 style={{
+                  minWidth: 112,
+                  minHeight: 48,
                   paddingVertical: spacing.sm,
                   paddingHorizontal: spacing.md,
                   borderRadius: 10,
                   backgroundColor: deleting ? colors.border : colors.danger,
                   opacity: deleting ? 0.7 : 1,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 <Text style={{ color: colors.onDanger, fontWeight: '600' }}>
