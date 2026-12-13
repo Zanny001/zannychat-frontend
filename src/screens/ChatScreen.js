@@ -1317,17 +1317,17 @@ export default function ChatScreen({ route, navigation }) {
                 <TouchableOpacity style={[styles.headerAction, compactHeader && styles.compactHeaderAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('audio')} accessibilityLabel="Start audio call" accessibilityRole="button">
                   <Ionicons name="call-outline" size={20} color={colors.textPrimary} />
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('video')} accessibilityLabel="Start video call" accessibilityRole="button">
+                <TouchableOpacity style={[styles.headerAction, compactHeader && styles.compactHeaderAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('video')} accessibilityLabel="Start video call" accessibilityRole="button">
                   <Ionicons name="videocam-outline" size={21} color={colors.textPrimary} />
                 </TouchableOpacity>
               </>
             ) : null}
             {display.isGroup ? (
               <>
-                <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartGroupCall('audio')} accessibilityLabel="Start group audio call" accessibilityRole="button">
+                <TouchableOpacity style={[styles.headerAction, compactHeader && styles.compactHeaderAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartGroupCall('audio')} accessibilityLabel="Start group audio call" accessibilityRole="button">
                   <Ionicons name="call-outline" size={20} color={colors.textPrimary} />
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartGroupCall('video')} accessibilityLabel="Start group video call" accessibilityRole="button">
+                <TouchableOpacity style={[styles.headerAction, compactHeader && styles.compactHeaderAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartGroupCall('video')} accessibilityLabel="Start group video call" accessibilityRole="button">
                   <Ionicons name="videocam-outline" size={21} color={colors.textPrimary} />
                 </TouchableOpacity>
               </>
