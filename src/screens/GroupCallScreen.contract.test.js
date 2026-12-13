@@ -321,6 +321,7 @@ test('native and web group audio use one responsive participant constellation in
   for (const source of [screen, web]) {
     assert.ok(source.includes('participantConstellation'));
     assert.ok(source.includes('participantSpeakingDot'));
+    assert.ok(source.includes('disabled={!moderationState}'));
     assert.ok(source.includes('hand_raised_at'));
   }
   assert.ok(screen.includes('{isVideo ? ('));
