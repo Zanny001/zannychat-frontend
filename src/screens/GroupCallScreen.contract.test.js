@@ -314,3 +314,14 @@ test('native and web group audio require confirmation before transferring host o
     assert.ok(source.includes('Transfer host to'));
   }
 });
+
+test('native and web group audio use one responsive participant constellation instead of duplicate rosters', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('participantConstellation'));
+    assert.ok(source.includes('participantSpeakingDot'));
+    assert.ok(source.includes('hand_raised_at'));
+  }
+  assert.ok(screen.includes('{isVideo ? ('));
+  assert.ok(web.includes('{!directCallId && isVideoMode ? ('));
+});
