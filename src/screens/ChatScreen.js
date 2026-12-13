@@ -135,7 +135,6 @@ export default function ChatScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const compactHeader = windowWidth < 480;
-  const ultraCompactHeader = windowWidth < 380;
   const [chatCanvasKey, setChatCanvasKey] = useState('theme');
   const [replyingTo, setReplyingTo] = useState(null);
   const [editing, setEditing] = useState(null); // { id, text } while editing own message
