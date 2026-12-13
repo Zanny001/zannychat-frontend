@@ -932,7 +932,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                     {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
                       <TouchableOpacity
                         disabled={moderationBusy}
-                        onPress={() => setHostTransferTargetId(item.user_id)}
+                        onPress={() => { setModerationSheetVisible(false); setHostTransferTargetId(item.user_id); }}
                         accessibilityRole="button"
                         accessibilityLabel={`Transfer host to ${displayName}`}
                         style={styles.modalClose}
