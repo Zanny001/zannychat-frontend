@@ -80,6 +80,7 @@ import { takePendingAuthRoute } from './pendingAuthRoute';
 import CallRouteErrorBoundary from '../components/CallRouteErrorBoundary';
 import CallMiniPlayer from '../components/CallMiniPlayer';
 import LiveRouteErrorBoundary from '../components/LiveRouteErrorBoundary';
+import StatusRouteErrorBoundary from '../components/StatusRouteErrorBoundary';
 
 const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
 
@@ -209,7 +210,7 @@ function MainTabNavigator() {
       <MainTabs.Screen name="Chats" component={ChatListScreen} />
       <MainTabs.Screen name="Calls" component={CallHistoryRoute} />
       <MainTabs.Screen name="LIVE" component={LiveHubRoute} options={{ tabBarLabel: "LIVE" }} />
-      <MainTabs.Screen name="Updates" component={StatusUpdatesScreen} options={{ tabBarLabel: 'Updates' }} />
+      <MainTabs.Screen name="Updates" component={StatusUpdatesRoute} options={{ tabBarLabel: 'Updates' }} />
       <MainTabs.Screen name="Channels" component={ChannelsScreen} options={{ tabBarLabel: 'Explore' }} />
       <MainTabs.Screen name="Profile" component={ProfileScreen} />
     </MainTabs.Navigator>
@@ -248,6 +249,19 @@ function withLiveRouteBoundary(Screen, routeName) {
   return IsolatedLiveRoute;
 }
 
+function withStatusRouteBoundary(Screen, routeName) {
+  function IsolatedStatusRoute(props) {
+    return (
+      <StatusRouteErrorBoundary navigation={props.navigation} routeName={routeName}>
+        <Screen {...props} />
+      </StatusRouteErrorBoundary>
+    );
+  }
+  IsolatedStatusRoute.displayName = 'Isolated' + routeName + 'Route';
+  return IsolatedStatusRoute;
+}
+
+const StatusUpdatesRoute = withStatusRouteBoundary(StatusUpdatesScreen, 'Updates');
 const LiveHubRoute = withLiveRouteBoundary(LiveHubScreen, 'LiveHub');
 const LivePreflightRoute = withLiveRouteBoundary(LivePreflightScreen, 'LivePreflight');
 const LiveStreamRoute = withLiveRouteBoundary(LiveStreamScreen, 'LiveStream');
@@ -613,7 +627,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="Drafts" component={DraftsScreen} />
           <RootStack.Screen name="PinnedMessages" component={PinnedMessagesScreen} />
           <RootStack.Screen name="ChatFolders" component={ChatFoldersScreen} />
-          <RootStack.Screen name="StatusUpdates" component={StatusUpdatesScreen} />
+          <RootStack.Screen name="StatusUpdates" component={StatusUpdatesRoute} />
           {STATUS_VERIFIED_PUBLISHER_ENABLED ? <RootStack.Screen name="CreatorVerification" component={CreatorVerificationScreen} options={{ animation: 'slide_from_right' }} /> : null}
           <RootStack.Screen name="Polls" component={PollsScreen} />
           <RootStack.Screen name="Events" component={EventsScreen} />
