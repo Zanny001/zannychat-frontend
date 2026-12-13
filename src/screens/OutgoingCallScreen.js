@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../components/Avatar';
@@ -14,6 +14,9 @@ import { endNativeCall } from '../services/nativeCallSystem';
 export default function OutgoingCallScreen({ route, navigation }) {
   const { call: initialCall, callType = 'audio', participantName = 'ZannyChat contact', avatarColor: avatarColorParam, avatarUrl } = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const compactLayout = viewportHeight < 700 || viewportWidth < 360;
+  const avatarSize = compactLayout ? 92 : 112;
   const avatarColor = avatarColorParam || colors.primary;
   const [call, setCall] = useState(initialCall);
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((new Date(initialCall?.expires_at || Date.now()).getTime() - Date.now()) / 1000)));
@@ -116,10 +119,10 @@ export default function OutgoingCallScreen({ route, navigation }) {
       </View>
       <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
         <Text style={[typography.caption, styles.identityEyebrow, { color: colors.accent || colors.primary }]}>{callType === 'video' ? 'OUTGOING VIDEO CALL' : 'OUTGOING AUDIO CALL'}</Text>
-        <View style={styles.avatarStage}>
-          <View style={[styles.avatarAuraOuter, { borderColor: hexToRgba(colors.primary, 0.12), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
-          <View style={[styles.avatarAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} />
-          <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
+        <View style={[styles.avatarStage, compactLayout && styles.avatarStageCompact]}>
+          <View style={[styles.avatarAuraOuter, compactLayout && styles.avatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.12), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
+          <View style={[styles.avatarAuraInner, compactLayout && styles.avatarAuraInnerCompact, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} />
+          <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={avatarSize} /></View>
         </View>
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.kind, { color: colors.textSecondary }]}>{callType === 'video' ? 'Video call' : 'Audio call'}</Text>
@@ -130,7 +133,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
         <Text style={[typography.small, styles.countdown, { color: colors.textSecondary }]}>{remaining > 0 ? `Invitation expires in ${remaining}s` : 'Invitation expired'}</Text>
       </View>
       <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border }]}>
-        <TouchableOpacity onPress={cancel} disabled={busy} accessibilityRole="button" accessibilityLabel="Cancel outgoing call" style={[styles.cancelButton, { backgroundColor: colors.danger, borderColor: hexToRgba(colors.onDanger, 0.24), shadowColor: colors.danger }]}>
+        <TouchableOpacity onPress={cancel} disabled={busy} accessibilityRole="button" accessibilityLabel="Cancel outgoing call" style={[styles.cancelButton, compactLayout && styles.compactCancelButton, { backgroundColor: colors.danger, borderColor: hexToRgba(colors.onDanger, 0.24), shadowColor: colors.danger }]}>
           {busy ? <ActivityIndicator color={colors.onDanger} /> : <Ionicons name="call" size={27} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />}
         </TouchableOpacity>
         <Text style={[typography.small, styles.cancelLabel, { color: colors.textSecondary }]}>Cancel call</Text>
@@ -157,8 +160,11 @@ const styles = StyleSheet.create({
   person: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 12 },
   identityEyebrow: { fontSize: 10, letterSpacing: 2.1, fontWeight: '800', marginBottom: 22 },
   avatarStage: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  avatarStageCompact: { width: 158, height: 158 },
   avatarAuraOuter: { position: 'absolute', width: 188, height: 188, borderRadius: 96, borderWidth: 1 },
+  avatarAuraOuterCompact: { width: 156, height: 156, borderRadius: 80 },
   avatarAuraInner: { position: 'absolute', width: 154, height: 154, borderRadius: 80, borderWidth: 1, borderStyle: 'dashed' },
+  avatarAuraInnerCompact: { width: 128, height: 128, borderRadius: 66 },
   avatarRing: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.32, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
   name: { marginTop: 28, textAlign: 'center', flexShrink: 1 },
   kind: { marginTop: 9 },
@@ -168,6 +174,7 @@ const styles = StyleSheet.create({
   countdown: { marginTop: 10 },
   actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 300, paddingHorizontal: 24, paddingVertical: 18, paddingBottom: 20, borderWidth: 1, borderRadius: 32, shadowColor: '#000000', shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   cancelButton: { width: 92, height: 92, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.32, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 7 },
+  compactCancelButton: { width: 84, height: 84, borderRadius: 28 },
   cancelLabel: { marginTop: 10 },
   footerNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 15, paddingBottom: 14, paddingHorizontal: 8 },
   footer: { textAlign: 'center', flexShrink: 1 },
