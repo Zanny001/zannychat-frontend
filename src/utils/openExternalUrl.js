@@ -10,7 +10,7 @@ import * as WebBrowser from 'expo-web-browser';
  */
 export function classifyExternalUrl(value) {
   const destination = String(value || '').trim();
-  if (/^https?:\\/\\//i.test(destination)) return 'web';
+  if (/^https?:\/\//i.test(destination)) return 'web';
   if (/^(mailto|tel):/i.test(destination)) return 'system';
   return null;
 }
