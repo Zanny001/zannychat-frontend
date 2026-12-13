@@ -23,6 +23,7 @@ Screen 02 covers the complete private audio lifecycle: incoming invitation, outg
 4. Android audio route selection now presents every string route reported by the audio session, including known Bluetooth and wired/USB labels, and reflects a successfully selected route.
 5. The active-call minimize action now has a 48 × 48 hit target and a meaningful accessibility hint.
 6. Contract tests cover these behaviors and existing active-call accessibility requirements.
+7. Direct private audio shows a measured connection grade using the existing LiveKit transport-statistics sampler; insufficient data remains “Measuring connection”, and the grade clears during reconnect/disconnect.
 
 ## Required state matrix
 
@@ -45,7 +46,7 @@ Screen 02 covers the complete private audio lifecycle: incoming invitation, outg
 ## Deferred until verified
 
 - Real-time remote voice activity indicator: only implement if the supported WebRTC/LiveKit stats expose a reliable inbound audio level on each target platform.
-- Connection-quality indicator: only show a quality grade derived from measured transport statistics; do not infer it from a single ICE state.
+- The first measured connection-quality grade is now displayed for direct private audio using the existing LiveKit stats sampler. Wider group-call quality presentation and more frequent sampling remain separate work.
 - Hold/resume: do not expose until true two-sided media hold behavior is implemented and tested.
 - Bluetooth route presentation: route names and supported selection values must be confirmed against the installed native audio-session implementation and actual devices.
 - End-to-end encryption: do not claim E2EE without a separately reviewed E2EE design and implementation.
