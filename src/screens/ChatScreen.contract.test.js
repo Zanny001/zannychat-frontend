@@ -146,19 +146,21 @@ test('chat Realtime subscriptions are rebound and filtered for the active user',
 });
 
 
-test('chat header collapses call and utility actions before participant names are crowded', () => {
+test('compact chat headers retain visible direct and group call controls and defer utility actions', () => {
   const header = fs.readFileSync(new URL('../components/Header.js', import.meta.url), 'utf8');
   assert.match(screen, /const compactHeader = windowWidth < 480/);
-  assert.match(screen, /compactHeader \? \[/);
-  assert.match(screen, /key: 'audio-call'/);
-  assert.match(screen, /key: 'video-call'/);
-  assert.match(screen, /!compactHeader && !display\.isGroup/);
-  assert.match(screen, /!compactHeader && <TouchableOpacity/);
+  assert.match(screen, /!display\.isGroup && display\.participant\?\.id \?/);
+  assert.match(screen, /display\.isGroup \?/);
+  assert.match(screen, /compactHeader && styles\.compactHeaderAction/);
+  assert.match(screen, /key: 'search-messages'/);
+  assert.match(screen, /key: 'summarize-chat'/);
+  assert.doesNotMatch(screen, /key: 'audio-call'|key: 'video-call'/);
   assert.match(header, /left: \{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0/);
   assert.match(header, /titleContent: \{ flex: 1, minWidth: 0 \}/);
   assert.match(header, /titleText: \{ flexShrink: 1, minWidth: 0 \}/);
   assert.match(header, /right: \{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 \}/);
   assert.match(screen, /headerAction: \{ width: 48, height: 48/);
+  assert.match(screen, /compactHeaderAction: \{ width: 44, height: 44/);
 });
 
 
