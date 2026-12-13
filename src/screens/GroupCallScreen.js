@@ -490,7 +490,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                 const isModerator = role === 'moderator';
                 return (
                   <Pressable
-                    onPress={() => moderationState && setModerationSheetVisible(true)}
+                    disabled={!moderationState}
+                    onPress={() => setModerationSheetVisible(true)}
                     accessibilityRole="button"
                     accessibilityLabel={`${getParticipantDisplayName(participant)}${isHost ? ', host' : isModerator ? ', moderator' : ''}${isRaised ? ', hand raised' : ''}${participant.isSpeaking ? ', speaking' : ''}`}
                     style={({ pressed }) => [
