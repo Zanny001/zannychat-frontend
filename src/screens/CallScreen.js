@@ -20,7 +20,9 @@ const FALLBACK_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stu
 
 export default function CallScreen({ route, navigation }) {
   const { colors, typography, resolvedMode, layout } = useTheme();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const compactCallViewport = viewportHeight < 700 || viewportWidth < 360;
+  const activeAvatarSize = compactCallViewport ? 92 : 108;
   const selfViewWidth = Math.min(156, Math.max(104, viewportWidth * 0.29));
   const selfViewHeight = Math.round(selfViewWidth * 1.42);
   const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor, avatarUrl, nativeCallId = null, nativeRequestId = null } = route.params || {};
@@ -820,11 +822,11 @@ export default function CallScreen({ route, navigation }) {
         {!remoteVideoActive ? (
           <>
             <Text style={[typography.caption, styles.activeEyebrow, { color: colors.accent || colors.primary }]}>{activeCallType === 'video' ? 'PRIVATE VIDEO CALL' : 'PRIVATE AUDIO CALL'}</Text>
-            <View style={styles.activeAvatarStage}>
-              <View style={[styles.activeAvatarAuraOuter, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
-              <View style={[styles.activeAvatarAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.26) }]} />
-              <View style={[styles.activeAvatarFrame, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}>
-                <Avatar name={participantName} color={avatarColor || colors.primary} size={108} />
+            <View style={[styles.activeAvatarStage, compactCallViewport && styles.activeAvatarStageCompact]}>
+              <View style={[styles.activeAvatarAuraOuter, compactCallViewport && styles.activeAvatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
+              <View style={[styles.activeAvatarAuraInner, compactCallViewport && styles.activeAvatarAuraInnerCompact, { borderColor: hexToRgba(colors.accent || colors.primary, 0.26) }]} />
+              <View style={[styles.activeAvatarFrame, compactCallViewport && styles.activeAvatarFrameCompact, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}>
+                <Avatar name={participantName} color={avatarColor || colors.primary} size={activeAvatarSize} />
               </View>
             </View>
           </>
@@ -885,9 +887,13 @@ const styles = StyleSheet.create({
   identity: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
   activeEyebrow: { fontSize: 10, letterSpacing: 2.1, fontWeight: '800', marginBottom: 18 },
   activeAvatarStage: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center' },
+  activeAvatarStageCompact: { width: 158, height: 158 },
   activeAvatarAuraOuter: { position: 'absolute', width: 188, height: 188, borderRadius: 96, borderWidth: 1 },
+  activeAvatarAuraOuterCompact: { width: 156, height: 156, borderRadius: 80 },
   activeAvatarAuraInner: { position: 'absolute', width: 154, height: 154, borderRadius: 80, borderWidth: 1, borderStyle: 'dashed' },
+  activeAvatarAuraInnerCompact: { width: 128, height: 128, borderRadius: 66 },
   activeAvatarFrame: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.30, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  activeAvatarFrameCompact: { padding: 7, borderRadius: 62 },
   name: { marginTop: 22, textAlign: 'center', flexShrink: 1 },
   phasePill: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingHorizontal: 15, paddingVertical: 9, borderRadius: 20, borderWidth: 1 },
   phaseDot: { width: 8, height: 8, borderRadius: 4 },
