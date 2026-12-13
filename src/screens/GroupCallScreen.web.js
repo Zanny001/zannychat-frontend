@@ -60,6 +60,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [moderationState, setModerationState] = useState(null);
   const [moderationSheetVisible, setModerationSheetVisible] = useState(false);
   const [moderationBusy, setModerationBusy] = useState(false);
+  const [hostTransferTargetId, setHostTransferTargetId] = useState(null);
   const cameraSwitchInProgressRef = useRef(false);
   const [remoteVideoTracks, setRemoteVideoTracks] = useState([]);
   const [participantIds, setParticipantIds] = useState([]);
@@ -355,6 +356,23 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       await refreshModerationState();
     } catch (_) {
       setErrorText('Your hand state could not be updated. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
+  const transferHost = async () => {
+    if (!hostTransferTargetId || !connection?.roomId) return;
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${connection.roomId}/moderation/host-transfer`, {
+        method: 'POST', body: JSON.stringify({ userId: hostTransferTargetId }),
+      });
+      setHostTransferTargetId(null);
+      setModerationSheetVisible(false);
+      await refreshModerationState();
+    } catch (_) {
+      setErrorText('Room ownership was not changed. Please try again.');
     } finally {
       setModerationBusy(false);
     }
@@ -911,6 +929,17 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                         <Ionicons name={isModerator ? 'shield-checkmark' : 'shield-outline'} size={19} color={colors.accent || colors.primary} />
                       </TouchableOpacity>
                     ) : null}
+                    {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
+                      <TouchableOpacity
+                        disabled={moderationBusy}
+                        onPress={() => setHostTransferTargetId(item.user_id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Transfer host to ${displayName}`}
+                        style={styles.modalClose}
+                      >
+                        <Ionicons name="swap-horizontal" size={20} color={colors.accent || colors.primary} />
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 );
               })}
@@ -921,6 +950,15 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           </View>
         </View>
       </Modal>
+      <ConfirmActionModal
+        visible={Boolean(hostTransferTargetId)}
+        title="Transfer host role?"
+        message="You will become a moderator. The selected participant will become the host and take control of room management."
+        confirmLabel="Transfer host"
+        cancelLabel="Keep host"
+        onCancel={() => setHostTransferTargetId(null)}
+        onConfirm={transferHost}
+      />
       {connection?.room ? (
         <>
         <ConfirmActionModal
