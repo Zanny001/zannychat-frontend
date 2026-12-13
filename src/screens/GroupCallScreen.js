@@ -563,13 +563,13 @@ export default function GroupCallScreen({ route, navigation }) {
       setConfirmingEndRoom(true);
       return;
     }
-    return endCall();
-  }, [directCallId, canEnd, endCall]);
+    return endCallRef.current?.();
+  }, [directCallId, canEnd]);
 
   const confirmEndRoom = useCallback(() => {
     setConfirmingEndRoom(false);
-    return endCall();
-  }, [endCall]);
+    return endCallRef.current?.();
+  }, []);
 
   const invitePerson = async (person) => {
     if (directCallId) {
