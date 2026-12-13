@@ -217,3 +217,11 @@ test('native short-screen group video tiles also constrain the inner media and c
   assert.ok(screen.includes('compactVideo: { minHeight: 136 }'));
   assert.ok(screen.includes('compactVideoPlaceholder: { minHeight: 136 }'));
 });
+
+
+test('web compact group-call viewport also constrains gallery media tiles, not only the pinned stage', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('compact && styles.compactVideoTile'));
+  assert.ok(web.includes('compact={compactViewport}'));
+  assert.ok(web.includes('compactVideoTile: { maxHeight: 250 }'));
+});
