@@ -953,7 +953,7 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: 'rgba(4,7,18,0.68)', justifyContent: 'flex-end', alignItems: 'center', padding: 14 },
   modalCard: { width: '100%', borderWidth: 1, borderRadius: 22, padding: 18, gap: 12, shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 24, elevation: 14 },
   modalHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: 10 },
-  modalClose: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(128,140,170,0.25)', alignItems: 'center', justifyContent: 'center' },
+  modalClose: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(128,140,170,0.25)', alignItems: 'center', justifyContent: 'center' },
   modalParticipantRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   modalDone: { minHeight: 46, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(128,140,170,0.25)' },
   header: { minHeight: 68, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
