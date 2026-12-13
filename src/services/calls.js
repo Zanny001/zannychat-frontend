@@ -228,7 +228,7 @@ export async function getCallParticipantProfile(userId) {
   if (!userId || !SUPABASE_ENABLED || !supabase) return fallback;
   try {
     const { data, error } = await supabase.rpc('get_conversation_profile_directory', { p_user_ids: [userId] });
-    if (error) return fallback;
+    if (error) return { ...fallback, name: await getCallParticipantName(userId).catch(() => fallback.name) };
     const profiles = await resolveProfileAvatarUrls(data || []);
     const profile = profiles.find((item) => item.id === userId) || {};
     return {
@@ -237,7 +237,7 @@ export async function getCallParticipantProfile(userId) {
       avatarUrl: profile.avatarUrl || profile.avatar_url || null,
     };
   } catch (_) {
-    return fallback;
+    return { ...fallback, name: await getCallParticipantName(userId).catch(() => fallback.name) };
   }
 }
 
