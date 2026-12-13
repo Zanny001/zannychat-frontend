@@ -18,6 +18,7 @@ import PasswordResetScreen from '../screens/PasswordResetScreen';
 import AuthRequiredScreen from '../screens/AuthRequiredScreen';
 import ChatListScreen from '../screens/ChatListScreen';
 import StatusUpdatesScreen from '../screens/StatusUpdatesScreen';
+import CreatorVerificationScreen from '../screens/CreatorVerificationScreen';
 import ChannelsScreen from '../screens/ChannelsScreen';
 import ChatScreen from '../screens/ChatScreen';
 import NewChatScreen from '../screens/NewChatScreen';
@@ -78,6 +79,8 @@ import { completeGoogleOAuthCallback } from '../services/googleAuth';
 import { takePendingAuthRoute } from './pendingAuthRoute';
 import CallRouteErrorBoundary from '../components/CallRouteErrorBoundary';
 import LiveRouteErrorBoundary from '../components/LiveRouteErrorBoundary';
+
+const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
 
 // Lets code outside the component tree (the push-notification tap
 // handler in App.js) trigger navigation — the standard React
@@ -562,6 +565,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="PinnedMessages" component={PinnedMessagesScreen} />
           <RootStack.Screen name="ChatFolders" component={ChatFoldersScreen} />
           <RootStack.Screen name="StatusUpdates" component={StatusUpdatesScreen} />
+          {STATUS_VERIFIED_PUBLISHER_ENABLED ? <RootStack.Screen name="CreatorVerification" component={CreatorVerificationScreen} options={{ animation: 'slide_from_right' }} /> : null}
           <RootStack.Screen name="Polls" component={PollsScreen} />
           <RootStack.Screen name="Events" component={EventsScreen} />
           <RootStack.Screen name="ScheduledMessages" component={ScheduledMessagesScreen} />
