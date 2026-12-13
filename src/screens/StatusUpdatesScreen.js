@@ -14,6 +14,9 @@ import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
 import { getCurrentUser, reportUser, listChannels, shareStatusToChannel } from '../services/api';
 import { filterStatusContacts } from '../utils/filterStatusContacts';
+
+const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
+const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
 import { updateSelectedAudienceIds } from '../utils/statusAudienceSelection';
 import { resolveStatusPublishAudience } from '../utils/statusPublishAudience';
 import { getPrivacyLoadFailureState } from '../utils/statusPrivacyLoad';
@@ -1287,6 +1290,11 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const refreshStatusCollaborations = useCallback(async () => {
+    if (!STATUS_COLLABORATION_ENABLED) {
+      setCollaborationInvites([]);
+      setCollaborationError('');
+      return;
+    }
     try {
       const invites = await listStatusCollaborationInvites();
       setCollaborationInvites(invites);
@@ -1303,11 +1311,12 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   }, []);
 
   useEffect(() => {
-    if (myProfile?.id) refreshStatusCollaborations();
+    if (STATUS_COLLABORATION_ENABLED && myProfile?.id) refreshStatusCollaborations();
+    else setCollaborationInvites([]);
   }, [myProfile?.id, refreshStatusCollaborations]);
 
   const openCollaborationManager = async (status) => {
-    if (!status?.id || !status.is_own) return;
+    if (!STATUS_COLLABORATION_ENABLED || !status?.id || !status.is_own) return;
     setCollaborationTarget(status);
     setCollaborationContactId('');
     setCollaborationCanEditText(true);
@@ -1461,7 +1470,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
       ListHeaderComponent={
         <View>
           {error ? <View style={{ padding: spacing.md, marginBottom: spacing.sm }}><Text style={[typography.body, { color: colors.textSecondary }]}>{error}</Text><TouchableOpacity onPress={refresh} accessibilityRole="button" accessibilityLabel="Refresh statuses" style={{ minHeight: 48, justifyContent: 'center', paddingVertical: spacing.md }}><Text style={[typography.bodyStrong, { color: colors.primary }]}>Try again</Text></TouchableOpacity></View> : null}
-          {pendingCollaborationInvites.length ? <View style={{ marginBottom: spacing.md, padding: spacing.md, borderRadius: radii.lg || 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+          {STATUS_COLLABORATION_ENABLED && pendingCollaborationInvites.length ? <View style={{ marginBottom: spacing.md, padding: spacing.md, borderRadius: radii.lg || 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm }}>
               <Ionicons name="people-outline" size={20} color={colors.primary} />
               <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Co-author invitations</Text>
@@ -2004,15 +2013,15 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             <TouchableOpacity onPress={submitReply} disabled={sendingReply || !replyText.trim()} accessibilityRole="button" accessibilityLabel="Send status reply" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: '#9B7BFF', borderRadius: 24, opacity: sendingReply || !replyText.trim() ? 0.45 : 1 }}><Ionicons name="send" size={18} color="#FFFFFF" /></TouchableOpacity>
           </View> : null}
           {viewing?.is_own ? <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}><Text style={{ color: '#E8E0F7', fontSize: 12 }}>Your status · {viewing.view_count || 0} views</Text></View> : null}
-          {viewing?.is_own && viewing?.audience === 'public' ? <TouchableOpacity onPress={openCommunityShare} accessibilityRole="button" accessibilityLabel="Share public Status to a channel" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
+          {STATUS_VERIFIED_PUBLISHER_ENABLED && viewing?.is_own && viewing?.audience === 'public' ? <TouchableOpacity onPress={openCommunityShare} accessibilityRole="button" accessibilityLabel="Share public Status to a channel" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
             <Ionicons name="megaphone-outline" size={17} color="#D7C8FF" />
             <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Share to channel</Text>
           </TouchableOpacity> : null}
-          {viewing?.is_own ? <TouchableOpacity onPress={() => openCollaborationManager(viewing)} accessibilityRole="button" accessibilityLabel="Manage Status co-authors" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
+          {STATUS_COLLABORATION_ENABLED && viewing?.is_own ? <TouchableOpacity onPress={() => openCollaborationManager(viewing)} accessibilityRole="button" accessibilityLabel="Manage Status co-authors" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
             <Ionicons name="people-outline" size={17} color="#D7C8FF" />
             <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Manage co-authors</Text>
           </TouchableOpacity> : null}
-          {viewing?.can_collaborate_edit_text ? <TouchableOpacity onPress={openCollaborativeTextEditor} accessibilityRole="button" accessibilityLabel="Edit collaborative Status caption" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
+          {STATUS_COLLABORATION_ENABLED && viewing?.can_collaborate_edit_text ? <TouchableOpacity onPress={openCollaborativeTextEditor} accessibilityRole="button" accessibilityLabel="Edit collaborative Status caption" style={{ minHeight: 44, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF35', backgroundColor: '#FFFFFF0D', marginBottom: spacing.xs }}>
             <Ionicons name="create-outline" size={17} color="#D7C8FF" />
             <Text style={{ color: '#D7C8FF', fontSize: 12, fontWeight: '700' }}>Edit caption</Text>
           </TouchableOpacity> : null}
@@ -2029,7 +2038,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         </View> : null}
       </View>
     </Modal>
-    <Modal visible={communityShareModalOpen} transparent animationType="slide" onRequestClose={() => setCommunityShareModalOpen(false)}>
+    <Modal visible={STATUS_VERIFIED_PUBLISHER_ENABLED && communityShareModalOpen} transparent animationType="slide" onRequestClose={() => setCommunityShareModalOpen(false)}>
       <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
         <View style={{ maxHeight: '78%', backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
@@ -2057,7 +2066,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         </View>
       </View>
     </Modal>
-    <Modal visible={collaborationModalOpen} transparent animationType="slide" onRequestClose={() => setCollaborationModalOpen(false)}>
+    <Modal visible={STATUS_COLLABORATION_ENABLED && collaborationModalOpen} transparent animationType="slide" onRequestClose={() => setCollaborationModalOpen(false)}>
       <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
         <View style={{ maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
@@ -2109,7 +2118,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         </View>
       </View>
     </Modal>
-    <Modal visible={collaborationEditOpen} transparent animationType="slide" onRequestClose={() => setCollaborationEditOpen(false)}>
+    <Modal visible={STATUS_COLLABORATION_ENABLED && collaborationEditOpen} transparent animationType="slide" onRequestClose={() => setCollaborationEditOpen(false)}>
       <View style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
