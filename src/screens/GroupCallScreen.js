@@ -612,7 +612,7 @@ export default function GroupCallScreen({ route, navigation }) {
       callType: connectionRef.current?.callType || callType,
       status: 'Connecting…',
       isGroup: !directCallId,
-      endLabel: canEnd ? 'End room' : 'Leave call',
+      endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call'),
     });
     navigation.push('Main');
   }, [directCallId, conversationName, callType, navigation]);
