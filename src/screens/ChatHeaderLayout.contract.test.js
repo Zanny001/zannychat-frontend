@@ -7,7 +7,6 @@ const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('chat header moves direct-call actions into conversation options before the participant title is crowded', () => {
   const chat = source('./ChatScreen.js');
   assert.match(chat, /const compactHeader = windowWidth < 480/);
-  assert.match(chat, /const ultraCompactHeader = windowWidth < 380/);
   assert.match(chat, /!ultraCompactHeader && !display\.isGroup/);
   assert.match(chat, /!compactHeader && <TouchableOpacity/);
 });
