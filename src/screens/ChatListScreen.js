@@ -457,7 +457,7 @@ export default function ChatListScreen({ navigation }) {
       <View style={{ flex: 1, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
       <View style={[styles.header, { paddingHorizontal: spacing.md }, compactVerticalLayout && { minHeight: 64, marginBottom: 6 }]}>
         <View style={styles.titleRow}>
-          <Knot size={30} signalColor={mood.signal} threadColor={mood.thread} strokeWidth={5} />
+          <Knot size={30} signalColor={mood.signal} threadColor={mood.thread} strokeWidth={5} animated />
           <View style={styles.brandCopy}>
             <Text numberOfLines={1} style={[typography.small, styles.brandEyebrow, { color: colors.warning }]}>YOUR SPACE</Text>
             <Text numberOfLines={1} style={[typography.title, { color: colors.textPrimary }]}>Chats</Text>
