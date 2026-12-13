@@ -1084,3 +1084,12 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 **Current open PR set after housekeeping:** frontend #417, #416, #415 and #402; backend #347; admin #56. #417/#415 exact-head CI and Vercel preview checks remain pending. #402 remains intentionally blocked/draft. #416/#347/#56 remain intentionally draft due their paired milestone and rollout gates.
 
 **Do not merge incomplete work just to clear the PR queue.** Continue to audit exact-head checks, conflict state, backend dependencies, rollout flags, security/privacy contracts and production acceptance before any further merge.
+
+
+### Newly surfaced dependency gate — 2026-12-13
+
+- The exact-head advanced calling workflow on the communication code checkpoint failed its dependency audit because the lockfile resolves `css-what@6.2.2` through `react-native-svg@15.15.4 -> css-select@5.2.2`. The advisory GHSA-4x64-245j-54h4 fixes the parser issue in `css-what@8.1.0`, but the current `css-select@5.2.2` dependency contract is CommonJS and requires the 6.x API; css-what 8.x is ESM-only. Forcing it would risk runtime/build breakage.
+- The upstream package graph has no currently verified compatible fixed release in this repository's dependency chain. Do not use `npm audit fix --force`, suppress moderate findings, lower the audit threshold, or add an incompatible override.
+- Both communication PR #417 and Android links PR #415 are blocked from merge by this same transitive audit finding. #415 also had its malformed HTTPS regex and native-module test import corrected; its frontend-quality run passed before the current security gate was isolated.
+- Required next step: determine whether the dependency can be safely removed/replaced (after verifying no app usage) or obtain a compatible upstream react-native-svg/css-select release; then regenerate the lockfile and run full web/Android/iOS exports, native compile, production bundle exposure and npm audit.
+- Primary advisory: GHSA-4x64-245j-54h4; patched css-what release: 8.1.0. The advisory describes selector escaping/scope-boundary corruption when untrusted selectors are parsed and re-emitted.
