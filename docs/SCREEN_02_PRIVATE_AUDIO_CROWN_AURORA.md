@@ -28,6 +28,16 @@ Screen 02 covers the complete private audio lifecycle: incoming invitation, outg
 9. Incoming and outgoing screens reconcile stale initial call states, including already-expired invitations, rather than leaving an inert call screen open.
 
 
+## Visual refinement slice (in progress)
+
+- Incoming, outgoing and active private-call identity stages now share a compact ZannyChat lockup, private-line label, layered Crown Aurora halo treatment, and clearer state hierarchy.
+- Invitation action docks use large, distinct answer/decline/cancel targets with a calmer glass-surface treatment.
+- Short/narrow viewports scale the avatar stage while preserving accessible primary control sizes.
+- Native LiveKit and WebRTC call paths both enumerate only audio outputs reported by the active platform session; known Bluetooth, wired, headphone and USB routes receive human-readable labels. A route label is updated only after selection succeeds.
+- Static layered lighting is used instead of continuous decorative animation to protect media performance and reduced-motion expectations.
+
+This is a source-level visual refinement, not visual acceptance. Genuine running-app screenshots remain mandatory.
+
 ## Required state matrix
 
 - Incoming: ringing, answering, declined, remote-cancelled, expired, native answer failure, in-app answer failure.
