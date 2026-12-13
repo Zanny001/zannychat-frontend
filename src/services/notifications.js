@@ -9,6 +9,9 @@ import { updateCallStatus, getCallParticipantName } from './calls';
 import { getNotificationPrefs, loadNotificationPrefs } from './notificationPrefs';
 import { shouldQuietForegroundNotification } from '../utils/quietHours';
 
+const STATUS_ACTIVITY_NOTIFICATIONS_ENABLED = process.env.EXPO_PUBLIC_STATUS_ACTIVITY_NOTIFICATIONS_ENABLED === 'true';
+const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
+
 // Preferences are loaded once at module scope (module-level handlers
 // can't await a fresh read per notification) and kept warm in memory —
 // setNotificationPrefs updates the same cache the handler reads.
@@ -24,11 +27,17 @@ Notifications.setNotificationHandler({
     const notificationType = notification?.request?.content?.data?.type;
     const isIncomingCall = notificationType === 'incoming_call';
     const isSupportUpdate = notificationType === 'support_reply';
+    const isStatusReply = notificationType === 'status_reply';
+    const isStatusReaction = notificationType === 'status_reaction';
+    const isStatusCollaborationInvite = notificationType === 'status_collaboration_invitation';
+    const statusActivityEnabled = (!isStatusReply || prefs.statusRepliesEnabled !== false)
+      && (!isStatusReaction || prefs.statusReactionsEnabled !== false)
+      && (!isStatusCollaborationInvite || prefs.statusCollaborationInvitesEnabled !== false);
     const supportUpdatesEnabled = prefs.supportUpdatesEnabled !== false;
     const quietNow = shouldQuietForegroundNotification(new Date(), prefs);
     return {
-      shouldShowAlert: prefs.bannersEnabled && (!isSupportUpdate || supportUpdatesEnabled) && !quietNow,
-      shouldPlaySound: !isIncomingCall && prefs.soundEnabled && (!isSupportUpdate || supportUpdatesEnabled) && !quietNow,
+      shouldShowAlert: prefs.bannersEnabled && (!isSupportUpdate || supportUpdatesEnabled) && statusActivityEnabled && !quietNow,
+      shouldPlaySound: !isIncomingCall && prefs.soundEnabled && (!isSupportUpdate || supportUpdatesEnabled) && statusActivityEnabled && !quietNow,
       shouldSetBadge: false,
     };
   },
@@ -50,6 +59,13 @@ function buildServerPushPreferenceFields(prefs = {}) {
   return {
     sound_enabled: prefs.soundEnabled !== false,
     support_updates_enabled: prefs.supportUpdatesEnabled !== false,
+    ...(STATUS_ACTIVITY_NOTIFICATIONS_ENABLED ? {
+      status_replies_enabled: prefs.statusRepliesEnabled !== false,
+      status_reactions_enabled: prefs.statusReactionsEnabled !== false,
+    } : {}),
+    ...(STATUS_COLLABORATION_ENABLED ? {
+      status_collaboration_invites_enabled: prefs.statusCollaborationInvitesEnabled !== false,
+    } : {}),
     quiet_hours_enabled: Boolean(prefs.quietHoursEnabled),
     quiet_hours_start: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursStart || '') ? prefs.quietHoursStart : '22:00',
     quiet_hours_end: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursEnd || '') ? prefs.quietHoursEnd : '08:00',
@@ -167,6 +183,22 @@ export async function registerForPushNotifications(expectedUserId = null) {
       vibrationPattern: [],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
+    await Notifications.setNotificationChannelAsync('status', {
+      name: 'Status activity',
+      description: 'Replies and reactions to your Status updates',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      vibrationPattern: [0, 180, 90, 180],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
+    await Notifications.setNotificationChannelAsync('status-silent', {
+      name: 'Status activity (silent)',
+      description: 'Silent replies and reactions to your Status updates',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: null,
+      vibrationPattern: [],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    });
   }
 
   try {
@@ -246,12 +278,14 @@ export function subscribeToNotificationTaps(navigationRef) {
     const liveType = typeof data.type === 'string' && data.type.startsWith('live_') ? data.type : null;
     const liveStreamId = typeof data.streamId === 'string' ? data.streamId : null;
     const supportCaseId = data.type === 'support_reply' && typeof data.caseId === 'string' ? data.caseId : null;
+    const statusActivityId = ['status_reply', 'status_reaction'].includes(data.type) && typeof data.statusId === 'string' ? data.statusId : null;
     const supportNotificationId = supportCaseId && typeof data.messageId === 'string' ? data.messageId : supportCaseId;
     const actionIdentifier = response.actionIdentifier;
     const key = callId ? `call:${callId}:${actionIdentifier}`
       : groupCallId ? `group-call:${groupCallId}`
         : supportCaseId ? `support:${supportNotificationId}`
-          : conversationId ? `chat:${conversationId}`
+          : statusActivityId ? `status:${data.type}:${statusActivityId}`
+            : conversationId ? `chat:${conversationId}`
             : liveType ? `live:${liveType}:${data.eventId || data.replayId || liveStreamId || data.creatorId || data.followerId || 'hub'}`
               : null;
     if (!key || handled.has(key)) return;
@@ -284,6 +318,10 @@ export function subscribeToNotificationTaps(navigationRef) {
     }
     if (supportCaseId) {
       navigationRef.navigate('Help', { supportCaseId });
+      return;
+    }
+    if (statusActivityId) {
+      navigationRef.navigate('StatusUpdates', { statusNotification: data });
       return;
     }
     if (conversationId) navigationRef.navigate('Chat', { conversation: { id: conversationId, participant: {} } });

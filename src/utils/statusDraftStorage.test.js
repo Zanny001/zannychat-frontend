@@ -76,3 +76,21 @@ test('invalid drafts and unavailable adapters fail closed without throwing', asy
   assert.equal(await writeStatusDraft(null, 'user-a', { text: 'hello' }), false);
   assert.equal(await clearStatusDraft({ removeItem: async () => { throw new Error('unavailable'); } }, 'user-a'), false);
 });
+
+test('media-only drafts persist only validated account-scoped local media paths', async () => {
+  const storage = createStorage();
+  const draft = {
+    text: '',
+    mediaKind: 'image',
+    mediaUri: 'file:///documents/status-drafts/user-a/photo-1.jpg',
+    mediaFileName: 'photo.jpg',
+  };
+  assert.deepEqual(normalizeStatusDraft(draft), {
+    version: 1, text: '', audience: 'contacts', expiryHours: 24, selectedAudienceIds: [],
+    mediaKind: 'image', mediaUri: draft.mediaUri, mediaFileName: 'photo.jpg',
+  });
+  assert.equal(normalizeStatusDraft({ ...draft, mediaUri: 'file:///cache/random.jpg' }), null);
+  assert.equal(normalizeStatusDraft({ ...draft, mediaKind: 'audio' }), null);
+  assert.equal(await writeStatusDraft(storage, 'user-a', draft), true);
+  assert.equal((await readStatusDraft(storage, 'user-a')).mediaUri, draft.mediaUri);
+});

@@ -89,3 +89,14 @@ test('background preference sync stores support mute, sound, quiet hours and tim
   assert.ok(notifications.includes('quiet_hours_end'));
   assert.ok(notifications.includes('timezone'));
 });
+
+test('Status reply and reaction pushes honor independent foreground preferences and open Updates', () => {
+  assert.ok(notifications.includes("notificationType === 'status_reply'"));
+  assert.ok(notifications.includes("notificationType === 'status_reaction'"));
+  assert.ok(notifications.includes('prefs.statusRepliesEnabled !== false'));
+  assert.ok(notifications.includes('prefs.statusReactionsEnabled !== false'));
+  assert.ok(notifications.includes('statusActivityEnabled'));
+  assert.ok(notifications.includes("navigationRef.navigate('StatusUpdates', { statusNotification: data })"));
+  assert.ok(notifications.includes('statusActivityId'));
+  assert.ok(notifications.includes('status:'));
+});
