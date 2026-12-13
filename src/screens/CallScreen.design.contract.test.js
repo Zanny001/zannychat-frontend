@@ -23,9 +23,12 @@ test('native private calls expose a dedicated system audio-route picker in addit
   assert.ok(screen.includes('AudioSession.showAudioRoutePicker()'));
   assert.ok(screen.includes('AudioSession.getAudioOutputs()'));
   assert.ok(screen.includes('AudioSession.selectAudioOutput(output)'));
-  assert.ok(screen.includes("const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output))"));
+  assert.ok(screen.includes('const choices = [...new Set((Array.isArray(outputs) ? outputs : []).filter((output) => typeof output === \'string\' && output.length > 0))]'));
   assert.ok(screen.includes("Platform.OS === 'ios'"));
-  assert.ok(screen.includes("text: output === 'speaker' ? 'Speaker' : 'Phone earpiece'"));
+  assert.ok(screen.includes("bluetooth: 'Bluetooth'"));
+  assert.ok(screen.includes("wired_headset: 'Wired headset'"));
+  assert.ok(screen.includes('await AudioSession.selectAudioOutput(output)'));
+  assert.ok(screen.includes('setAudioOutputLabel(labels[output]'));
   assert.ok(screen.includes("iconButton('headset', 'Audio output', chooseAudioOutput)"));
 });
 
@@ -35,4 +38,19 @@ test('native and web active-call toggle controls expose their selected state to 
     assert.ok(source.includes('accessibilityState={{ selected: active }}'));
     assert.ok(source.includes('accessibilityLabel={label}'));
   }
+});
+
+
+test('private audio minimize action has a full accessible touch target', () => {
+  assert.ok(screen.includes('accessibilityHint="Keep this call active while you return to ZannyChat."'));
+  assert.ok(screen.includes('style={styles.topBarAction}'));
+  assert.ok(screen.includes('topBarAction: { width: 48, height: 48, minWidth: 48, minHeight: 48'));
+});
+
+test('private audio output selector only offers system-reported routes and reflects the selected route', () => {
+  assert.ok(screen.includes('AudioSession.getAudioOutputs()'));
+  assert.ok(screen.includes('Array.isArray(outputs)'));
+  assert.ok(screen.includes('await AudioSession.selectAudioOutput(output)'));
+  assert.ok(screen.includes('Your current route is unchanged.'));
+  assert.ok(screen.includes('setAudioOutputLabel'));
 });
