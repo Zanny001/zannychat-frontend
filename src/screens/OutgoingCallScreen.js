@@ -15,8 +15,8 @@ export default function OutgoingCallScreen({ route, navigation }) {
   const { call: initialCall, callType = 'audio', participantName = 'ZannyChat contact', avatarColor: avatarColorParam, avatarUrl } = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
-  const compactLayout = viewportHeight < 700 || viewportWidth < 360;
-  const avatarSize = compactLayout ? 92 : 112;
+  const compactLayout = viewportHeight < 650 || viewportWidth < 340;
+  const avatarSize = compactLayout ? 76 : 112;
   const avatarColor = avatarColorParam || colors.primary;
   const [call, setCall] = useState(initialCall);
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((new Date(initialCall?.expires_at || Date.now()).getTime() - Date.now()) / 1000)));
@@ -109,24 +109,24 @@ export default function OutgoingCallScreen({ route, navigation }) {
           <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}><Ionicons name="chatbubbles" size={19} color={colors.onPrimary} /></View>
           <View>
             <Text style={[typography.heading, styles.brand, { color: colors.textPrimary }]}>ZannyChat</Text>
-            <Text style={[typography.caption, styles.brandCaption, { color: colors.textSecondary }]}>A MORE PERSONAL CONNECTION</Text>
+            <Text style={[typography.caption, styles.brandCaption, { color: colors.textSecondary }]}>VOICE, MADE PERSONAL</Text>
           </View>
         </View>
         <View style={[styles.privateBadge, { backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: colors.border }]}>
           <Ionicons name="lock-closed" size={12} color={colors.accent || colors.primary} />
-          <Text style={[typography.caption, styles.privateBadgeText, { color: colors.textSecondary }]}>PRIVATE LINE</Text>
+          <Text style={[typography.caption, styles.privateBadgeText, { color: colors.textSecondary }]}>PRIVATE</Text>
         </View>
       </View>
-      <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
-        <Text style={[typography.caption, styles.identityEyebrow, { color: colors.accent || colors.primary }]}>{callType === 'video' ? 'OUTGOING VIDEO CALL' : 'OUTGOING AUDIO CALL'}</Text>
+      <View style={[styles.person, compactLayout && styles.personCompact, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
+        <Text style={[typography.caption, styles.identityEyebrow, compactLayout && styles.identityEyebrowCompact, { color: colors.accent || colors.primary }]}>{callType === 'video' ? 'OUTGOING VIDEO CALL' : 'OUTGOING AUDIO CALL'}</Text>
         <View style={[styles.avatarStage, compactLayout && styles.avatarStageCompact]}>
           <View style={[styles.avatarAuraOuter, compactLayout && styles.avatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.12), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
           <View style={[styles.avatarAuraInner, compactLayout && styles.avatarAuraInnerCompact, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} />
           <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={avatarSize} /></View>
         </View>
-        <Text numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
+        <Text numberOfLines={2} style={[typography.display, styles.name, compactLayout && styles.nameCompact, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.kind, { color: colors.textSecondary }]}>{callType === 'video' ? 'Video call' : 'Audio call'}</Text>
-        <View accessibilityLiveRegion="polite" style={[styles.statusIndicator, { backgroundColor: hexToRgba(colors.surface, 0.76), borderColor: colors.border }]}>
+        <View accessibilityLiveRegion="polite" style={[styles.statusIndicator, compactLayout && styles.statusIndicatorCompact, { backgroundColor: hexToRgba(colors.surface, 0.76), borderColor: colors.border }]}>
           <View style={[styles.signalDot, { backgroundColor: colors.accent || colors.primary }]} />
           <Text style={[typography.bodyStrong, styles.status, { color: colors.textPrimary }]}>{statusText}</Text>
         </View>
@@ -160,11 +160,15 @@ const styles = StyleSheet.create({
   person: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 12 },
   identityEyebrow: { fontSize: 10, letterSpacing: 2.1, fontWeight: '800', marginBottom: 22 },
   avatarStage: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  avatarStageCompact: { width: 158, height: 158 },
+  personCompact: { paddingTop: 4, paddingBottom: 4 },
+  avatarStageCompact: { width: 134, height: 134 },
+  identityEyebrowCompact: { marginBottom: 12 },
+  nameCompact: { marginTop: 16 },
+  statusIndicatorCompact: { marginTop: 14, paddingVertical: 8 },
   avatarAuraOuter: { position: 'absolute', width: 188, height: 188, borderRadius: 96, borderWidth: 1 },
-  avatarAuraOuterCompact: { width: 156, height: 156, borderRadius: 80 },
+  avatarAuraOuterCompact: { width: 132, height: 132, borderRadius: 68 },
   avatarAuraInner: { position: 'absolute', width: 154, height: 154, borderRadius: 80, borderWidth: 1, borderStyle: 'dashed' },
-  avatarAuraInnerCompact: { width: 128, height: 128, borderRadius: 66 },
+  avatarAuraInnerCompact: { width: 108, height: 108, borderRadius: 56 },
   avatarRing: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.32, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
   name: { marginTop: 28, textAlign: 'center', flexShrink: 1 },
   kind: { marginTop: 9 },
