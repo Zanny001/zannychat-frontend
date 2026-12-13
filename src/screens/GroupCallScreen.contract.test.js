@@ -289,3 +289,17 @@ test('direct private-call loading and error states use private-call language', (
   assert.ok(screen.includes('Preparing your group call…'));
   assert.ok(screen.includes('Group media requires a configured LiveKit SFU and server credentials.'));
 });
+
+test('native and web group audio synchronize durable hand state and host roles from the backend', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('/moderation/state'));
+    assert.ok(source.includes('/moderation/hand'));
+    assert.ok(source.includes('/moderation/moderators/'));
+    assert.ok(source.includes('hand_raised_at'));
+    assert.ok(source.includes('viewerRole'));
+    assert.ok(source.includes('Raise hand'));
+    assert.ok(source.includes('Participants'));
+    assert.ok(source.includes('setInterval(refresh, 15_000)'));
+  }
+});
