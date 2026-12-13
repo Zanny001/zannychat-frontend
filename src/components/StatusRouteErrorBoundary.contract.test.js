@@ -18,6 +18,9 @@ test('Status render failures are captured and recoverable without replacing app 
   assert.match(boundary, /sector: 'status'/);
   assert.match(boundary, /Return to Chats/);
   assert.match(boundary, /Retry opening Updates/);
+  assert.match(boundary, /Technical detail:/);
+  assert.match(boundary, /replace\(\/https\?:/);
+  assert.match(boundary, /Bearer \[redacted\]/);
   assert.ok(boundary.includes('navigation?.getParent?.()'));
 });
 
