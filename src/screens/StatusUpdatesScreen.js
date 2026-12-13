@@ -17,6 +17,8 @@ import { filterStatusContacts } from '../utils/filterStatusContacts';
 
 const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
 const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
+const STATUS_PUBLIC_DISCOVERY_ENABLED = process.env.EXPO_PUBLIC_STATUS_PUBLIC_DISCOVERY_ENABLED === 'true'
+  && process.env.EXPO_PUBLIC_STATUS_REPORTS_ENABLED === 'true';
 import { updateSelectedAudienceIds } from '../utils/statusAudienceSelection';
 import { resolveStatusPublishAudience } from '../utils/statusPublishAudience';
 import { getPrivacyLoadFailureState } from '../utils/statusPrivacyLoad';
@@ -465,6 +467,17 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   }, [myProfile?.id]);
 
   const loadPublicDiscovery = useCallback(async () => {
+    if (!STATUS_PUBLIC_DISCOVERY_ENABLED) {
+      publicDiscoveryRequestRef.current += 1;
+      setPublicDiscoveryEnabled(false);
+      setPublicStatuses([]);
+      setPublicFeedCursor(null);
+      setPublicFeedHasMore(false);
+      setPublicFeedError('');
+      setPublicFeedMoreError('');
+      setPublicFeedLoading(false);
+      return;
+    }
     const requestId = ++publicDiscoveryRequestRef.current;
     setPublicFeedLoading(true);
     try {
@@ -491,7 +504,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   }, []);
 
   const loadMorePublicStatuses = async () => {
-    if (!publicFeedCursor || publicFeedLoadingMore) return;
+    if (!STATUS_PUBLIC_DISCOVERY_ENABLED || !publicFeedCursor || publicFeedLoadingMore) return;
     const requestId = publicDiscoveryRequestRef.current;
     setPublicFeedLoadingMore(true);
     setPublicFeedMoreError('');
@@ -516,7 +529,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
   };
 
   const togglePublicDiscovery = async () => {
-    if (publicDiscoveryBusy) return;
+    if (!STATUS_PUBLIC_DISCOVERY_ENABLED || publicDiscoveryBusy) return;
     const accountGeneration = publicDiscoveryAccountRef.current;
     setPublicDiscoveryBusy(true);
     try {
@@ -1600,7 +1613,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         <Text style={[typography.caption, { color: colors.textSecondary }]}>Your status will disappear from active feeds after {expiryHours} hours. Expiry is stored with the status and enforced by active-status queries.</Text>
         <Text style={[typography.small, { color: colors.textSecondary }]}>Who can see it?</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {[{ value: 'contacts', label: 'My contacts', icon: 'people-outline' }, { value: 'selected_contacts', label: 'Selected', icon: 'people-circle-outline' }, { value: 'only_me', label: 'Only me', icon: 'lock-closed-outline' }, ...(publicDiscoveryEnabled && !scheduleEnabled ? [{ value: 'public', label: 'Public', icon: 'globe-outline' }] : [])].map((option) => <TouchableOpacity key={option.value} onPress={() => setAudience(option.value)} disabled={!statusComposerReady} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: audience === option.value, disabled: !statusComposerReady }} style={{ flex: 1, minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: audience === option.value ? colors.primary : colors.border, backgroundColor: audience === option.value ? `${colors.primary}18` : colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs }}><Ionicons name={option.icon} size={16} color={audience === option.value ? colors.primary : colors.textSecondary} /><Text style={[typography.small, { color: colors.textPrimary, marginLeft: 6 }]}>{option.label}</Text></TouchableOpacity>)}
+          {[{ value: 'contacts', label: 'My contacts', icon: 'people-outline' }, { value: 'selected_contacts', label: 'Selected', icon: 'people-circle-outline' }, { value: 'only_me', label: 'Only me', icon: 'lock-closed-outline' }, ...(STATUS_PUBLIC_DISCOVERY_ENABLED && publicDiscoveryEnabled && !scheduleEnabled ? [{ value: 'public', label: 'Public', icon: 'globe-outline' }] : [])].map((option) => <TouchableOpacity key={option.value} onPress={() => setAudience(option.value)} disabled={!statusComposerReady} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: audience === option.value, disabled: !statusComposerReady }} style={{ flex: 1, minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: audience === option.value ? colors.primary : colors.border, backgroundColor: audience === option.value ? `${colors.primary}18` : colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs }}><Ionicons name={option.icon} size={16} color={audience === option.value ? colors.primary : colors.textSecondary} /><Text style={[typography.small, { color: colors.textPrimary, marginLeft: 6 }]}>{option.label}</Text></TouchableOpacity>)}
         </View>
         {audience === 'selected_contacts' ? <View style={{ gap: spacing.xs }}><Text style={[typography.caption, { color: colors.textSecondary }]}>{selectedAudienceIds.length} selected contact{selectedAudienceIds.length === 1 ? '' : 's'} can see this status. Other contacts will not be able to view it.</Text><TouchableOpacity onPress={loadSelectedAudienceContacts} disabled={privacyBusy || !statusComposerReady} accessibilityRole="button" accessibilityLabel="Choose status audience contacts" accessibilityState={{ disabled: privacyBusy || !statusComposerReady, busy: privacyBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{privacyBusy ? 'Loading contacts…' : 'Choose contacts or group members'}</Text></TouchableOpacity></View> : null}
         {audience === 'public' ? <Text style={[typography.caption, { color: colors.textSecondary }]}>Anyone signed in to ZannyChat can discover this update. Your block list and Status exclusions still apply. You can turn off public discovery at any time.</Text> : null}
@@ -1662,6 +1675,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
         </View>
       ) : null}
       {mutedUsers.length ? <GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Muted status accounts ({mutedUsers.length})</Text>{mutedUsers.map((entry) => <View key={entry.muted_user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><Text style={[typography.caption, { color: colors.textSecondary, flex: 1, minWidth: 0 }]}>{statusUserNames[entry.muted_user_id] || `${String(entry.muted_user_id).slice(0, 8)}…`}</Text><TouchableOpacity onPress={() => unmuteOwner(entry.muted_user_id)} accessibilityRole="button" accessibilityLabel={`Unmute statuses from ${statusUserNames[entry.muted_user_id] || 'this account'}`} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.primary }]}>Unmute</Text></TouchableOpacity></View>)}</GlassCard> : null}<GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Story privacy</Text><Text style={[typography.caption, { color: colors.textSecondary }]}>Exclude specific conversation contacts from all your contact-visible statuses. This does not block messages.</Text><TouchableOpacity onPress={loadPrivacyContacts} disabled={privacyBusy} accessibilityRole="button" accessibilityLabel="Manage excluded status contacts" accessibilityState={{ disabled: privacyBusy, busy: privacyBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{privacyBusy ? 'Loading contacts…' : 'Manage excluded contacts'}</Text></TouchableOpacity>{excludedUsers.map((entry) => <View key={entry.excluded_user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><Text style={[typography.caption, { color: colors.textSecondary, flex: 1, minWidth: 0 }]}>{statusUserNames[entry.excluded_user_id] || `${String(entry.excluded_user_id).slice(0, 8)}…`}</Text><TouchableOpacity onPress={async () => { const contact = privacyContacts.find((item) => item.id === entry.excluded_user_id) || { id: entry.excluded_user_id }; await toggleExcluded(contact); }} accessibilityRole="button" accessibilityLabel={`Allow ${statusUserNames[entry.excluded_user_id] || 'this contact'} to view your status`} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.primary }]}>Allow</Text></TouchableOpacity></View>)}</GlassCard>
+{STATUS_PUBLIC_DISCOVERY_ENABLED ? (
       <GlassCard style={{ marginBottom: spacing.md }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -1691,6 +1705,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
           <Text style={[typography.small, { color: colors.primary }]}>{publicFeedLoadingMore ? 'Loading more…' : 'Load more public updates'}</Text>
         </TouchableOpacity> : null}
       </GlassCard>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm }}><Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Recent statuses</Text>{unreadStatusCount(statuses.filter((item) => !item?.is_own), seenStatusIds) > 0 ? <TouchableOpacity onPress={markAllContactStatusesSeen} accessibilityRole="button" accessibilityLabel="Mark all contact statuses as viewed" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm }}><Text style={[typography.small, { color: colors.primary }]}>Mark all viewed</Text></TouchableOpacity> : null}</View>
       <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.md }]}>Contact visibility is restricted by database policy to people who share a conversation with you; selected audiences are enforced by server-side recipient policies. Photo statuses are private and visible only to you or eligible conversation contacts. A view is recorded when you open a status; repeat views by the same account count once.</Text>
 
@@ -1903,7 +1918,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
               <Text style={[typography.caption, { color: colors.textSecondary }]}>• My contacts: people with an eligible conversation connection, unless blocked or excluded.</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>• Selected contacts: only the recipients saved with that status; selected circles are expanded into the same private recipient list.</Text>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>• Only me: visible only to your account.</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>• Public: discoverable by signed-in ZannyChat accounts only when you explicitly enable public discovery and choose Public for that individual status. Blocks and exclusions still apply; turning discovery off hides your public statuses.</Text>
+              {STATUS_PUBLIC_DISCOVERY_ENABLED ? <Text style={[typography.caption, { color: colors.textSecondary }]}>• Public: discoverable by signed-in ZannyChat accounts only when you explicitly enable public discovery and choose Public for that individual status. Blocks and exclusions still apply; turning discovery off hides your public statuses.</Text> : null}
               <Text style={[typography.caption, { color: colors.textSecondary }]}>Blocks and exclusions take precedence over contacts and circles. Changing a reusable circle does not rewrite audiences of statuses already published.</Text>
             </View>
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm }}>
@@ -1914,7 +1929,7 @@ export default function StatusUpdatesScreen({ navigation, route }) {
             </View>
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs }}>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Privacy controls</Text>
-              <TouchableOpacity onPress={togglePublicDiscovery} disabled={publicDiscoveryBusy} accessibilityRole="switch" accessibilityLabel="Allow my Status updates in public discovery" accessibilityState={{ checked: publicDiscoveryEnabled, disabled: publicDiscoveryBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{publicDiscoveryBusy ? 'Saving public discovery…' : publicDiscoveryEnabled ? 'Disable public discovery' : 'Enable public discovery'}</Text></TouchableOpacity>
+              {STATUS_PUBLIC_DISCOVERY_ENABLED ? <TouchableOpacity onPress={togglePublicDiscovery} disabled={publicDiscoveryBusy} accessibilityRole="switch" accessibilityLabel="Allow my Status updates in public discovery" accessibilityState={{ checked: publicDiscoveryEnabled, disabled: publicDiscoveryBusy }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>{publicDiscoveryBusy ? 'Saving public discovery…' : publicDiscoveryEnabled ? 'Disable public discovery' : 'Enable public discovery'}</Text></TouchableOpacity>
               <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); loadPrivacyContacts(); }} accessibilityRole="button" accessibilityLabel="Manage excluded Status contacts" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage excluded contacts ({excludedUsers.length})</Text></TouchableOpacity>
               {statusCirclesEnabled ? <TouchableOpacity onPress={() => { setPrivacyCentreOpen(false); openCircleManager(); }} accessibilityRole="button" accessibilityLabel="Manage private Status audience circles" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.small, { color: colors.primary }]}>Manage private circles ({statusCircles.length})</Text></TouchableOpacity> : null}
             </View>
