@@ -119,3 +119,13 @@ test('push token remains cached when server revocation fails so the user can ret
   assert.ok(implementation.indexOf('if (error) throw error') < implementation.indexOf('clearExpoPushToken'));
   assert.match(implementation, /return false/);
 });
+
+
+test('local token-cache cleanup failure does not undo a successful server-side push opt-out', () => {
+  const start = notifications.indexOf('export async function unregisterPushNotifications()');
+  const end = notifications.indexOf('\n}\n', start) + 2;
+  const implementation = notifications.slice(start, end);
+  assert.match(implementation, /try \{\s*await clearExpoPushToken/);
+  assert.match(implementation, /Server revocation already succeeded/);
+  assert.match(implementation, /return true;\s*\} catch \(err\)/);
+});
