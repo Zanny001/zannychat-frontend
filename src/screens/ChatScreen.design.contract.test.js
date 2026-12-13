@@ -13,3 +13,11 @@ test('chat header distinguishes private and group conversations', () => {
   assert.ok(screen.includes('const subtitle = peerTyping'));
   assert.ok(screen.includes('display.memberCount ||'));
 });
+
+
+test('quick replies stay in a compact, bounded horizontal rail instead of stretching vertically', () => {
+  assert.ok(screen.includes('style={styles.suggestionRail}'));
+  assert.ok(screen.includes("height: 48, maxHeight: 48"));
+  assert.ok(screen.includes("height: 40, minHeight: 40, maxHeight: 40"));
+  assert.ok(screen.includes("alignItems: 'center', justifyContent: 'center'"));
+});
