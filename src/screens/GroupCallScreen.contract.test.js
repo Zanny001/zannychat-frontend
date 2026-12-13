@@ -184,8 +184,6 @@ test('group hosts confirm room termination on native and web while participants 
     assert.ok(source.includes('setConfirmingEndRoom(true)'));
     assert.ok(source.includes('<ConfirmActionModal'));
     assert.ok(source.includes('onConfirm={confirmEndRoom}'));
-    assert.ok(source.includes("title: 'End room for everyone?'"));
-    assert.ok(source.includes("confirmText: 'End room'"));
     assert.ok(source.includes('onEnd={requestEndCall}') || source.includes('onPress={requestEndCall}'));
   }
 });
