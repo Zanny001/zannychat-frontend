@@ -49,7 +49,7 @@ export default function Knot({ size = 96, signalColor, threadColor, strokeWidth 
       toValue: 1,
       duration: 900,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: false,
     });
     entrance.start();
     return () => entrance.stop();
