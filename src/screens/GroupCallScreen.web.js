@@ -567,7 +567,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       ? roomRef.current?.localParticipant
       : roomRef.current?.remoteParticipants?.get(activeSpeakerIdentity))
     : null;
-  const featuredSpeaker = activeSpeaker || roomRef.current?.remoteParticipants?.values?.().next?.().value || roomRef.current?.localParticipant || null;
+  const featuredSpeaker = activeSpeaker || (directCallId ? roomRef.current?.remoteParticipants?.values?.().next?.().value || roomRef.current?.localParticipant || null : null);
   const remoteVideoTracksView = remoteVideoTracks;
   const localParticipant = roomRef.current?.localParticipant || null;
   const remoteParticipants = roomRef.current ? Array.from(roomRef.current.remoteParticipants.values()) : [];
@@ -640,12 +640,14 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                     color={participant?.isMicrophoneEnabled === false ? colors.warning || colors.gold : colors.textSecondary}
                     accessibilityLabel={participant?.isMicrophoneEnabled === false ? 'Microphone muted' : 'Microphone on'}
                   />
+                  {isVideoMode ? (
                   <Ionicons
                     name={participant?.isCameraEnabled ? 'videocam-outline' : 'videocam-off-outline'}
                     size={13}
                     color={participant?.isCameraEnabled ? colors.primary : colors.textSecondary}
                     accessibilityLabel={participant?.isCameraEnabled ? 'Camera on' : 'Camera off'}
                   />
+                  ) : null}
                 </View>
               );
             })}
@@ -733,7 +735,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           <Text numberOfLines={2} style={[typography.title, styles.featuredSpeakerName, { color: colors.textPrimary }]}>{featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant') : (directCallId ? 'Private call' : 'Voice conference')}</Text>
           <View accessibilityLiveRegion="polite" style={[styles.speakerStatus, directCallId && styles.privateSpeakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
-            <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCallId ? (status === 'Connected' ? 'Connected' : status) : 'Voice room')}</Text>
+            <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCallId ? (status === 'Connected' ? 'Connected' : status) : 'The room is listening')}</Text>
           </View>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1} participants connected`}</Text>
         </View>
