@@ -695,7 +695,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         </TouchableOpacity>
       </View>
 
-      {!directCallId ? (
+      {!directCallId && isVideoMode ? (
         <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participantIds.length} connected`}>
           <Text style={[typography.caption, styles.rosterEyebrow, { color: colors.textSecondary }]}>IN THE ROOM</Text>
           <View style={styles.rosterChips}>
