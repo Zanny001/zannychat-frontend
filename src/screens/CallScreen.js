@@ -597,6 +597,7 @@ export default function CallScreen({ route, navigation }) {
     try {
       if (Platform.OS === 'ios') {
         await AudioSession.showAudioRoutePicker();
+        setAudioOutputLabel('Audio route');
         return;
       }
       const outputs = await AudioSession.getAudioOutputs();
