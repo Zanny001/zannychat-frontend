@@ -382,10 +382,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[styles.speakerStatusText, typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>
-              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}
+              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'Voice room')}
             </Text>
           </View>
-          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>Everyone in the room can hear you when your microphone is on.</Text>
+          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone in the room can hear you when your microphone is on.'}</Text>
           <View style={styles.participantList}>
             {participants.map((participant) => (
               <View key={participant.identity} accessibilityRole="text" accessibilityLabel={`${getParticipantDisplayName(participant)}${participant.isSpeaking ? ', speaking' : ''}`} style={[styles.participantChip, { backgroundColor: participant.isSpeaking ? hexToRgba(colors.primary, 0.12) : colors.surfaceAlt, borderColor: participant.isSpeaking ? colors.primary : colors.border || colors.surfaceAlt }]}>
@@ -804,7 +804,7 @@ export default function GroupCallScreen({ route, navigation }) {
         </View>
         <Text style={[styles.title, typography.title, { color: colors.textPrimary }]} numberOfLines={1}>{conversationName}</Text>
         <Text style={[styles.subtitle, typography.caption, { color: colors.textSecondary }]}>
-          {(connection?.callType || callType) === 'video' ? 'Group video call' : 'Group audio call'}
+          {directCallId ? ((connection?.callType || callType) === 'video' ? 'Private video call' : 'Private audio call') : ((connection?.callType || callType) === 'video' ? 'Group video call' : 'Group audio call')}
         </Text>
       </View>
       {busy ? (
