@@ -336,7 +336,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       <View style={styles.connectionRow} accessibilityLiveRegion="polite">
         <View style={[styles.connectionDot, { backgroundColor: connectionState === 'Connected' ? colors.online : colors.warning || colors.gold }]} />
         <Text style={[styles.connectionText, typography.small, { color: colors.textSecondary }]}>{connectionState}</Text>
-        <Text style={[styles.connectionText, { color: colors.textSecondary }]}>· {participants.length} connected</Text>
+        <Text style={[styles.connectionText, { color: colors.textSecondary }]}>{moderationState?.capacity ? `· ${participants.length}/${moderationState.capacity} connected` : `· ${participants.length} connected`}</Text>
         {directCall && !isVideo ? (
           <View accessibilityRole="text" accessibilityLabel={privateAudioQualityLabel} style={[styles.qualityPill, { borderColor: hexToRgba(privateAudioQualityColor, 0.38), backgroundColor: hexToRgba(privateAudioQualityColor, 0.12) }]}>
             <Ionicons name={privateAudioQualityGrade === 'poor' ? 'alert-circle-outline' : 'pulse-outline'} size={12} color={privateAudioQualityColor} />
@@ -630,7 +630,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               <View>
                 <Text style={[typography.title, { color: colors.textPrimary }]}>Participants</Text>
                 <Text style={[typography.small, { color: colors.textSecondary, marginTop: 4 }]}>
-                  {moderationState?.participants?.length || 0} connected · host and hand-raise status
+                  {moderationState?.participants?.length || 0}{moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} connected · host and hand-raise status
                 </Text>
               </View>
               <Pressable
