@@ -813,6 +813,46 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCallId ? (status === 'Connected' ? 'Connected' : status) : 'The room is listening')}</Text>
           </View>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1} participants connected`}</Text>
+          {!directCallId ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.participantConstellation}>
+              {videoParticipantEntries.map((entry) => {
+                const participant = entry.participant;
+                const roomParticipant = moderationState?.participants?.find((item) => item.user_id === entry.identity);
+                const role = roomParticipant?.role;
+                const isRaised = Boolean(roomParticipant?.hand_raised_at);
+                const isHost = role === 'host';
+                const isModerator = role === 'moderator';
+                const name = getParticipantDisplayName(participant, entry.isLocal ? 'You' : 'Participant');
+                return (
+                  <TouchableOpacity
+                    key={entry.identity}
+                    onPress={() => moderationState && setModerationSheetVisible(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${name}${isHost ? ', host' : isModerator ? ', moderator' : ''}${isRaised ? ', hand raised' : ''}${participant?.isSpeaking ? ', speaking' : ''}`}
+                    style={[
+                      styles.participantConstellationCard,
+                      { backgroundColor: participant?.isSpeaking ? hexToRgba(colors.primary, 0.13) : hexToRgba(colors.surface, 0.82), borderColor: participant?.isSpeaking ? colors.primary : colors.border },
+                    ]}
+                  >
+                    <View style={styles.participantConstellationAvatar}>
+                      <Avatar name={name} color={colors.primary} size={46} />
+                      {participant?.isSpeaking ? <View style={[styles.participantSpeakingDot, { backgroundColor: colors.online }]} /> : null}
+                    </View>
+                    <Text numberOfLines={1} style={[typography.small, styles.participantConstellationName, { color: colors.textPrimary }]}>{name}{entry.isLocal ? ' · You' : ''}</Text>
+                    <View style={styles.participantConstellationMeta}>
+                      {roomParticipant ? (
+                        <Text style={[styles.participantConstellationRole, { color: isHost ? colors.gold || colors.warning : isModerator ? colors.accent || colors.primary : colors.textSecondary }]}>
+                          {isHost ? 'HOST' : isModerator ? 'MOD' : 'MEMBER'}
+                        </Text>
+                      ) : null}
+                      {isRaised ? <Ionicons name="hand-left" size={14} color={colors.accent || colors.primary} /> : null}
+                      <Ionicons name={participant?.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'} size={14} color={participant?.isMicrophoneEnabled === false ? colors.warning || colors.gold : colors.textSecondary} />
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
         </View>
       )}
 
@@ -998,6 +1038,13 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, gap: 4 },
   minimizeButton: { width: 42, height: 42, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
   error: { paddingHorizontal: 18, paddingTop: 10 },
+  participantConstellation: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
+  participantConstellationCard: { width: 116, minHeight: 126, borderWidth: 1, borderRadius: 18, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  participantConstellationAvatar: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
+  participantSpeakingDot: { position: 'absolute', right: 0, bottom: 1, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: '#0A1020' },
+  participantConstellationName: { maxWidth: 96, fontWeight: '700', textAlign: 'center' },
+  participantConstellationMeta: { minHeight: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  participantConstellationRole: { fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
   rosterStrip: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8, gap: 7, width: '100%', maxWidth: 760, alignSelf: 'center' },
   rosterEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 7 },
