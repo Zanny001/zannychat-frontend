@@ -243,8 +243,10 @@ export default function ChatListScreen({ navigation }) {
     let refreshTimer = null;
     let requestId = 0;
     const userId = ownProfile?.id;
-    setStoryGroups([]);
-    if (!SUPABASE_ENABLED || !userId) return () => { alive = false; };
+    if (!SUPABASE_ENABLED || !userId) {
+      setStoryGroups([]);
+      return () => { alive = false; };
+    }
 
     const refreshStories = async () => {
       const currentRequestId = ++requestId;
