@@ -32,6 +32,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [isVideo, setIsVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
+  const [moderationState, setModerationState] = useState(null);
+  const [moderationSheetVisible, setModerationSheetVisible] = useState(false);
+  const [moderationBusy, setModerationBusy] = useState(false);
   const cameraSwitchInProgressRef = useRef(false);
   const [connectionState, setConnectionState] = useState('Connecting…');
   const [qualitySummary, setQualitySummary] = useState(null);
@@ -53,6 +56,27 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   useEffect(() => {
     onParticipantsChange?.(participants.map((participant) => participant.identity));
   }, [participants, onParticipantsChange]);
+
+  const refreshModerationState = useCallback(async () => {
+    if (directCall || !roomId || room.state !== 'connected') return null;
+    const state = await backendFetch(`/group-calls/${roomId}/moderation/state`, { method: 'GET' });
+    setModerationState(state);
+    return state;
+  }, [directCall, room, roomId]);
+
+  useEffect(() => {
+    if (directCall || connectionState !== 'Connected' || !roomId) {
+      setModerationState(null);
+      return undefined;
+    }
+    let active = true;
+    const refresh = () => refreshModerationState().catch((error) => {
+      if (active) console.warn('[group-calls] moderation state refresh failed:', error?.message || error);
+    });
+    refresh();
+    const interval = setInterval(refresh, 15_000);
+    return () => { active = false; clearInterval(interval); };
+  }, [connectionState, directCall, refreshModerationState, roomId]);
 
   useEffect(() => {
     if (connectionState !== 'Connected' || !roomId) return undefined;
@@ -152,6 +176,37 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     });
     return () => subscription.remove();
   }, [nativeCallId, room]);
+
+  const toggleHandRaised = async () => {
+    const userId = room.localParticipant.identity;
+    const current = moderationState?.participants?.find((entry) => entry.user_id === userId);
+    const raised = !Boolean(current?.hand_raised_at);
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/hand`, {
+        method: 'POST', body: JSON.stringify({ raised }),
+      });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Could not update hand', 'Your hand state was not changed. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
+  const updateModeratorRole = async (userId, enabled) => {
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/moderators/${encodeURIComponent(userId)}`, {
+        method: 'PUT', body: JSON.stringify({ enabled }),
+      });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Could not update role', 'The participant role was not changed. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
 
   const toggleMute = async () => {
     const next = !muted;
@@ -457,6 +512,30 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             <Text style={[styles.controlLabel, typography.small, { color: colors.textPrimary }]}>Flip camera</Text>
           </Pressable>
         )}
+        {!directCall && moderationState ? (
+          <>
+            <Pressable
+              onPress={toggleHandRaised}
+              disabled={moderationBusy}
+              accessibilityRole="button"
+              accessibilityLabel={moderationState.participants?.find((entry) => entry.user_id === room.localParticipant.identity)?.hand_raised_at ? 'Lower hand' : 'Raise hand'}
+              accessibilityState={{ selected: Boolean(moderationState.participants?.find((entry) => entry.user_id === room.localParticipant.identity)?.hand_raised_at), disabled: moderationBusy }}
+              style={({ pressed }) => controlStyle(pressed, Boolean(moderationState.participants?.find((entry) => entry.user_id === room.localParticipant.identity)?.hand_raised_at))}
+            >
+              <Ionicons name={moderationState.participants?.find((entry) => entry.user_id === room.localParticipant.identity)?.hand_raised_at ? 'hand-left' : 'hand-left-outline'} size={22} color={colors.textPrimary} />
+              <Text style={[styles.controlLabel, typography.small, { color: colors.textPrimary }]}>{moderationState.participants?.find((entry) => entry.user_id === room.localParticipant.identity)?.hand_raised_at ? 'Lower hand' : 'Raise hand'}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setModerationSheetVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open participants and host tools"
+              style={({ pressed }) => controlStyle(pressed)}
+            >
+              <Ionicons name="people-outline" size={22} color={colors.textPrimary} />
+              <Text style={[styles.controlLabel, typography.small, { color: colors.textPrimary }]}>Participants</Text>
+            </Pressable>
+          </>
+        ) : null}
         {canInviteNow && (
           <Pressable
             onPress={onAddPeople}
@@ -478,6 +557,76 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <Text style={[styles.controlLabel, typography.small, { color: colors.onDanger }]}>{endLabel || 'Leave'}</Text>
         </Pressable>
       </View>
+      <Modal
+        visible={moderationSheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setModerationSheetVisible(false)}
+      >
+        <View style={styles.audioPickerOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setModerationSheetVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close participants"
+          />
+          <View style={[styles.audioPickerCard, { backgroundColor: colors.surfaceElevated || colors.surface, borderColor: colors.border, shadowColor: colors.shadow, maxHeight: '82%', width: '92%', maxWidth: 560 }]}>
+            <View style={styles.audioPickerHeading}>
+              <View>
+                <Text style={[typography.title, { color: colors.textPrimary }]}>Participants</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, marginTop: 4 }]}>
+                  {moderationState?.participants?.length || 0} connected · host and hand-raise status
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setModerationSheetVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close participants"
+                style={styles.audioPickerClose}
+              >
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+            <FlatList
+              data={moderationState?.participants || []}
+              keyExtractor={(entry) => entry.user_id}
+              style={{ flexGrow: 0, maxHeight: 430 }}
+              renderItem={({ item }) => {
+                const participant = participants.find((entry) => entry.identity === item.user_id);
+                const isLocal = item.user_id === room.localParticipant.identity;
+                const displayName = participant ? getParticipantDisplayName(participant) : 'Participant';
+                const isHost = item.role === 'host';
+                const isModerator = item.role === 'moderator';
+                return (
+                  <View style={[styles.audioPickerOption, { borderColor: colors.border, alignItems: 'center' }]}>
+                    <Avatar name={displayName} color={colors.primary} size={38} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{displayName}{isLocal ? ' · You' : ''}</Text>
+                      <Text style={[typography.small, { color: item.hand_raised_at ? colors.accent || colors.primary : colors.textSecondary }]}>
+                        {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.hand_raised_at ? ' · Hand raised' : ''}
+                      </Text>
+                    </View>
+                    {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
+                      <Pressable
+                        disabled={moderationBusy}
+                        onPress={() => updateModeratorRole(item.user_id, !isModerator)}
+                        accessibilityRole="button"
+                        accessibilityLabel={isModerator ? `Remove moderator role from ${displayName}` : `Make ${displayName} a moderator`}
+                        style={({ pressed }) => [styles.audioPickerClose, pressed && { opacity: 0.7 }]}
+                      >
+                        <Ionicons name={isModerator ? 'shield-checkmark' : 'shield-outline'} size={19} color={colors.accent || colors.primary} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                );
+              }}
+            />
+            <Pressable onPress={() => setModerationSheetVisible(false)} style={styles.audioPickerCancel} accessibilityRole="button" accessibilityLabel="Close participants list">
+              <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       <Modal
         visible={audioOutputPickerVisible}
         transparent
