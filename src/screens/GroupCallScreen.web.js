@@ -682,7 +682,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <View style={styles.headerCopy}>
           <Text style={[typography.title, { color: colors.textPrimary }]}>{directCallId ? (callType === 'video' ? 'Private video call' : 'Private audio call') : (conversationName || 'Group call')}</Text>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? status : `${status} · ${participantIds.length || 1} connected`}</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? status : `${status} · ${participantIds.length || 1}${moderationState?.capacity ? `/${moderationState.capacity}` : ''} connected`}</Text>
         </View>
         <TouchableOpacity
           onPress={minimizeCall}
@@ -812,7 +812,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCallId ? (status === 'Connected' ? 'Connected' : status) : 'The room is listening')}</Text>
           </View>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1} participants connected`}</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1}${moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} participants connected`}</Text>
           {!directCallId ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.participantConstellation}>
               {videoParticipantEntries.map((entry) => {
@@ -933,7 +933,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               <View>
                 <Text style={[typography.title, { color: colors.textPrimary }]}>Participants</Text>
                 <Text style={[typography.small, { color: colors.textSecondary, marginTop: 4 }]}>
-                  {moderationState?.participants?.length || 0} connected · host and hand-raise status
+                  {moderationState?.participants?.length || 0}{moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} connected · host and hand-raise status
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setModerationSheetVisible(false)} accessibilityRole="button" accessibilityLabel="Close participants" style={styles.modalClose}>
