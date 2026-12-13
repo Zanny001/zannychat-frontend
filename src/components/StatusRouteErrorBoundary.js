@@ -33,12 +33,8 @@ export default class StatusRouteErrorBoundary extends React.Component {
 
   handleReturn = () => {
     const navigation = this.props.navigation;
-    const parent = navigation?.getParent?.();
-    if (parent?.navigate) {
-      parent.navigate('Main', { screen: 'Chats' });
-      return;
-    }
-    if (navigation?.navigate) navigation.navigate('Chats');
+    const rootNavigation = navigation?.getParent?.() || navigation;
+    if (rootNavigation?.navigate) rootNavigation.navigate('Main', { screen: 'Chats' });
   };
 
   render() {
