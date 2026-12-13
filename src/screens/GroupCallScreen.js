@@ -808,6 +808,7 @@ export default function GroupCallScreen({ route, navigation }) {
         </LiveKitRoom>
       ) : null}
       {connection?.room ? (
+        <>
         <ConfirmActionModal
           visible={confirmingEndRoom}
           title="End room for everyone?"
@@ -827,6 +828,7 @@ export default function GroupCallScreen({ route, navigation }) {
           excludeIds={participantIds}
           title="Add people to call"
         />
+        </>
       ) : null}
     </SafeAreaView>
   );
