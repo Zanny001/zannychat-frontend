@@ -48,6 +48,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const { colors, typography } = useTheme();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const compactViewport = viewportHeight < 760;
+  const compactCallViewport = viewportHeight < 650 || viewportWidth < 340;
   const videoTileWidth = viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
   const [connection, setConnection] = useState(null);
   const [status, setStatus] = useState('Connecting…');
@@ -605,8 +606,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <View style={styles.headerCopy}>
-          <Text style={[typography.title, { color: colors.textPrimary }]}>{conversationName || 'Group call'}</Text>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{status} · {participantIds.length || 1} connected</Text>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>{directCallId ? (callType === 'video' ? 'Private video call' : 'Private audio call') : (conversationName || 'Group call')}</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? status : `${status} · ${participantIds.length || 1} connected`}</Text>
         </View>
         <TouchableOpacity
           onPress={minimizeCall}
@@ -619,36 +620,38 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participantIds.length} connected`}>
-        <Text style={[typography.caption, styles.rosterEyebrow, { color: colors.textSecondary }]}>IN THE ROOM</Text>
-        <View style={styles.rosterChips}>
-          {participantIds.map((identity) => {
-            const participant = identity === roomRef.current?.localParticipant?.identity
-              ? roomRef.current?.localParticipant
-              : roomRef.current?.remoteParticipants?.get(identity);
-            return (
-              <View key={identity} style={[styles.rosterChip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <View style={[styles.rosterPresence, { backgroundColor: colors.online }]} />
-                <Text style={[typography.small, styles.rosterName, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {getParticipantDisplayName(participant, identity === roomRef.current?.localParticipant?.identity ? 'You' : 'Participant')}
-                </Text>
-                <Ionicons
-                  name={participant?.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'}
-                  size={13}
-                  color={participant?.isMicrophoneEnabled === false ? colors.warning || colors.gold : colors.textSecondary}
-                  accessibilityLabel={participant?.isMicrophoneEnabled === false ? 'Microphone muted' : 'Microphone on'}
-                />
-                <Ionicons
-                  name={participant?.isCameraEnabled ? 'videocam-outline' : 'videocam-off-outline'}
-                  size={13}
-                  color={participant?.isCameraEnabled ? colors.primary : colors.textSecondary}
-                  accessibilityLabel={participant?.isCameraEnabled ? 'Camera on' : 'Camera off'}
-                />
-              </View>
-            );
-          })}
+      {!directCallId ? (
+        <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participantIds.length} connected`}>
+          <Text style={[typography.caption, styles.rosterEyebrow, { color: colors.textSecondary }]}>IN THE ROOM</Text>
+          <View style={styles.rosterChips}>
+            {participantIds.map((identity) => {
+              const participant = identity === roomRef.current?.localParticipant?.identity
+                ? roomRef.current?.localParticipant
+                : roomRef.current?.remoteParticipants?.get(identity);
+              return (
+                <View key={identity} style={[styles.rosterChip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={[styles.rosterPresence, { backgroundColor: colors.online }]} />
+                  <Text style={[typography.small, styles.rosterName, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {getParticipantDisplayName(participant, identity === roomRef.current?.localParticipant?.identity ? 'You' : 'Participant')}
+                  </Text>
+                  <Ionicons
+                    name={participant?.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'}
+                    size={13}
+                    color={participant?.isMicrophoneEnabled === false ? colors.warning || colors.gold : colors.textSecondary}
+                    accessibilityLabel={participant?.isMicrophoneEnabled === false ? 'Microphone muted' : 'Microphone on'}
+                  />
+                  <Ionicons
+                    name={participant?.isCameraEnabled ? 'videocam-outline' : 'videocam-off-outline'}
+                    size={13}
+                    color={participant?.isCameraEnabled ? colors.primary : colors.textSecondary}
+                    accessibilityLabel={participant?.isCameraEnabled ? 'Camera on' : 'Camera off'}
+                  />
+                </View>
+              );
+            })}
+          </View>
         </View>
-      </View>
+      ) : null}
 
       {errorText ? <Text style={[typography.small, styles.error, { color: colors.danger }]}>{errorText}</Text> : null}
 
@@ -719,15 +722,20 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         </>
       ) : (
         <View style={styles.audioStage}>
-          <View style={[styles.speakerAvatarRing, { backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07), borderColor: activeSpeaker ? colors.primary : colors.border }]}>
-            {featuredSpeaker ? <Avatar name={getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant')} color={colors.primary} size={104} /> : <Ionicons name="people" size={42} color={colors.textSecondary} />}
+          {directCallId ? <Text style={[typography.caption, styles.privateCallEyebrow, { color: colors.accent || colors.primary }]}>PRIVATE AUDIO CALL</Text> : null}
+          <View style={directCallId ? [styles.privateAvatarStage, compactCallViewport && styles.privateAvatarStageCompact] : null}>
+            {directCallId ? <View style={[styles.privateAvatarAuraOuter, compactCallViewport && styles.privateAvatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.035) }]} /> : null}
+            {directCallId ? <View style={[styles.privateAvatarAuraInner, compactCallViewport && styles.privateAvatarAuraInnerCompact, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} /> : null}
+            <View style={[styles.speakerAvatarRing, directCallId && styles.privateSpeakerAvatarRing, { backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07), borderColor: activeSpeaker ? colors.primary : colors.border }]}>
+              {featuredSpeaker ? <Avatar name={getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant')} color={colors.primary} size={directCallId ? (compactCallViewport ? 76 : 92) : 104} /> : <Ionicons name="people" size={42} color={colors.textSecondary} />}
+            </View>
           </View>
-          <Text style={[typography.title, { color: colors.textPrimary }]}>{featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant') : (directCallId ? 'Voice call' : 'Voice conference')}</Text>
-          <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
+          <Text numberOfLines={2} style={[typography.title, styles.featuredSpeakerName, { color: colors.textPrimary }]}>{featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant') : (directCallId ? 'Private call' : 'Voice conference')}</Text>
+          <View accessibilityLiveRegion="polite" style={[styles.speakerStatus, directCallId && styles.privateSpeakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
-            <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}</Text>
+            <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCallId ? (status === 'Connected' ? 'Connected' : status) : 'Voice room')}</Text>
           </View>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{participantIds.length || 1} participants connected</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1} participants connected`}</Text>
         </View>
       )}
 
@@ -818,6 +826,16 @@ const styles = StyleSheet.create({
   videoNameText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   placeholderTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 9 },
   audioStage: { flex: 1, minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  privateCallEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2, marginBottom: 2 },
+  privateAvatarStage: { width: 164, height: 164, alignItems: 'center', justifyContent: 'center' },
+  privateAvatarStageCompact: { width: 134, height: 134 },
+  privateAvatarAuraOuter: { position: 'absolute', width: 160, height: 160, borderRadius: 82, borderWidth: 1 },
+  privateAvatarAuraOuterCompact: { width: 132, height: 132, borderRadius: 68 },
+  privateAvatarAuraInner: { position: 'absolute', width: 132, height: 132, borderRadius: 68, borderWidth: 1, borderStyle: 'dashed' },
+  privateAvatarAuraInnerCompact: { width: 108, height: 108, borderRadius: 56 },
+  privateSpeakerAvatarRing: { width: 124, height: 124, borderRadius: 62, borderWidth: 1 },
+  featuredSpeakerName: { maxWidth: '88%', textAlign: 'center' },
+  privateSpeakerStatus: { paddingHorizontal: 15, paddingVertical: 9 },
   speakerAvatarRing: { width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   speakerStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   hiddenAudio: { width: 0, height: 0, overflow: 'hidden' },
