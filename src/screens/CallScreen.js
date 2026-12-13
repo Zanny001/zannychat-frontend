@@ -33,7 +33,7 @@ export default function CallScreen({ route, navigation }) {
   const [phase, setPhase] = useState(isCaller ? 'Calling…' : 'Connecting…');
   const [muted, setMuted] = useState(false);
   const [speakerOn, setSpeakerOn] = useState((initialCall?.call_type || callType) === 'video');
-  const [audioOutputLabel, setAudioOutputLabel] = useState((initialCall?.call_type || callType) === 'video' ? 'Speaker' : 'Earpiece');
+  const [audioOutputLabel, setAudioOutputLabel] = useState((initialCall?.call_type || callType) === 'video' ? 'Speaker' : 'Default audio');
   const [cameraOff, setCameraOff] = useState((initialCall?.call_type || callType) !== 'video');
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
@@ -578,7 +578,7 @@ export default function CallScreen({ route, navigation }) {
         throw new Error('Audio output switching is unavailable on this device.');
       }
       setSpeakerOn(next);
-      setAudioOutputLabel(next ? 'Speaker' : 'Earpiece');
+      setAudioOutputLabel(next ? 'Speaker' : 'Default audio');
     } catch (_) {
       Alert.alert('Audio route unavailable', 'ZannyChat could not change the audio output. Check your connected audio devices and try again.');
     }
