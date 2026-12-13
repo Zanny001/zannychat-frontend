@@ -140,36 +140,39 @@ A slice is accepted only when all applicable checks pass:
 
 ## 9. Current implementation checkpoint — 2026-12-13
 
-**Active implementation:** frontend PR #417, branch `feat/crown-aurora-communication-experience-20261213`. The branch is 131 commits ahead of frontend `main`, zero commits behind, with 30 changed files at the latest recorded comparison. Do not treat this as merged or deployed.
+**Active implementation:** frontend PR #417, branch `feat/crown-aurora-communication-experience-20261213`. Current head: `59d674c39af4cd502dfe9cd56a45a72fe8e669a8`. Compared with current frontend `main` (`900fb2b931f2c499d4c166307bc04671f26865d7`), this branch is 165 commits ahead and 2 commits behind. PR #417 remains draft and is not merged or deployed.
 
-Implemented source slices now include:
+Implemented source slices include:
 - Chat conversation header identity/presence improvements, theme-aware message rows and responsive attachment/action-sheet presentation.
 - Responsive native group-video participant grid, real active-speaker emphasis, complete participant representation when cameras/tracks are unavailable, privacy-safe participant display names and participant pin controls.
 - Private-video self-view sizing and camera-off placeholder behavior on native and web.
 - Responsive web group-call tiles and web active-speaker subscription lifecycle.
-- A persistent app-level call mini-player for native and web private/group calls. It keeps the original call route/media session mounted while users navigate, restores the same session, preserves the current app route when a minimized call ends, and handles private-to-group upgrades. Group hosts receive a confirmation before ending a room for everyone; non-hosts leave the room.
-- Incoming caller avatar resolution through the viewer-scoped `get_conversation_profile_directory` RPC, including realtime and native-answer handoffs.
-- Contract tests for the new UI, privacy, responsive layouts, mini-player lifecycle and incoming profile handoff.
+- An app-level call mini-player for native and web private/group calls, preserving the call route/media session while users navigate and restoring the same session.
+- Incoming caller avatar resolution through the viewer-scoped profile directory RPC, including realtime and native-answer handoffs.
+- Contract tests for UI, privacy, responsive layouts, mini-player lifecycle and incoming profile handoff.
+- Native audio-output routing control, with platform-managed route selection and explicit retryable error handling.
 
-**Latest exact-head automated evidence (head `c6aa4a2e06dfef6a2c63a61fa82831f4ad1c0434`):**
-- Premium status and LIVE quality workflow #49044072634: frontend-quality passed, including web and Android Expo exports, unit/contract tests, call-recovery tests, native call-receiver tests, release audit, contract audit and integrity audit.
-- Advanced calling client checks workflow #49044072625: pending at the time of this checkpoint. Android native Kotlin compilation, iOS prebuild/export and production bundle-exposure audit must complete on the final exact head before merge.
-- Dependency audit passed on the preceding complete advanced-check checkpoint. Do not carry that result forward if the head changes without a fresh exact-head run.
+**Latest exact-head automated evidence (head `59d674c39af4cd502dfe9cd56a45a72fe8e669a8`):**
+- Premium status and LIVE quality workflow #49050854425: passed.
+- Advanced calling workflow #49050854452: client-quality passed (Android Kotlin compile, iOS prebuild, web/Android exports, unit and call recovery/native receiver tests, release/contract/integrity audits); bundle-exposure audit passed.
+- Dependency-audit job failed: `npm ci` succeeds, then `npm audit --audit-level=moderate` fails with four moderate findings in the `css-what` dependency chain (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff). The lockfile resolves `react-native-svg@15.15.4` -> `css-select@5.2.2` -> `css-what@6.2.2`. npm's suggested `--force` remediation downgrades `react-native-svg` to 10.0.0 and is not acceptable. The patched `css-what@8.1.0` line is ESM-only; no compatible, tested backport or dependency migration has been established. Do not bypass or weaken the audit.
 
-**Deployment gate:**
-- Vercel's GitHub check currently reports `build-rate-limit` for the latest branch head. The most recent READY Vercel preview is for earlier commit `230d8a956dc5a95bc2fa07715cf69ba9f4216d7a`, not the current head. It is not valid final-preview evidence.
+**Integration and release gates:**
+- PR #415 and #417 both touch `src/screens/ChatScreen.js`; their current changed hunks are in separate regions, but combined integration tests remain required.
+- PR #416 and #417 both touch `src/navigation/AppNavigator.js`; their current changed hunks are in separate regions, but combined integration tests remain required.
+- PR #415 and #418 also currently fail the same moderate dependency audit; PR #416's recorded quality checks pass but it remains separate Status work.
+- Vercel has not produced a READY preview for the exact current head due to the build-rate-limit check. An older preview is not valid release evidence.
 - No merge to `main`, production deployment, database migration or production configuration change has occurred.
-- Wait for Vercel to produce a READY preview for the exact final head; do not promote the older preview.
+- Physical-device and two-account verification remains outstanding: private audio/video, group audio/video, join/leave, camera-off, Bluetooth/audio routing, network recovery, minimize/restore, Android back, incoming-call interruption, orientation and accessibility.
 
-**Still required before declaring the milestone complete:**
-1. Finish advanced native compilation, iOS prebuild/export and bundle-exposure checks on the exact final head.
-2. Obtain a READY Vercel preview for that exact head and inspect it.
-3. Perform physical-device and two-account verification: private audio/video, group audio/video, participant join/leave, camera-off, Bluetooth/audio routing, network recovery, minimize/restore, Android back, incoming-call interruption, orientation and accessibility.
-4. Review PR #417's final diff and merge cleanly to `main` only after required checks are green.
-5. Verify the deployed production SHA and run post-deployment smoke tests.
+**Still required before milestone acceptance:**
+1. Establish a compatible, tested security remediation and regenerate/verify the lockfile.
+2. Refresh the branch against current `main` and verify combined integration with #415 and #416.
+3. Rerun all required exact-head checks and obtain a READY Vercel preview for that exact head.
+4. Complete physical-device/two-account acceptance and accessibility checks.
+5. Review the final diff, merge cleanly to `main`, verify the deployed SHA and run production smoke tests.
 
-No backend schema/API migration is included in this frontend slice. Existing Supabase, backend call and LiveKit contracts remain the source of truth. The mini-player and screen changes are source-implemented but are not yet claimed as device-verified or production-accepted.
-
+No backend schema/API migration is included in this frontend slice. Existing Supabase, backend call and LiveKit contracts remain the source of truth. Source implementation is not equivalent to device acceptance or production release.
 
 ## 10. Private-call audio routing refinement — 2026-12-13
 
