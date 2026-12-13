@@ -22,7 +22,7 @@ test('shared glass chrome follows the selected light or dark appearance', () => 
 test('action sheet content clears the device bottom safe area', () => {
   const source = component('ActionSheet');
   assert.ok(source.includes('useSafeAreaInsets'));
-  assert.ok(source.includes('marginBottom: Math.max(12, insets.bottom + 8)'));
+  assert.ok(source.includes("marginBottom: Platform.OS === 'web' ? 0 : Math.max(12, insets.bottom + 8)"));
 });
 
 
