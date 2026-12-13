@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, DeviceEventEmitter, StyleSheet, View, Platform, Linking } from 'react-native';
-import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, StackActions, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
@@ -73,11 +73,12 @@ import LivePayoutReviewScreen from '../screens/LivePayoutReviewScreen';
 import LiveRewardPolicyAdminScreen from '../screens/LiveRewardPolicyAdminScreen';
 import LiveSparkCatalogueAdminScreen from '../screens/LiveSparkCatalogueAdminScreen';
 import { supabase, SUPABASE_ENABLED } from '../services/supabaseClient';
-import { getCallParticipantName, getCallSessionById, subscribeToIncomingCalls, updateCallStatus } from '../services/calls';
+import { getCallParticipantProfile, getCallSessionById, subscribeToIncomingCalls, updateCallStatus } from '../services/calls';
 import { clearNativeCallMapping, getNativeCallMapping, initializeNativeCallSystem, reportIncomingCallIfNeeded, reportNativeCallEnded } from '../services/nativeCallSystem';
 import { completeGoogleOAuthCallback } from '../services/googleAuth';
 import { takePendingAuthRoute } from './pendingAuthRoute';
 import CallRouteErrorBoundary from '../components/CallRouteErrorBoundary';
+import CallMiniPlayer from '../components/CallMiniPlayer';
 import LiveRouteErrorBoundary from '../components/LiveRouteErrorBoundary';
 
 const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
@@ -270,6 +271,8 @@ const LiveCreatorPayoutRoute = withLiveRouteBoundary(LiveCreatorPayoutScreen, 'L
 
 export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthenticated = false }) {
   const { colors } = useTheme();
+  const [miniCall, setMiniCall] = useState(null);
+  const [currentRouteName, setCurrentRouteName] = useState(initialRouteName);
   // In a configured production build, register private app routes only after a
   // Supabase session exists. Demo mode intentionally keeps its local preview.
   const canAccessApp = !SUPABASE_ENABLED || isAuthenticated;
@@ -286,6 +289,49 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
     const subscription = Linking.addEventListener('url', ({ url }) => handleUrl(url));
     return () => { active = false; subscription?.remove?.(); };
   }, []);
+
+  useEffect(() => {
+    const started = DeviceEventEmitter.addListener('zannychat:call-mini-player', (payload) => {
+      if (!payload?.id || !['Call', 'GroupCall'].includes(payload.routeName)) return;
+      setMiniCall(payload);
+    });
+    const restored = DeviceEventEmitter.addListener('zannychat:call-mini-player-restored', ({ id } = {}) => {
+      setMiniCall((current) => (!id || current?.id === id ? null : current));
+    });
+    const status = DeviceEventEmitter.addListener('zannychat:call-mini-player-status', ({ id, status: nextStatus } = {}) => {
+      setMiniCall((current) => (current?.id === id ? { ...current, status: nextStatus } : current));
+    });
+    const ended = DeviceEventEmitter.addListener('zannychat:call-mini-player-ended', ({ id } = {}) => {
+      setMiniCall((current) => (current?.id === id ? { ...current, status: 'Call ended' } : current));
+    });
+    return () => {
+      started.remove();
+      restored.remove();
+      status.remove();
+      ended.remove();
+    };
+  }, []);
+
+  const restoreMiniCall = () => {
+    if (!miniCall || !navigationRef.isReady()) return;
+    const state = navigationRef.getRootState();
+    const topRoute = state?.routes?.[state.index];
+    const previousRoute = state?.routes?.[state.index - 1];
+    if (topRoute?.name === 'Main' && previousRoute?.name === miniCall.routeName) {
+      navigationRef.dispatch(StackActions.pop(1));
+      return;
+    }
+    const existingCallRoute = state?.routes?.find((item) => item.name === miniCall.routeName);
+    if (existingCallRoute) {
+      navigationRef.dispatch(StackActions.popTo(miniCall.routeName));
+    }
+  };
+
+  const endMiniCall = () => {
+    if (!miniCall?.id) return;
+    setMiniCall((current) => (current?.id === miniCall.id ? { ...current, status: 'Ending call…' } : current));
+    DeviceEventEmitter.emit('zannychat:call-mini-player-end', { id: miniCall.id });
+  };
 
   const incomingUnsubscribeRef = useRef(null);
   const incomingIdsRef = useRef(new Set());
@@ -336,7 +382,8 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
       // cannot race and open duplicate incoming-call screens.
       incomingIdsRef.current.add(incoming.id);
       try {
-        const callerName = await getCallParticipantName(incoming.caller_id);
+        const callerProfile = await getCallParticipantProfile(incoming.caller_id);
+        const callerName = callerProfile.name;
         const nativeCallId = Platform.OS === 'web' ? null : await reportIncomingCallIfNeeded(incoming, callerName);
         if (!active || incoming.callee_id !== activeUserId) {
           incomingIdsRef.current.delete(incoming.id);
@@ -345,7 +392,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
         if (incomingIdsRef.current.size > 50) {
           incomingIdsRef.current.delete(incomingIdsRef.current.values().next().value);
         }
-        const params = { call: incoming, participantName: callerName, ...(nativeCallId ? { nativeCallId } : {}) };
+        const params = { call: incoming, participantName: callerName, avatarColor: callerProfile.avatarColor, avatarUrl: callerProfile.avatarUrl, ...(nativeCallId ? { nativeCallId } : {}) };
 
         if (Platform.OS === 'web' && typeof window !== 'undefined' &&
             typeof Notification !== 'undefined' && Notification.permission === 'granted' &&
@@ -427,9 +474,9 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           return;
         }
         incomingIdsRef.current.add(callId);
-        const participantName = await getCallParticipantName(call.caller_id);
+        const participantProfile = await getCallParticipantProfile(call.caller_id);
         if (!active) return;
-        const params = { call, participantName, nativeCallId: session.id };
+        const params = { call, participantName: participantProfile.name, avatarColor: participantProfile.avatarColor, avatarUrl: participantProfile.avatarUrl, nativeCallId: session.id };
         if (navigationRef.isReady()) navigationRef.navigate('IncomingCall', params);
         else pendingIncomingRef.current = params;
       } catch (error) {
@@ -449,11 +496,12 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
             return;
           }
           const accepted = await updateCallStatus(callId, 'accepted');
-          const participantName = await getCallParticipantName(call.caller_id);
+          const participantProfile = await getCallParticipantProfile(call.caller_id);
           if (active && navigationRef.isReady()) {
             navigationRef.navigate('Call', {
               call: accepted, callType: call.call_type, isCaller: false,
-              participantName, nativeCallId: id, nativeRequestId: requestId,
+              participantName: participantProfile.name, avatarColor: participantProfile.avatarColor, avatarUrl: participantProfile.avatarUrl,
+              nativeCallId: id, nativeRequestId: requestId,
             });
           }
         } catch (error) {
@@ -507,7 +555,8 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
   };
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={() => { if (pendingIncomingRef.current) { const pending = pendingIncomingRef.current; pendingIncomingRef.current = null; navigationRef.navigate('IncomingCall', pending); } }} theme={navTheme} linking={{ prefixes: ['zannychat://'], config: { screens: { PasswordReset: 'reset-password', JoinGroup: 'join-group', QRContact: 'contact/:userId', LiveStream: 'LiveStream', LiveReplay: 'LiveReplay' } } }}>
+    <NavigationContainer ref={navigationRef} onReady={() => { setCurrentRouteName(navigationRef.getCurrentRoute()?.name || initialRouteName); if (pendingIncomingRef.current) { const pending = pendingIncomingRef.current; pendingIncomingRef.current = null; navigationRef.navigate('IncomingCall', pending); } }} onStateChange={() => setCurrentRouteName(navigationRef.getCurrentRoute()?.name || '')} theme={navTheme} linking={{ prefixes: ['zannychat://'], config: { screens: { PasswordReset: 'reset-password', JoinGroup: 'join-group', QRContact: 'contact/:userId', LiveStream: 'LiveStream', LiveReplay: 'LiveReplay' } } }}>
+      <>
       <RootStack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRouteName}>
         {(!SUPABASE_ENABLED || !isAuthenticated) && <RootStack.Group navigationKey="guest">
           <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
@@ -581,6 +630,8 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="Help" component={HelpScreen} />
         </RootStack.Group>}
       </RootStack.Navigator>
+      {canAccessApp && miniCall && !['Call', 'GroupCall', 'IncomingCall', 'OutgoingCall'].includes(currentRouteName) ? <CallMiniPlayer call={miniCall} onRestore={restoreMiniCall} onEnd={endMiniCall} /> : null}
+      </>
     </NavigationContainer>
   );
 }

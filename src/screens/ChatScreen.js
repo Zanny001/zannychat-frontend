@@ -18,7 +18,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { openExternalUrl } from '../utils/openExternalUrl';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase, SUPABASE_ENABLED } from '../services/supabaseClient';
@@ -30,6 +29,7 @@ import { saveMediaToLibrary } from '../services/saveMediaToLibrary';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useAudioRecorder, useAudioRecorderState, AudioModule, RecordingPresets, setAudioModeAsync } from 'expo-audio';
 import { useTheme } from '../theme/ThemeContext';
+import { openExternalUrl } from '../utils/openExternalUrl';
 import Header from '../components/Header';
 import Avatar from '../components/Avatar';
 import { QUICK_REACTIONS } from '../components/ChatBubble';
@@ -1285,7 +1285,7 @@ export default function ChatScreen({ route, navigation }) {
     }
     try {
       const call = await startCall({ conversationId: display.id, calleeId: display.participant.id, callType });
-      navigation.navigate('OutgoingCall', { call, callType, participantName: display.participant.name || 'ZannyChat contact', avatarColor: display.participant.avatarColor });
+      navigation.navigate('OutgoingCall', { call, callType, participantName: display.participant.name || 'ZannyChat contact', avatarColor: display.participant.avatarColor, avatarUrl: display.participant.avatarUrl });
     } catch (error) {
       Alert.alert('Could not start call', error?.message || 'Check your connection and try again.');
     }
@@ -1302,9 +1302,17 @@ export default function ChatScreen({ route, navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: resolveChatCanvas(chatCanvasKey, colors.background) }}>
       <Header
-        eyebrow="PRIVATE CONVERSATION"
-        title={display.participant?.name || '…'}
+        eyebrow={display.isGroup ? 'GROUP CONVERSATION' : 'PRIVATE CONVERSATION'}
+        title={display.participant?.name || (display.isGroup ? 'Group conversation' : '…')}
         subtitle={subtitle}
+        avatar={{
+          name: display.participant?.name,
+          color: display.participant?.avatarColor,
+          imageUrl: display.participant?.avatarUrl,
+          online: SUPABASE_ENABLED ? peerOnline : Boolean(display.participant?.online),
+          isGroup: Boolean(display.isGroup),
+          size: 42,
+        }}
         onTitlePress={!display.isGroup && display.participant?.id ? () => navigation.navigate('PeerProfile', { participant: display.participant, conversation: display }) : undefined}
         onBack={() => navigation.goBack()}
         right={
@@ -1625,6 +1633,7 @@ export default function ChatScreen({ route, navigation }) {
         visible={activeSheet === 'attach'}
         title="Attach"
         options={attachOptions}
+        variant="grid"
         onClose={() => setActiveSheet(null)}
       />
 

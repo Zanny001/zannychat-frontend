@@ -27,7 +27,7 @@ test('group call surfaces participant presence and live connection recovery stat
   assert.ok(screen.includes('RoomEvent.Reconnecting'));
   assert.ok(screen.includes('RoomEvent.Reconnected'));
   assert.ok(screen.includes('participants.length'));
-  assert.ok(screen.includes('participant.name || participant.identity'));
+  assert.ok(screen.includes('getParticipantDisplayName(participant)'));
 });
 
 test('group call actions use accessible Pressable controls with selected and pressed feedback', () => {
@@ -85,4 +85,116 @@ test('native and web group calls expose guarded front and rear camera switching'
     assert.ok(source.includes('Flip camera'));
     assert.ok(source.includes('Switch to rear camera'));
   }
+});
+
+
+test('group audio spotlights the actual active speaker with an accessible identity and state', () => {
+  assert.ok(screen.includes('const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null'));
+  assert.ok(screen.includes('const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null'));
+  assert.ok(screen.includes('<Avatar'));
+  assert.ok(screen.includes('Speaking now'));
+  assert.ok(screen.includes('You are speaking'));
+  assert.ok(screen.includes('speakerAvatarRing'));
+  assert.ok(screen.includes('speakerStatus'));
+});
+
+
+test('native group video grid adapts columns to narrow phones, standard devices and wide screens', () => {
+  assert.ok(screen.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(screen.includes('const videoColumns = viewportWidth < 360 ? 1 : viewportWidth >= 1000 ? 3 : 2'));
+  assert.ok(screen.includes('`group-video-grid-${videoColumns}`'));
+  assert.ok(screen.includes('numColumns={videoColumns}'));
+});
+
+
+test('web group audio spotlights the LiveKit active speaker and releases the listener on teardown', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('activeSpeakerIdentity'));
+  assert.ok(web.includes('RoomEvent.ActiveSpeakersChanged'));
+  assert.ok(web.includes('room.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged)'));
+  assert.ok(web.includes('<Avatar'));
+  assert.ok(web.includes('Speaking now'));
+  assert.ok(web.includes('You are speaking'));
+});
+
+
+test('web group video tiles adapt across phone, standard and wide viewports', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(web.includes("viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%'"));
+  assert.ok(web.includes('tileWidth={videoTileWidth}'));
+  assert.ok(web.includes('width: videoTileWidth'));
+});
+
+
+test('native group video keeps every connected participant visible when their camera is off', () => {
+  assert.ok(screen.includes('const videoParticipants = participants.map((participant) => ({ participant, track: tracksByIdentity.get(participant.identity) || null }))'));
+  assert.ok(screen.includes('data={galleryVideoParticipants}'));
+  assert.ok(screen.includes('item.track ?'));
+  assert.ok(screen.includes('videoPlaceholder'));
+  assert.ok(screen.includes("item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'"));
+});
+
+
+test('web group video keeps every connected participant represented when video is muted or unavailable', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('const videoParticipantEntries = ['));
+  assert.ok(web.includes('...remoteParticipants.map((participant) => {'));
+  assert.ok(web.includes('track: publication && !publication.isMuted ? publication.track : null'));
+  assert.ok(web.includes("entry.cameraOff ? (entry.isLocal ? 'Your camera is off'"));
+  assert.ok(web.includes("'Participant'} camera is off`) : 'Connecting video…'"));
+  assert.ok(web.includes('Waiting for other participants…'));
+});
+
+
+test('native group video supports a locally pinned participant and clears stale pins when they leave', () => {
+  assert.ok(screen.includes('const [pinnedParticipantId, setPinnedParticipantId] = useState(null)'));
+  assert.ok(screen.includes('const pinnedVideoParticipant = videoParticipants.find'));
+  assert.ok(screen.includes('const galleryVideoParticipants = pinnedVideoParticipant'));
+  assert.ok(screen.includes('setPinnedParticipantId(null)'));
+  assert.ok(screen.includes('Unpin'));
+  assert.ok(screen.includes('Pin ${getParticipantDisplayName(item.participant)} video'));
+});
+
+
+test('web group video supports a local featured participant and clears the pin when they leave', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('const [pinnedParticipantId, setPinnedParticipantId] = useState(null)'));
+  assert.ok(web.includes('const pinnedVideoParticipant = videoParticipantEntries.find'));
+  assert.ok(web.includes('const galleryVideoParticipantEntries = pinnedVideoParticipant'));
+  assert.ok(web.includes('setPinnedParticipantId(null)'));
+  assert.ok(web.includes('pinnedVideoTile'));
+  assert.ok(web.includes('Unpin'));
+});
+
+
+test('native and web group-call UI never falls back to raw participant identity identifiers', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('function getParticipantDisplayName(participant, fallback = \'Participant\')'));
+    assert.ok(source.includes("return participant?.isLocal ? 'You' : fallback"));
+  }
+});
+
+test('group hosts confirm room termination on native and web while participants can leave directly', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes("import ConfirmActionModal from '../components/ConfirmActionModal'"));
+    assert.ok(source.includes('const requestEndCall = useCallback(() =>'));
+    assert.ok(source.includes('setConfirmingEndRoom(true)'));
+    assert.ok(source.includes('<ConfirmActionModal'));
+    assert.ok(source.includes('onConfirm={confirmEndRoom}'));
+    assert.ok(source.includes('onEnd={requestEndCall}') || source.includes('onPress={requestEndCall}'));
+  }
+});
+
+test('native group end confirmation calls the established end handler through a ref without temporal-dead-zone access', () => {
+  const requestStart = screen.indexOf('const requestEndCall = useCallback');
+  const requestEnd = screen.indexOf('const invitePerson', requestStart);
+  const handler = screen.slice(requestStart, requestEnd);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart);
+  assert.ok(handler.includes('endCallRef.current?.()'));
+  assert.equal(handler.includes('endCall()'), false);
+  assert.ok(screen.indexOf('const endCallRef = useRef(null)') > requestStart);
+  assert.ok(screen.includes('endCallRef.current = endCall'));
 });

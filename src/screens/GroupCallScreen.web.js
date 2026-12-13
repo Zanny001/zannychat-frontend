@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { CommonActions, StackActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -7,9 +8,17 @@ import { backendFetch } from '../services/backendClient';
 import { supabase } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
 import CallInvitePicker from '../components/CallInvitePicker';
+import ConfirmActionModal from '../components/ConfirmActionModal';
+import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 
-function MediaTile({ track, name, local, colors }) {
+function getParticipantDisplayName(participant, fallback = 'Participant') {
+  const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
+  if (name) return name;
+  return participant?.isLocal ? 'You' : fallback;
+}
+
+function MediaTile({ track, name, local, colors, tileWidth }) {
   const elementRef = useRef(null);
   useEffect(() => {
     if (!track || !elementRef.current) return undefined;
@@ -27,7 +36,7 @@ function MediaTile({ track, name, local, colors }) {
     };
   }, [track, local]);
   return (
-    <View style={[styles.videoTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+    <View style={[styles.videoTile, { width: tileWidth, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
       <View ref={elementRef} style={styles.videoElement} />
       <View style={styles.videoName}><Text style={styles.videoNameText}>{name}</Text></View>
     </View>
@@ -35,8 +44,10 @@ function MediaTile({ track, name, local, colors }) {
 }
 
 export default function GroupCallScreenWeb({ route, navigation }) {
-  const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', connection: initialConnection = null } = route.params || {};
+  const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', wasMinimized = false, connection: initialConnection = null } = route.params || {};
   const { colors, typography } = useTheme();
+  const { width: viewportWidth } = useWindowDimensions();
+  const videoTileWidth = viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
   const [connection, setConnection] = useState(null);
   const [status, setStatus] = useState('Connecting…');
   const [errorText, setErrorText] = useState('');
@@ -47,8 +58,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const cameraSwitchInProgressRef = useRef(false);
   const [remoteVideoTracks, setRemoteVideoTracks] = useState([]);
   const [participantIds, setParticipantIds] = useState([]);
+  const [activeSpeakerIdentity, setActiveSpeakerIdentity] = useState(null);
+  const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
+  const [confirmingEndRoom, setConfirmingEndRoom] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
   const [canEnd, setCanEnd] = useState(false);
   const roomRef = useRef(null);
@@ -57,6 +71,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const remoteAudioTracksRef = useRef(new Map());
   const activeRef = useRef(false);
   const endedRef = useRef(false);
+  const minimizedRef = useRef(wasMinimized);
+  const miniPlayerAnnouncedRef = useRef(false);
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
@@ -139,6 +155,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
     room.on(RoomEvent.ParticipantConnected, refreshParticipants);
     room.on(RoomEvent.ParticipantDisconnected, refreshParticipants);
+    const onActiveSpeakersChanged = (speakers) => {
+      if (active) setActiveSpeakerIdentity(speakers?.[0]?.identity || null);
+    };
+    room.on(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => setAudioBlocked(!room.canPlaybackAudio));
     room.on(RoomEvent.Reconnecting, () => { if (active) setStatus('Reconnecting…'); });
     room.on(RoomEvent.Reconnected, () => { if (active) setStatus('Connected'); });
@@ -222,6 +242,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     return () => {
       active = false;
       activeRef.current = false;
+      room.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
       room.removeAllListeners();
       for (const [trackSid, element] of remoteAudioTracksRef.current) {
         try {
@@ -346,6 +367,46 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     } catch (_) { setAudioBlocked(true); }
   }, []);
 
+  const returnFromCall = useCallback(() => {
+    const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
+    if (minimizedRef.current) {
+      minimizedRef.current = false;
+      DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
+      const state = navigation.getState?.();
+      const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
+      if (callIndex >= 0) {
+        const routes = state.routes.filter((_, index) => index !== callIndex);
+        if (routes.length) {
+          const nextIndex = Math.max(0, Math.min(routes.length - 1, state.index - (callIndex <= state.index ? 1 : 0)));
+          navigation.dispatch(CommonActions.reset({ index: nextIndex, routes }));
+        } else {
+          navigation.navigate('Main');
+        }
+      } else {
+        navigation.dispatch(StackActions.pop(2));
+      }
+      return;
+    }
+    navigation.goBack();
+  }, [directCallId, connection?.roomId, navigation, route.key]);
+
+  const minimizeCall = useCallback(() => {
+    const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
+    if (!id || !roomRef.current || minimizedRef.current) return;
+    minimizedRef.current = true;
+    miniPlayerAnnouncedRef.current = true;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id,
+      routeName: 'GroupCall',
+      title: conversationName || 'Group call',
+      callType: connection?.callType || callType,
+      status,
+      isGroup: !directCallId,
+      endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call'),
+    });
+    navigation.push('Main');
+  }, [directCallId, connection?.roomId, conversationName, callType, status, canEnd, navigation]);
+
   const endCall = useCallback(() => {
     if (endedRef.current) return;
     endedRef.current = true;
@@ -359,7 +420,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       }
     } catch (_) {}
     const activeRoomId = connection?.roomId || joinedRoomIdRef.current || roomId;
-    navigation.goBack();
+    returnFromCall();
     const persistLeave = directCallId
       ? updateCallStatus(directCallId, 'ended')
       : activeRoomId
@@ -370,7 +431,69 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       // fallback if the best-effort leave request cannot reach the server.
       console.warn('[calls] local room disconnected; server leave update failed:', error?.message || error);
     });
-  }, [canEnd, connection?.roomId, directCallId, navigation, roomId]);
+  }, [canEnd, connection?.roomId, directCallId, returnFromCall, roomId]);
+
+  useEffect(() => {
+    if (!wasMinimized || !minimizedRef.current || miniPlayerAnnouncedRef.current) return;
+    const id = directCallId || connection?.roomId || roomId || joinedRoomIdRef.current;
+    if (!id) return;
+    miniPlayerAnnouncedRef.current = true;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id,
+      routeName: 'GroupCall',
+      title: conversationName || 'Group call',
+      callType: connection?.callType || callType,
+      status: connection ? status : 'Connecting…',
+      isGroup: !directCallId,
+      endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call'),
+    });
+  }, [wasMinimized, directCallId, connection?.roomId, roomId, conversationName, callType, status, canEnd]);
+
+  useEffect(() => {
+    const focus = navigation.addListener('focus', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: directCallId || connection?.roomId || joinedRoomIdRef.current });
+      }
+    });
+    return focus;
+  }, [navigation, directCallId, connection?.roomId]);
+
+  useEffect(() => {
+    const id = directCallId || connection?.roomId || joinedRoomIdRef.current;
+    if (id) DeviceEventEmitter.emit('zannychat:call-mini-player-status', { id, status });
+  }, [directCallId, connection?.roomId, status]);
+
+  useEffect(() => {
+    const endRequest = DeviceEventEmitter.addListener('zannychat:call-mini-player-end', ({ id } = {}) => {
+      const currentId = directCallId || connection?.roomId || joinedRoomIdRef.current;
+      if (id && id === currentId && minimizedRef.current) endCall();
+    });
+    return () => endRequest.remove();
+  }, [directCallId, connection?.roomId, endCall]);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: directCallId || connection?.roomId || joinedRoomIdRef.current });
+      }
+    });
+    return unsubscribe;
+  }, [navigation, directCallId, connection?.roomId]);
+
+  const requestEndCall = useCallback(() => {
+    if (!directCallId && canEnd) {
+      setConfirmingEndRoom(true);
+      return;
+    }
+    return endCall();
+  }, [directCallId, canEnd, endCall]);
+
+  const confirmEndRoom = useCallback(() => {
+    setConfirmingEndRoom(false);
+    return endCall();
+  }, [endCall]);
 
   const invitePerson = useCallback(async (person) => {
     if (directCallId) {
@@ -394,6 +517,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         connection: result,
         conversationId: result.room.conversation_id || conversationId,
         conversationName: 'Group call',
+        wasMinimized: minimizedRef.current,
         callType: result.room.call_type || callType,
       });
       return;
@@ -415,11 +539,12 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           roomId: next.group_room_id,
           conversationId: next.conversation_id || conversationId,
           conversationName: 'Group call',
+          wasMinimized: minimizedRef.current,
           callType: next.call_type || callType,
         });
       } else if (['declined', 'cancelled', 'ended', 'missed', 'failed'].includes(next.status)) {
         endedRef.current = true;
-        navigation.goBack();
+        returnFromCall();
       }
     };
     const channel = supabase.channel(`direct-livekit-call-web:${directCallId}`)
@@ -432,10 +557,48 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         }
       });
     return () => { active = false; supabase.removeChannel(channel); };
-  }, [callType, conversationId, directCallId, navigation]);
+  }, [callType, conversationId, directCallId, navigation, returnFromCall]);
 
   const localCameraTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+  const activeSpeaker = activeSpeakerIdentity
+    ? (activeSpeakerIdentity === roomRef.current?.localParticipant?.identity
+      ? roomRef.current?.localParticipant
+      : roomRef.current?.remoteParticipants?.get(activeSpeakerIdentity))
+    : null;
+  const featuredSpeaker = activeSpeaker || roomRef.current?.remoteParticipants?.values?.().next?.().value || roomRef.current?.localParticipant || null;
   const remoteVideoTracksView = remoteVideoTracks;
+  const localParticipant = roomRef.current?.localParticipant || null;
+  const remoteParticipants = roomRef.current ? Array.from(roomRef.current.remoteParticipants.values()) : [];
+  const videoParticipantEntries = [
+    ...(localParticipant ? [{
+      identity: localParticipant.identity,
+      participant: localParticipant,
+      track: !cameraOff ? localCameraTrack : null,
+      isLocal: true,
+      cameraOff: cameraOff || localParticipant.isCameraEnabled === false,
+    }] : []),
+    ...remoteParticipants.map((participant) => {
+      const publication = remoteVideoTracksView.find((entry) => entry.participant?.identity === participant.identity);
+      return {
+        identity: participant.identity,
+        participant,
+        track: publication && !publication.isMuted ? publication.track : null,
+        isLocal: false,
+        cameraOff: participant.isCameraEnabled === false || Boolean(publication?.isMuted),
+      };
+    }),
+  ];
+  const pinnedVideoParticipant = videoParticipantEntries.find((entry) => entry.identity === pinnedParticipantId) || null;
+  const galleryVideoParticipantEntries = pinnedVideoParticipant
+    ? videoParticipantEntries.filter((entry) => entry.identity !== pinnedParticipantId)
+    : videoParticipantEntries;
+
+  useEffect(() => {
+    if (pinnedParticipantId && !participantIds.includes(pinnedParticipantId)) {
+      setPinnedParticipantId(null);
+    }
+  }, [participantIds, pinnedParticipantId]);
+
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
@@ -444,6 +607,15 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           <Text style={[typography.title, { color: colors.textPrimary }]}>{conversationName || 'Group call'}</Text>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{status} · {participantIds.length || 1} connected</Text>
         </View>
+        <TouchableOpacity
+          onPress={minimizeCall}
+          disabled={!connection}
+          accessibilityRole="button"
+          accessibilityLabel="Minimize call"
+          style={[styles.minimizeButton, { backgroundColor: colors.surface, borderColor: colors.border }, !connection && { opacity: 0.4 }]}
+        >
+          <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participantIds.length} connected`}>
@@ -457,7 +629,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               <View key={identity} style={[styles.rosterChip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <View style={[styles.rosterPresence, { backgroundColor: colors.online }]} />
                 <Text style={[typography.small, styles.rosterName, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {participant?.name || identity}{identity === roomRef.current?.localParticipant?.identity ? ' · You' : ''}
+                  {getParticipantDisplayName(participant, identity === roomRef.current?.localParticipant?.identity ? 'You' : 'Participant')}
                 </Text>
                 <Ionicons
                   name={participant?.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'}
@@ -480,21 +652,78 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       {errorText ? <Text style={[typography.small, styles.error, { color: colors.danger }]}>{errorText}</Text> : null}
 
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
-        <ScrollView contentContainerStyle={styles.videoGrid}>
-          {localCameraTrack && !cameraOff
-            ? <MediaTile track={localCameraTrack} name="You" local colors={colors} />
-            : <View style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Your camera is off</Text></View>}
-          {remoteVideoTracksView.map(({ track, participant, isMuted }) => (
-            isMuted
-              ? <View key={track.sid} style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="videocam-off" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>{participant?.name || participant?.identity || 'Participant'} camera is off</Text></View>
-              : <MediaTile key={track.sid} track={track} name={participant?.name || participant?.identity || 'Participant'} colors={colors} />
-          ))}
-          {!remoteVideoTracksView.length ? <View style={[styles.placeholderTile, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="people" size={28} color={colors.textSecondary} /><Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other cameras…</Text></View> : null}
-        </ScrollView>
+        <>
+          {pinnedVideoParticipant ? (
+            <TouchableOpacity
+              onPress={() => setPinnedParticipantId(null)}
+              accessibilityRole="button"
+              accessibilityLabel={`Unpin ${getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')}`}
+              style={[styles.pinnedVideoTile, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+            >
+              {pinnedVideoParticipant.track ? (
+                <MediaTile
+                  track={pinnedVideoParticipant.track}
+                  name={getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')}
+                  local={pinnedVideoParticipant.isLocal}
+                  colors={colors}
+                  tileWidth="100%"
+                />
+              ) : (
+                <View style={[styles.placeholderTile, { width: '100%', maxHeight: 420, backgroundColor: colors.surface, borderColor: colors.primary }]}>
+                  <Avatar name={getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')} color={colors.primary} size={76} />
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>
+                    {pinnedVideoParticipant.cameraOff ? 'Camera is off' : 'Connecting video…'}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.pinLabel}><Text style={styles.pinLabelText}>PINNED · TAP TO UNPIN</Text></View>
+            </TouchableOpacity>
+          ) : null}
+          <ScrollView contentContainerStyle={styles.videoGrid}>
+            {galleryVideoParticipantEntries.map((entry) => (
+              <TouchableOpacity
+                key={entry.identity}
+                onPress={() => setPinnedParticipantId(entry.identity)}
+                accessibilityRole="button"
+                accessibilityLabel={`Pin ${getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')} video`}
+              >
+                {entry.track ? (
+                  <MediaTile
+                    track={entry.track}
+                    name={getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')}
+                    local={entry.isLocal}
+                    colors={colors}
+                    tileWidth={videoTileWidth}
+                  />
+                ) : (
+                  <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <Avatar name={getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')} color={colors.primary} size={68} />
+                    <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>
+                      {entry.cameraOff ? (entry.isLocal ? 'Your camera is off' : `${entry.participant?.name || 'Participant'} camera is off`) : 'Connecting video…'}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            ))}
+            {galleryVideoParticipantEntries.length <= 1 && !pinnedVideoParticipant ? (
+              <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Ionicons name="people" size={28} color={colors.textSecondary} />
+                <Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other participants…</Text>
+              </View>
+            ) : null}
+          </ScrollView>
+        </>
       ) : (
         <View style={styles.audioStage}>
-          <View style={[styles.audioOrb, { backgroundColor: colors.surface, borderColor: colors.border }]}><Ionicons name="people" size={44} color={colors.primary} /></View>
-          <Text style={[typography.title, { color: colors.textPrimary }]}>{directCallId ? 'Voice call' : 'Voice conference'}</Text>
+          <View style={[styles.speakerAvatarRing, { backgroundColor: hexToRgba(colors.primary, activeSpeaker ? 0.16 : 0.07), borderColor: activeSpeaker ? colors.primary : colors.border }]}>
+            {featuredSpeaker ? <Avatar name={getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant')} color={colors.primary} size={104} /> : <Ionicons name="people" size={42} color={colors.textSecondary} />}
+          </View>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>{featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant') : (directCallId ? 'Voice call' : 'Voice conference')}</Text>
+          <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
+            <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
+            <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}</Text>
+          </View>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{participantIds.length || 1} participants connected</Text>
         </View>
       )}
@@ -528,13 +757,23 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             <Text style={[typography.small, { color: colors.textPrimary }]}>Add people</Text>
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity onPress={endCall} accessibilityRole="button" accessibilityLabel={canEnd ? 'End call' : 'Leave call'} style={[styles.control, { backgroundColor: colors.danger, borderColor: colors.danger }]}>
+        <TouchableOpacity onPress={requestEndCall} accessibilityRole="button" accessibilityLabel={canEnd ? 'End call' : 'Leave call'} style={[styles.control, { backgroundColor: colors.danger, borderColor: colors.danger }]}>
           <Ionicons name="call" size={21} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
           <Text style={[typography.small, { color: colors.onDanger }]}>{canEnd ? 'End call' : 'Leave'}</Text>
         </TouchableOpacity>
       </View>
 
       {connection?.room ? (
+        <>
+        <ConfirmActionModal
+          visible={confirmingEndRoom}
+          title="End room for everyone?"
+          message="All participants will be disconnected from this room."
+          confirmLabel="End room"
+          cancelLabel="Keep room"
+          onCancel={() => setConfirmingEndRoom(false)}
+          onConfirm={confirmEndRoom}
+        />
         <CallInvitePicker
           visible={invitePickerVisible}
           onClose={() => setInvitePickerVisible(false)}
@@ -545,6 +784,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           excludeIds={participantIds}
           title="Add people to call"
         />
+        </>
       ) : null}
     </SafeAreaView>
   );
@@ -554,6 +794,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, minHeight: '100%' },
   header: { minHeight: 68, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   headerCopy: { flex: 1, gap: 4 },
+  minimizeButton: { width: 42, height: 42, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
   error: { paddingHorizontal: 18, paddingTop: 10 },
   rosterStrip: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8, gap: 7, width: '100%', maxWidth: 760, alignSelf: 'center' },
   rosterEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
@@ -562,13 +803,17 @@ const styles = StyleSheet.create({
   rosterPresence: { width: 6, height: 6, borderRadius: 3 },
   rosterName: { maxWidth: 150, fontSize: 11, fontWeight: '700' },
   videoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, padding: 14, justifyContent: 'center' },
+  pinnedVideoTile: { width: '100%', maxWidth: 760, minHeight: 260, maxHeight: 440, alignSelf: 'center', borderWidth: 2, borderRadius: 20, overflow: 'hidden', marginHorizontal: 14, marginTop: 10 },
+  pinLabel: { position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.78)' },
+  pinLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   videoTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
   videoElement: { flex: 1, width: '100%', minHeight: 180 },
   videoName: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
   videoNameText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   placeholderTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 9 },
   audioStage: { flex: 1, minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  audioOrb: { width: 116, height: 116, borderRadius: 58, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  speakerAvatarRing: { width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  speakerStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   hiddenAudio: { width: 0, height: 0, overflow: 'hidden' },
   audioUnlock: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 13, marginBottom: 8 },
   controls: { width: '100%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 9, marginHorizontal: 12, marginBottom: 14, paddingHorizontal: 12, paddingVertical: 14, borderWidth: 1, borderRadius: 28 },
