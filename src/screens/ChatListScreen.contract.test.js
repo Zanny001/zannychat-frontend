@@ -157,3 +157,10 @@ test('short-height layouts reduce decorative vertical space without reducing tou
   assert.match(screen, /compactVerticalLayout = viewportHeight < 720/);
   assert.match(screen, /compactVerticalLayout && \{ minHeight: 44 \}/);
 });
+
+
+test('custom folder management is discoverable directly from the inbox filter rail', () => {
+  assert.match(screen, /navigation\.navigate\('ChatFolders'\)/);
+  assert.match(screen, /accessibilityLabel="Manage chat folders"/);
+  assert.match(screen, /folder-open-outline/);
+});
