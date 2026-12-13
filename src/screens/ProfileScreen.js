@@ -13,6 +13,8 @@ import { getCurrentUser } from '../services/api';
 import { backendFetch } from '../services/backendClient';
 import LiveImpactCard from '../components/LiveImpactCard';
 
+const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
+
 export default function ProfileScreen({ navigation }) {
   const { colors, spacing, typography, mood, layout } = useTheme();
   const [user, setUser] = useState(null);
@@ -53,11 +55,13 @@ export default function ProfileScreen({ navigation }) {
           } catch (_) {
             if (active) setLiveImpact(null);
           }
-          try {
-            const verification = await backendFetch('/creator-verification/badge/me');
-            if (active) setVerifiedPublisherBadge(verification?.badge || null);
-          } catch (_) {
-            if (active) setVerifiedPublisherBadge(null);
+          if (STATUS_VERIFIED_PUBLISHER_ENABLED) {
+            try {
+              const verification = await backendFetch('/creator-verification/badge/me');
+              if (active) setVerifiedPublisherBadge(verification?.badge || null);
+            } catch (_) {
+              if (active) setVerifiedPublisherBadge(null);
+            }
           }
         } catch (_) {
           if (active) {
@@ -79,7 +83,7 @@ export default function ProfileScreen({ navigation }) {
     ['Privacy & security', 'Control who sees you and how your account is protected'],
     ['Notifications', 'Choose the alerts that matter to you'],
     ['Status updates', 'Share moments with your chosen audience'],
-    ['Publisher verification', 'Apply for a verified creator or business badge'],
+    ...(STATUS_VERIFIED_PUBLISHER_ENABLED ? [['Publisher verification', 'Apply for a verified creator or business badge']] : []),
     ['Channels', 'Discover conversations and communities'],
     ['Saved messages', 'Your private library of important moments'],
     ['Scheduled messages', 'Messages you have planned for later'],
@@ -124,7 +128,7 @@ export default function ProfileScreen({ navigation }) {
               <Text style={[typography.small, { color: mood.thread, letterSpacing: 1.2 }]}>YOUR SPACE</Text>
               <Text style={[typography.title, { color: colors.textPrimary, marginTop: 4 }]} numberOfLines={2}>{user?.name || 'You'}</Text>
               {user?.username ? <Text style={[typography.caption, { color: colors.accent, marginTop: 3 }]} numberOfLines={1}>@{user.username}</Text> : <Text style={[typography.caption, { color: colors.danger, marginTop: 3 }]}>Set your username so people can find you</Text>}
-              {verifiedPublisherBadge ? <View accessibilityLabel="Verified publisher badge" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 7, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: hexToRgba(mood.signal, 0.13), borderWidth: 1, borderColor: hexToRgba(mood.signal, 0.3) }}>
+              {STATUS_VERIFIED_PUBLISHER_ENABLED && verifiedPublisherBadge ? <View accessibilityLabel="Verified publisher badge" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 7, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: hexToRgba(mood.signal, 0.13), borderWidth: 1, borderColor: hexToRgba(mood.signal, 0.3) }}>
                 <Ionicons name="checkmark-circle" size={14} color={mood.signal} />
                 <Text style={[typography.caption, { color: mood.signal, fontWeight: '700' }]}>{verifiedPublisherBadge.applicant_type === 'business' ? 'Verified business' : 'Verified creator'}</Text>
               </View> : null}
@@ -163,9 +167,9 @@ export default function ProfileScreen({ navigation }) {
         {matchesMenuItem('Appearance & theme', 'Colours, motion and comfortable reading') ? <MenuRow icon="color-palette-outline" label="Appearance & theme" description="Colours, motion and comfortable reading" onPress={() => navigation.navigate('Settings')} /> : null}
         {matchesMenuItem('Privacy & security', 'Control who sees you and how your account is protected') ? <MenuRow icon="shield-checkmark-outline" label="Privacy & security" description="Control who sees you and how your account is protected" onPress={() => navigation.navigate('PrivacySecurity')} /> : null}
         {matchesMenuItem('Notifications', 'Choose the alerts that matter to you') ? <MenuRow icon="notifications-outline" label="Notifications" description="Choose the alerts that matter to you" onPress={() => navigation.navigate('Notifications')} /> : null}
-        {[['Status updates', 'Share moments with your chosen audience'], ['Publisher verification', 'Apply for a verified creator or business badge'], ['Channels', 'Discover conversations and communities'], ['Saved messages', 'Your private library of important moments'], ['Scheduled messages', 'Messages you have planned for later'], ['Chat folders', 'Organize conversations your way'], ['Join a group', 'Find a space to connect and collaborate']].some(([label, description]) => matchesMenuItem(label, description)) ? <Text style={[typography.small, { color: colors.textSecondary, marginTop: spacing.lg, marginBottom: spacing.sm, marginLeft: 4, letterSpacing: 1.1 }]}>YOUR CONTENT & COMMUNITY</Text> : null}
+        {[['Status updates', 'Share moments with your chosen audience'], ...(STATUS_VERIFIED_PUBLISHER_ENABLED ? [['Publisher verification', 'Apply for a verified creator or business badge']] : []), ['Channels', 'Discover conversations and communities'], ['Saved messages', 'Your private library of important moments'], ['Scheduled messages', 'Messages you have planned for later'], ['Chat folders', 'Organize conversations your way'], ['Join a group', 'Find a space to connect and collaborate']].some(([label, description]) => matchesMenuItem(label, description)) ? <Text style={[typography.small, { color: colors.textSecondary, marginTop: spacing.lg, marginBottom: spacing.sm, marginLeft: 4, letterSpacing: 1.1 }]}>YOUR CONTENT & COMMUNITY</Text> : null}
         {matchesMenuItem('Status updates', 'Share moments with your chosen audience') ? <MenuRow icon="aperture-outline" label="Status updates" description="Share moments with your chosen audience" onPress={() => navigation.navigate('StatusUpdates')} /> : null}
-        {matchesMenuItem('Publisher verification', 'Apply for a verified creator or business badge') ? <MenuRow icon="ribbon-outline" label="Publisher verification" description="Apply for a verified creator or business badge" onPress={() => navigation.navigate('CreatorVerification')} /> : null}
+        {STATUS_VERIFIED_PUBLISHER_ENABLED && matchesMenuItem('Publisher verification', 'Apply for a verified creator or business badge') ? <MenuRow icon="ribbon-outline" label="Publisher verification" description="Apply for a verified creator or business badge" onPress={() => navigation.navigate('CreatorVerification')} /> : null}
         {matchesMenuItem('Channels', 'Discover conversations and communities') ? <MenuRow icon="megaphone-outline" label="Channels" description="Discover conversations and communities" onPress={() => navigation.navigate('Channels')} /> : null}
         {matchesMenuItem('Saved messages', 'Your private library of important moments') ? <MenuRow icon="bookmark-outline" label="Saved messages" description="Your private library of important moments" onPress={() => navigation.navigate('SavedMessages')} /> : null}
         {matchesMenuItem('Scheduled messages', 'Messages you have planned for later') ? <MenuRow icon="time-outline" label="Scheduled messages" onPress={() => navigation.navigate('ScheduledMessages')} description="Messages you have planned for later" /> : null}
