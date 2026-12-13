@@ -7,7 +7,7 @@ const component = fs.readFileSync(new URL('./ActionSheet.js', import.meta.url), 
 test('action menus remain compact floating panels instead of full-screen sheets', () => {
   assert.match(component, /maxHeight: '68%'/);
   assert.match(component, /maxWidth: Platform\.OS === 'web' \? 420 : 520/);
-  assert.match(component, /marginBottom: Math\.max\(12, insets\.bottom \+ 8\)/);
+  assert.match(component, /marginBottom: Platform\.OS === 'web' \? 0 : Math\.max\(12, insets\.bottom \+ 8\)/);
   assert.match(component, /borderBottomLeftRadius: radii\.lg/);
   assert.match(component, /borderBottomRightRadius: radii\.lg/);
   assert.match(component, /Platform\.OS === 'web' && styles\.webBackdrop/);
