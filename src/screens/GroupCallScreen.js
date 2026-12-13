@@ -860,6 +860,7 @@ const styles = StyleSheet.create({
   connectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, gap: 6 },
   connectionDot: { width: 7, height: 7, borderRadius: 4 },
   connectionText: { fontSize: 12, fontWeight: '600' },
+  qualityPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, borderWidth: 1 },
   rosterStrip: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 10, gap: 7, width: '100%', maxWidth: 760, alignSelf: 'center' },
   rosterEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 7 },
