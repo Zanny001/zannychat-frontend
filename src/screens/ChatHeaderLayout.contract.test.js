@@ -10,7 +10,7 @@ test('direct and group call actions remain visible in compact headers with compa
   assert.match(chat, /!display\.isGroup && display\.participant\?\.id \?/);
   assert.match(chat, /display\.isGroup \?/);
   assert.match(chat, /compactHeader && styles\.compactHeaderAction/);
-  assert.equal((chat.match(/compactHeader && styles\\.compactHeaderAction/g) || []).length, 4, 'all four direct/group call controls use compact touch targets');
+  assert.equal((chat.match(/compactHeader && styles\.compactHeaderAction/g) || []).length, 4, 'all four direct/group call controls use compact touch targets');
   assert.match(chat, /compactHeaderAction: \{ width: 44, height: 44, minWidth: 44, minHeight: 44/);
   assert.match(chat, /accessibilityLabel="Start audio call"/);
   assert.match(chat, /accessibilityLabel="Start video call"/);
