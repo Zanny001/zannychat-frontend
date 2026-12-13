@@ -8,7 +8,7 @@ import { backendFetch } from '../services/backendClient';
 import { supabase } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
 import CallInvitePicker from '../components/CallInvitePicker';
-import { confirmAction } from '../utils/appDialogs';
+import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 
@@ -62,6 +62,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
+  const [confirmingEndRoom, setConfirmingEndRoom] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
   const [canEnd, setCanEnd] = useState(false);
   const roomRef = useRef(null);
@@ -481,18 +482,18 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     return unsubscribe;
   }, [navigation, directCallId, connection?.roomId]);
 
-  const requestEndCall = useCallback(async () => {
+  const requestEndCall = useCallback(() => {
     if (!directCallId && canEnd) {
-      const confirmed = await confirmAction({
-        title: 'End room for everyone?',
-        message: 'All participants will be disconnected from this room.',
-        confirmText: 'End room',
-        destructive: true,
-      });
-      if (!confirmed) return;
+      setConfirmingEndRoom(true);
+      return;
     }
     return endCall();
   }, [directCallId, canEnd, endCall]);
+
+  const confirmEndRoom = useCallback(() => {
+    setConfirmingEndRoom(false);
+    return endCall();
+  }, [endCall]);
 
   const invitePerson = useCallback(async (person) => {
     if (directCallId) {
@@ -763,6 +764,15 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       </View>
 
       {connection?.room ? (
+        <ConfirmActionModal
+          visible={confirmingEndRoom}
+          title="End room for everyone?"
+          message="All participants will be disconnected from this room."
+          confirmLabel="End room"
+          cancelLabel="Keep room"
+          onCancel={() => setConfirmingEndRoom(false)}
+          onConfirm={confirmEndRoom}
+        />
         <CallInvitePicker
           visible={invitePickerVisible}
           onClose={() => setInvitePickerVisible(false)}
