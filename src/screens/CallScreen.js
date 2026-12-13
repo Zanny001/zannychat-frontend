@@ -590,6 +590,32 @@ export default function CallScreen({ route, navigation }) {
     return () => subscription.remove();
   }, [nativeCallId]);
 
+  const chooseAudioOutput = async () => {
+    try {
+      if (Platform.OS === 'ios') {
+        await AudioSession.showAudioRoutePicker();
+        return;
+      }
+      const outputs = await AudioSession.getAudioOutputs();
+      const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output));
+      if (!choices.length) {
+        Alert.alert('Audio output', 'No alternate audio output is currently available.');
+        return;
+      }
+      Alert.alert('Audio output', 'Choose where call audio should play.', [
+        ...choices.map((output) => ({
+          text: output === 'speaker' ? 'Speaker' : 'Phone earpiece',
+          onPress: () => AudioSession.selectAudioOutput(output).catch(() => {
+            Alert.alert('Audio output unavailable', 'The selected audio output could not be activated.');
+          }),
+        })),
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    } catch (_) {
+      Alert.alert('Audio output unavailable', 'Could not load available audio outputs.');
+    }
+  };
+
   const toggleCamera = async () => {
     if (cameraSwitchInProgressRef.current) return;
     const next = !cameraOff;
@@ -750,6 +776,7 @@ export default function CallScreen({ route, navigation }) {
       <View style={[styles.bottom, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
         <View style={[styles.controlsRow, { backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : hexToRgba(colors.surface, 0.82), borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
           {iconButton(speakerOn ? 'volume-high' : 'volume-low', speakerOn ? 'Speaker' : 'Earpiece', toggleSpeaker, speakerOn)}
+          {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
           {activeCallType === 'video' ? iconButton('camera-reverse', 'Flip', switchCamera) : null}
