@@ -1,0 +1,77 @@
+name: css-what 8.1.0 compatibility experiment
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/css-what-compat-experiment.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # This override exists only in this disposable CI workspace. It does not
+      # edit package.json or package-lock.json in the repository.
+      - name: Generate an isolated lockfile with patched css-what
+        run: |
+          npm pkg set 'overrides.css-what=8.1.0'
+          npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Install isolated dependency graph
+        run: npm ci
+      - name: Require patched parser from CommonJS css-select consumer
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const cssWhat = require('css-what');
+          const cssSelect = require('css-select');
+          assert.equal(typeof cssWhat.parse, 'function');
+          assert.equal(typeof cssWhat.stringify, 'function');
+          const selector = 'div.card > span[data-state="ready"]';
+          const ast = cssWhat.parse(selector);
+          assert.ok(Array.isArray(ast) && ast.length > 0);
+          assert.equal(typeof cssWhat.stringify(ast), 'string');
+          assert.equal(typeof cssSelect.compile(selector), 'function');
+          console.log('PASS: css-select CommonJS consumer loads css-what 8.1.0 and parses/compiles selectors');
+          NODE
+      - name: Confirm resolved dependency graph and patched audit
+        run: |
+          npm ls css-what css-select react-native-svg
+          node -e "const p=require('css-what/package.json'); if(p.version!=='8.1.0') process.exit(1); console.log('Resolved css-what',p.version)"
+          npm audit --audit-level=moderate
+      - name: Prepare non-production Expo configuration
+        run: |
+          EXPO_PUBLIC_FIREBASE_API_KEY=ci-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.invalid EXPO_PUBLIC_FIREBASE_PROJECT_ID=zannychat-ci EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 npx expo config --type prebuild --json > /tmp/zannychat-expo-config.json
+      - name: Android native prebuild and Kotlin compile
+        run: |
+          EXPO_PUBLIC_FIREBASE_API_KEY=ci-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.invalid EXPO_PUBLIC_FIREBASE_PROJECT_ID=zannychat-ci EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew :app:compileDebugKotlin
+      - name: iOS native prebuild
+        run: EXPO_PUBLIC_FIREBASE_API_KEY=ci-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.invalid EXPO_PUBLIC_FIREBASE_PROJECT_ID=zannychat-ci EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 npx expo prebuild --platform ios --no-install
+      - name: Export production web, Android and iOS bundles
+        run: |
+          EXPO_PUBLIC_FIREBASE_API_KEY=ci-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.invalid EXPO_PUBLIC_FIREBASE_PROJECT_ID=zannychat-ci EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 npx expo export --platform web --output-dir /tmp/zannychat-web-export
+          EXPO_PUBLIC_FIREBASE_API_KEY=ci-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.invalid EXPO_PUBLIC_FIREBASE_PROJECT_ID=zannychat-ci EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 npx expo export --platform android --output-dir /tmp/zannychat-android-export
+          EXPO_PUBLIC_FIREBASE_API_KEY=ci-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.invalid EXPO_PUBLIC_FIREBASE_PROJECT_ID=zannychat-ci EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 npx expo export --platform ios --output-dir /tmp/zannychat-ios-export
+      - name: Run app contract and release tests
+        run: |
+          npm run test:unit
+          npm run test:call-recovery
+          npm run test:native-call-receiver
+          npm run test:phase6-release-quality
+          npm run audit:release
+          npm run audit:contract
+          npm run audit:readiness
+          npm run audit:integrity
+          npm run test:integrity
