@@ -17,3 +17,11 @@ test('private video keeps a labelled self-view visible when the camera is off', 
   assert.ok(screen.includes('localVideoLabelText}>You</Text>'));
   assert.ok(screen.includes('styles.localVideoPlaceholder'));
 });
+
+test('native private calls expose a dedicated system audio-route picker in addition to the speaker toggle', () => {
+  assert.ok(screen.includes('const chooseAudioOutput = async () =>'));
+  assert.ok(screen.includes('AudioSession.showAudioRoutePicker()'));
+  assert.ok(screen.includes('AudioSession.getAudioOutputs()'));
+  assert.ok(screen.includes('AudioSession.selectAudioOutput(output)'));
+  assert.ok(screen.includes("iconButton('headset', 'Audio output', chooseAudioOutput)"));
+});
