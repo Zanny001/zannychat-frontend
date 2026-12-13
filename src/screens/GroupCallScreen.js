@@ -489,7 +489,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             accessibilityRole="button"
             accessibilityLabel="Close audio output options"
           />
-          <View style={[styles.audioPickerCard, { backgroundColor: colors.surfaceElevated || colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.audioPickerCard, { backgroundColor: colors.surfaceElevated || colors.surface, borderColor: colors.border, shadowColor: colors.shadow }]}>
             <View style={styles.audioPickerHeading}>
               <View>
                 <Text style={[typography.title, { color: colors.textPrimary }]}>Audio output</Text>
@@ -963,7 +963,7 @@ const styles = StyleSheet.create({
   participantName: { fontSize: 12, fontWeight: '600', maxWidth: 180 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 9, marginHorizontal: 12, marginBottom: 14, padding: 12, paddingBottom: 16, borderRadius: 28, borderWidth: 1 },
   audioPickerOverlay: { flex: 1, backgroundColor: 'rgba(4,6,18,0.72)', justifyContent: 'center', alignItems: 'center', padding: 22 },
-  audioPickerCard: { width: '100%', maxWidth: 380, borderRadius: 26, borderWidth: 1, padding: 18, shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
+  audioPickerCard: { width: '100%', maxWidth: 380, borderRadius: 26, borderWidth: 1, padding: 18, shadowOpacity: 0.28, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
   audioPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
   audioPickerClose: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   audioPickerOption: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 15, paddingHorizontal: 13, marginTop: 8 },
