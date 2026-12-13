@@ -1067,3 +1067,20 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - Vercel check on the latest head reports `build-rate-limit`. Last READY preview is older commit `230d8a956dc5a95bc2fa07715cf69ba9f4216d7a`; it is not valid final-preview evidence. No merge, production deploy, migration or production config change has occurred.
 - Physical Android/two-account testing and exact-head production verification remain outstanding.
 - **Next action:** finish advanced exact-head CI; wait for a READY Vercel preview of the exact final head; then complete device/two-account checks, review PR #417, merge cleanly to `main`, deploy and verify production. Do not promote the older preview.
+
+
+## Cross-repository open-PR audit — 2026-12-13
+
+**Audit scope:** all open PRs in `zannychat-frontend`, `zannychat-backend` and `zannychat-admin-dashboard`.
+
+- Frontend PR #400 (replay quota production-status documentation) merged cleanly to `main` as `1169f8778a85e47d8a26f3a43332e4d6d3b73394`. It records the READY production rollout while preserving the physical replay acceptance caveat.
+- Frontend PR #405 (Expo fingerprint/minimatch dependency security override) merged cleanly to `main` as `900fb2b931f2c499d4c166307bc04671f26865d7`. The exact branch had green dependency audit, client export/native checks, bundle exposure audit and Vercel check before merge.
+- Admin PRs #29 and #24 were closed as superseded after confirming their one-file blueprint rewrites were older than the current main tracker and would reintroduce stale deployment and capability claims. Explanatory comments were left on both PRs.
+- Frontend PR #402 was converted back to draft. It is dirty against an older base and its UI calls `POST /live/creator-payouts/verification/request`, for which no matching backend route/service exists on backend `main`. Do not merge or expose the UI until a permissioned backend request lifecycle, persistence, rate limiting, audit and admin review path are delivered.
+- Frontend PR #415 exposed two release defects during CI: an incorrectly escaped HTTPS regex in the new external-link helper and a Node test importing React Native's CommonJS module. Both were corrected; the test now statically verifies the allow-list contract without importing native modules. Its branch also received the already-merged #405 dependency-security override to avoid regressing the locked Expo dependency graph. Exact-head CI is rerunning; Vercel preview creation is constrained by the current build-rate limit.
+- Communication PR #417 exposed invalid adjacent JSX in the web group-call overlay render. Native and web overlay groups are now wrapped in fragments. A second audit found the native group-end callback referenced `endCall` before its declaration during render; it now dispatches through the initialized end-handler ref, with a regression contract. Premium quality passed after the JSX correction; the exact latest head is rerunning both frontend-quality and advanced native/client checks.
+- Status frontend PR #416 and backend PR #347 have clean mergeability and green exact-head repository CI. They remain drafts because the Status milestone and paired production migration/device acceptance are incomplete. Admin PR #56 is clean and CI-green but remains draft pending backend #347's migrations and Status report rollout.
+
+**Current open PR set after housekeeping:** frontend #417, #416, #415 and #402; backend #347; admin #56. #417/#415 exact-head CI and Vercel preview checks remain pending. #402 remains intentionally blocked/draft. #416/#347/#56 remain intentionally draft due their paired milestone and rollout gates.
+
+**Do not merge incomplete work just to clear the PR queue.** Continue to audit exact-head checks, conflict state, backend dependencies, rollout flags, security/privacy contracts and production acceptance before any further merge.
