@@ -696,9 +696,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                     local={entry.isLocal}
                     colors={colors}
                     tileWidth={videoTileWidth}
+                    compact={compactViewport}
                   />
                 ) : (
-                  <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={[styles.placeholderTile, compactViewport && styles.compactPlaceholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <Avatar name={getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')} color={colors.primary} size={68} />
                     <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
                     <Text style={[typography.small, { color: colors.textSecondary }]}>
@@ -811,6 +812,7 @@ const styles = StyleSheet.create({
   pinLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   videoTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
   compactVideoTile: { maxHeight: 250 },
+  compactPlaceholderTile: { maxHeight: 250 },
   videoElement: { flex: 1, width: '100%', minHeight: 180 },
   videoName: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
   videoNameText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
