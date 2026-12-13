@@ -17,13 +17,35 @@ export default function OutgoingCallScreen({ route, navigation }) {
   const avatarColor = avatarColorParam || colors.primary;
   const [call, setCall] = useState(initialCall);
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((new Date(initialCall?.expires_at || Date.now()).getTime() - Date.now()) / 1000)));
-  const [statusText, setStatusText] = useState(callType === 'video' ? 'Calling with video…' : 'Calling…');
+  const [statusText, setStatusText] = useState(callType === 'video' ? 'Ringing with video…' : 'Ringing…');
   const [busy, setBusy] = useState(false);
   const activeRef = useRef(true);
   const completedRef = useRef(false);
 
   useEffect(() => {
-    if (!initialCall?.id || initialCall.status !== 'ringing' || new Date(initialCall.expires_at).getTime() <= Date.now()) return undefined;
+    if (!initialCall?.id) return undefined;
+    if (initialCall.status === 'accepted') {
+      completedRef.current = true;
+      navigation.replace('Call', { call: initialCall, callType: initialCall.call_type, isCaller: true, participantName, avatarColor, avatarUrl, nativeCallId: initialCall.nativeCallId });
+      return undefined;
+    }
+    if (initialCall.status !== 'ringing') {
+      completedRef.current = true;
+      setStatusText(initialCall.status === 'declined' ? 'Call declined' : initialCall.status === 'missed' ? 'No answer' : 'Call ended');
+      const terminalTimeout = setTimeout(() => navigation.goBack(), 800);
+      return () => clearTimeout(terminalTimeout);
+    }
+    const expiresAt = Date.parse(initialCall.expires_at || '');
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      completedRef.current = true;
+      stopCallTone();
+      setStatusText('No answer');
+      updateCallStatus(initialCall.id, 'missed').catch(() => {}).finally(() => {
+        if (initialCall.nativeCallId) endNativeCall(initialCall.nativeCallId).catch(() => {});
+        if (activeRef.current) navigation.goBack();
+      });
+      return undefined;
+    }
     activeRef.current = true;
     startCallTone('outgoing');
     let unsubscribe = () => {};
@@ -87,8 +109,10 @@ export default function OutgoingCallScreen({ route, navigation }) {
         <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.kind, { color: colors.textSecondary }]}>{callType === 'video' ? 'Video call' : 'Audio call'}</Text>
-        <ActivityIndicator size="small" color={colors.accent} style={{ marginTop: 18 }} />
-        <Text style={[typography.bodyStrong, styles.status, { color: colors.textPrimary }]}>{statusText}</Text>
+        <View accessibilityLiveRegion="polite" style={styles.statusIndicator}>
+          <View style={[styles.signalDot, { backgroundColor: colors.accent }]} />
+          <Text style={[typography.bodyStrong, styles.status, { color: colors.textPrimary }]}>{statusText}</Text>
+        </View>
         <Text style={[typography.small, styles.countdown, { color: colors.textSecondary }]}>{remaining > 0 ? `Invitation expires in ${remaining}s` : 'Invitation expired'}</Text>
       </View>
       <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border }]}>
@@ -114,7 +138,9 @@ const styles = StyleSheet.create({
   avatarRing: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
   name: { marginTop: 28, textAlign: 'center', flexShrink: 1 },
   kind: { marginTop: 9 },
-  status: { marginTop: 13 },
+  statusIndicator: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 18 },
+  signalDot: { width: 8, height: 8, borderRadius: 4 },
+  status: {},
   countdown: { marginTop: 10 },
   actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 280, paddingHorizontal: 24, paddingVertical: 14, paddingBottom: 16, borderWidth: 1, borderRadius: 26 },
   cancelButton: { width: 80, height: 80, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },

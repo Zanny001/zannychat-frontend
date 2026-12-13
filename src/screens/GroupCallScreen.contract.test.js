@@ -225,3 +225,44 @@ test('web compact group-call viewport also constrains gallery media tiles, not o
   assert.ok(web.includes('compact={compactViewport}'));
   assert.ok(web.includes('compactVideoTile: { maxHeight: 250 }'));
 });
+
+
+test('direct private audio displays a measured connection grade and does not affect group calls', () => {
+  assert.ok(screen.includes('getCallQualityGrade(qualitySummary)'));
+  assert.ok(screen.includes('directCall && !isVideo'));
+  assert.ok(screen.includes('Good connection'));
+  assert.ok(screen.includes('Fair connection'));
+  assert.ok(screen.includes('Poor connection'));
+  assert.ok(screen.includes('Measuring connection'));
+  assert.ok(screen.includes("setQualitySummary(room.state === 'connected' ? sample : null)"));
+  assert.ok(screen.includes('setQualitySummary(null)'));
+  assert.ok(screen.includes('qualityPill:'));
+});
+
+test('private call quality indicator is based on collected transport statistics', () => {
+  assert.ok(screen.includes('collectLiveKitCallQualitySample(room'));
+  assert.ok(screen.includes("sendSample('periodic')"));
+  assert.ok(screen.includes("sendSample('initial')"));
+});
+
+
+test('direct private call refreshes measured quality immediately after transport reconnection', () => {
+  assert.ok(screen.includes("const onReconnected = () => sendSample('periodic')"));
+  assert.ok(screen.includes('room.on(RoomEvent.Reconnected, onReconnected)'));
+  assert.ok(screen.includes('room.off(RoomEvent.Reconnected, onReconnected)'));
+});
+
+
+test('direct private calls are not labelled as group calls in the LiveKit audio experience', () => {
+  assert.ok(screen.includes("directCallId ? ((connection?.callType || callType) === 'video' ? 'Private video call' : 'Private audio call')"));
+  assert.ok(screen.includes("directCall ? 'Private audio call' : 'Voice room'"));
+  assert.ok(screen.includes('Your voice is shared with the person on this call'));
+});
+
+
+test('direct private-call loading and error states use private-call language', () => {
+  assert.ok(screen.includes('Preparing your private audio call…'));
+  assert.ok(screen.includes('Private calling needs a configured LiveKit media service.'));
+  assert.ok(screen.includes('Preparing your group call…'));
+  assert.ok(screen.includes('Group media requires a configured LiveKit SFU and server credentials.'));
+});

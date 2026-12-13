@@ -12,7 +12,7 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
-import { collectLiveKitCallQualitySample } from '../utils/callQuality';
+import { collectLiveKitCallQualitySample, getCallQualityGrade } from '../utils/callQuality';
 import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, reportNativeOutgoingConnected, setNativeMuted } from '../services/nativeCallSystem';
 
 function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onParticipantsChange, endLabel, nativeCallId, nativeRequestId, isCaller, onRoomConnected, directCall, qualityCallId }) {
@@ -31,6 +31,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const cameraSwitchInProgressRef = useRef(false);
   const [connectionState, setConnectionState] = useState('Connecting…');
+  const [qualitySummary, setQualitySummary] = useState(null);
   const qualityStartedAtRef = useRef(Date.now());
   const qualityConnectedAtRef = useRef(null);
   const qualitySampleBusyRef = useRef(false);
@@ -73,9 +74,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       setConnectionState('Connected');
       onRoomConnected?.();
     };
-    const onReconnecting = () => setConnectionState('Reconnecting…');
-    const onReconnected = () => setConnectionState('Connected');
-    const onDisconnected = () => setConnectionState('Disconnected');
+    const onReconnecting = () => { setConnectionState('Reconnecting…'); setQualitySummary(null); };
+    const onReconnected = () => { setConnectionState('Connected'); setQualitySummary(null); };
+    const onDisconnected = () => { setConnectionState('Disconnected'); setQualitySummary(null); }
     room.on(RoomEvent.Connected, onConnected);
     if (room.state === 'connected') { setConnectionState('Connected'); onRoomConnected?.(); }
     room.on(RoomEvent.Reconnecting, onReconnecting);
@@ -106,6 +107,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           connectionSetupMs,
         });
         if (!active && sampleType !== 'final') return;
+        if (sampleType !== 'final') setQualitySummary(room.state === 'connected' ? sample : null);
         await backendFetch('/calls/' + encodeURIComponent(qualityCallId) + '/quality', {
           method: 'POST',
           body: JSON.stringify(sample),
@@ -123,8 +125,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         sendSample('initial');
       }
     };
+    const onReconnected = () => sendSample('periodic');
     if (room.state === 'connected') onConnected();
     else room.on(RoomEvent.Connected, onConnected);
+    room.on(RoomEvent.Reconnected, onReconnected);
     const interval = setInterval(() => {
       if (room.state === 'connected') sendSample('periodic');
     }, 60_000);
@@ -132,6 +136,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       active = false;
       clearInterval(interval);
       room.off(RoomEvent.Connected, onConnected);
+      room.off(RoomEvent.Reconnected, onReconnected);
       sendSample('final');
     };
   }, [directCall, qualityCallId, room]);
@@ -220,6 +225,13 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     : videoParticipants;
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
   const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null;
+  const privateAudioQualityGrade = directCall && !isVideo ? getCallQualityGrade(qualitySummary) : null;
+  const privateAudioQualityLabel = privateAudioQualityGrade === 'good' ? 'Good connection'
+    : privateAudioQualityGrade === 'fair' ? 'Fair connection'
+      : privateAudioQualityGrade === 'poor' ? 'Poor connection' : 'Measuring connection';
+  const privateAudioQualityColor = privateAudioQualityGrade === 'good' ? colors.success || colors.online
+    : privateAudioQualityGrade === 'fair' ? colors.warning || colors.gold
+      : privateAudioQualityGrade === 'poor' ? colors.danger : colors.textSecondary;
 
   useEffect(() => {
     if (pinnedParticipantId && !participants.some((participant) => participant.identity === pinnedParticipantId)) {
@@ -238,6 +250,12 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         <View style={[styles.connectionDot, { backgroundColor: connectionState === 'Connected' ? colors.online : colors.warning || colors.gold }]} />
         <Text style={[styles.connectionText, typography.small, { color: colors.textSecondary }]}>{connectionState}</Text>
         <Text style={[styles.connectionText, { color: colors.textSecondary }]}>· {participants.length} connected</Text>
+        {directCall && !isVideo ? (
+          <View accessibilityRole="text" accessibilityLabel={privateAudioQualityLabel} style={[styles.qualityPill, { borderColor: hexToRgba(privateAudioQualityColor, 0.38), backgroundColor: hexToRgba(privateAudioQualityColor, 0.12) }]}>
+            <Ionicons name={privateAudioQualityGrade === 'poor' ? 'alert-circle-outline' : 'pulse-outline'} size={12} color={privateAudioQualityColor} />
+            <Text style={[styles.connectionText, { color: privateAudioQualityColor }]}>{privateAudioQualityLabel}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participants.length} connected`}>
@@ -364,10 +382,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[styles.speakerStatusText, typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>
-              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : 'Voice room'}
+              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'Voice room')}
             </Text>
           </View>
-          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>Everyone in the room can hear you when your microphone is on.</Text>
+          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone in the room can hear you when your microphone is on.'}</Text>
           <View style={styles.participantList}>
             {participants.map((participant) => (
               <View key={participant.identity} accessibilityRole="text" accessibilityLabel={`${getParticipantDisplayName(participant)}${participant.isSpeaking ? ', speaking' : ''}`} style={[styles.participantChip, { backgroundColor: participant.isSpeaking ? hexToRgba(colors.primary, 0.12) : colors.surfaceAlt, borderColor: participant.isSpeaking ? colors.primary : colors.border || colors.surfaceAlt }]}>
@@ -786,19 +804,19 @@ export default function GroupCallScreen({ route, navigation }) {
         </View>
         <Text style={[styles.title, typography.title, { color: colors.textPrimary }]} numberOfLines={1}>{conversationName}</Text>
         <Text style={[styles.subtitle, typography.caption, { color: colors.textSecondary }]}>
-          {(connection?.callType || callType) === 'video' ? 'Group video call' : 'Group audio call'}
+          {directCallId ? ((connection?.callType || callType) === 'video' ? 'Private video call' : 'Private audio call') : ((connection?.callType || callType) === 'video' ? 'Group video call' : 'Group audio call')}
         </Text>
       </View>
       {busy ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>Preparing your group call…</Text>
+          <Text style={[styles.empty, { color: colors.textSecondary }]}>{directCallId ? ((connection?.callType || callType) === 'video' ? 'Preparing your private video call…' : 'Preparing your private audio call…') : 'Preparing your group call…'}</Text>
         </View>
       ) : errorText ? (
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={40} color={colors.danger} />
           <Text style={[styles.error, typography.bodyStrong, { color: colors.textPrimary }]}>{errorText}</Text>
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>Group media requires a configured LiveKit SFU and server credentials.</Text>
+          <Text style={[styles.empty, { color: colors.textSecondary }]}>{directCallId ? 'Private calling needs a configured LiveKit media service. Please try again when the service is available.' : 'Group media requires a configured LiveKit SFU and server credentials.'}</Text>
           <Pressable onPress={() => navigation.goBack()} style={({ pressed }) => [styles.back, { backgroundColor: colors.primary }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Go back">
             <Text style={[styles.backText, typography.small, { color: colors.onPrimary }]}>Go back</Text>
           </Pressable>
@@ -844,9 +862,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', marginTop: 8, maxWidth: '100%', textAlign: 'center' },
   subtitle: { fontSize: 13, marginTop: 4 },
   room: { flex: 1, justifyContent: 'space-between' },
-  connectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, gap: 6 },
+  connectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
   connectionDot: { width: 7, height: 7, borderRadius: 4 },
   connectionText: { fontSize: 12, fontWeight: '600' },
+  qualityPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, borderWidth: 1 },
   rosterStrip: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 10, gap: 7, width: '100%', maxWidth: 760, alignSelf: 'center' },
   rosterEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 7 },

@@ -33,9 +33,11 @@ export default function CallScreen({ route, navigation }) {
   const [phase, setPhase] = useState(isCaller ? 'Calling…' : 'Connecting…');
   const [muted, setMuted] = useState(false);
   const [speakerOn, setSpeakerOn] = useState((initialCall?.call_type || callType) === 'video');
+  const [audioOutputLabel, setAudioOutputLabel] = useState((initialCall?.call_type || callType) === 'video' ? 'Speaker' : 'Default audio');
   const [cameraOff, setCameraOff] = useState((initialCall?.call_type || callType) !== 'video');
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
+  const [remoteSpeaking, setRemoteSpeaking] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const connectedAtRef = useRef(null);
   const [errorText, setErrorText] = useState('');
@@ -546,6 +548,39 @@ export default function CallScreen({ route, navigation }) {
   }, [phase]);
 
   useEffect(() => {
+    if (phase !== 'Connected') {
+      setRemoteSpeaking(false);
+      return undefined;
+    }
+    let active = true;
+    const sampleRemoteVoiceActivity = async () => {
+      const peer = pcRef.current;
+      if (!peer || typeof peer.getStats !== 'function') return;
+      try {
+        const report = await peer.getStats();
+        let level = null;
+        const inspect = (stat) => {
+          if (stat?.type !== 'inbound-rtp' || (stat.kind || stat.mediaType) !== 'audio') return;
+          if (Number.isFinite(stat.audioLevel)) level = Math.max(level || 0, stat.audioLevel);
+        };
+        if (report && typeof report.forEach === 'function') report.forEach(inspect);
+        else if (report && typeof report.values === 'function') {
+          for (const stat of report.values()) inspect(stat);
+        }
+        if (active) setRemoteSpeaking(Number.isFinite(level) && level > 0.025);
+      } catch (_) {
+        if (active) setRemoteSpeaking(false);
+      }
+    };
+    sampleRemoteVoiceActivity();
+    const interval = setInterval(sampleRemoteVoiceActivity, 1000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [phase]);
+
+  useEffect(() => {
     if (!call?.id || call.status !== 'accepted' || !supabase) return undefined;
     let stopped = false;
     const renew = async () => {
@@ -577,6 +612,7 @@ export default function CallScreen({ route, navigation }) {
         throw new Error('Audio output switching is unavailable on this device.');
       }
       setSpeakerOn(next);
+      setAudioOutputLabel(next ? 'Speaker' : 'Default audio');
     } catch (_) {
       Alert.alert('Audio route unavailable', 'ZannyChat could not change the audio output. Check your connected audio devices and try again.');
     }
@@ -595,20 +631,35 @@ export default function CallScreen({ route, navigation }) {
     try {
       if (Platform.OS === 'ios') {
         await AudioSession.showAudioRoutePicker();
+        setAudioOutputLabel('Audio route');
         return;
       }
       const outputs = await AudioSession.getAudioOutputs();
-      const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output));
+      const labels = {
+        speaker: 'Speaker',
+        earpiece: 'Phone earpiece',
+        bluetooth: 'Bluetooth',
+        wired_headset: 'Wired headset',
+        headphones: 'Headphones',
+        usb: 'USB audio',
+      };
+      const choices = [...new Set((Array.isArray(outputs) ? outputs : []).filter((output) => typeof output === 'string' && output.length > 0))];
       if (!choices.length) {
         Alert.alert('Audio output', 'No alternate audio output is currently available.');
         return;
       }
       Alert.alert('Audio output', 'Choose where call audio should play.', [
         ...choices.map((output) => ({
-          text: output === 'speaker' ? 'Speaker' : 'Phone earpiece',
-          onPress: () => AudioSession.selectAudioOutput(output).catch(() => {
-            Alert.alert('Audio output unavailable', 'The selected audio output could not be activated.');
-          }),
+          text: labels[output] || output.replace(/[_-]/g, ' '),
+          onPress: async () => {
+            try {
+              await AudioSession.selectAudioOutput(output);
+              setSpeakerOn(output === 'speaker');
+              setAudioOutputLabel(labels[output] || output.replace(/[_-]/g, ' '));
+            } catch (_) {
+              Alert.alert('Audio output unavailable', 'The selected audio output could not be activated. Your current route is unchanged.');
+            }
+          },
         })),
         { text: 'Cancel', style: 'cancel' },
       ]);
@@ -759,7 +810,7 @@ export default function CallScreen({ route, navigation }) {
         </View>
       ) : null}
       <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
-        <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityState={{ disabled: phase !== 'Connected' }}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
+        <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityHint="Keep this call active while you return to ZannyChat." accessibilityState={{ disabled: phase !== 'Connected' }} style={styles.topBarAction}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : hexToRgba(colors.surface, 0.78), borderColor: colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
@@ -769,6 +820,7 @@ export default function CallScreen({ route, navigation }) {
         {!remoteVideoActive ? <Avatar name={participantName} color={avatarColor || colors.primary} size={108} /> : null}
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: foreground, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.phase, { color: secondaryForeground }]}>{phase === 'Connected' ? formatTime(seconds) : phase}</Text>
+        {remoteSpeaking ? <View accessibilityLiveRegion="polite" style={[styles.voiceActivity, { backgroundColor: hexToRgba(colors.accent || colors.primary, 0.14), borderColor: hexToRgba(colors.accent || colors.primary, 0.38) }]}><Ionicons name="audio-lines" size={14} color={colors.accent || colors.primary} /><Text style={[typography.small, { color: foreground }]}>Speaking now</Text></View> : null}
         {networkNotice ? <Text style={[typography.small, styles.networkNotice, { color: immersiveVideo ? '#F2D28B' : colors.warning }]}>{networkNotice}</Text> : null}
         {errorText ? <Text style={[typography.small, styles.error, { color: immersiveVideo ? '#FFB8C0' : colors.danger }]}>{errorText}</Text> : null}
         {phase === 'Unavailable' ? <TouchableOpacity onPress={() => Alert.alert('Call unavailable', errorText || 'Please try again.')} accessibilityRole="button" accessibilityLabel="Show call connection details" style={[styles.retry, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.primary, borderRadius: 12 }]}><Text style={[typography.small, styles.retryText, { color: immersiveVideo ? '#FFFFFF' : colors.onPrimary }]}>Call details</Text></TouchableOpacity> : null}
@@ -776,7 +828,7 @@ export default function CallScreen({ route, navigation }) {
       </View>
       <View style={[styles.bottom, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
         <View style={[styles.controlsRow, { backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : hexToRgba(colors.surface, 0.82), borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
-          {iconButton(speakerOn ? 'volume-high' : 'volume-low', speakerOn ? 'Speaker' : 'Earpiece', toggleSpeaker, speakerOn)}
+          {iconButton(speakerOn ? 'volume-high' : 'volume-low', audioOutputLabel, toggleSpeaker, speakerOn)}
           {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
@@ -812,12 +864,14 @@ export default function CallScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBarAction: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   addPeopleButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   encryption: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.08)' },
   encryptionText: {},
   identity: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
   name: { marginTop: 24, textAlign: 'center', flexShrink: 1 },
   phase: { marginTop: 9 },
+  voiceActivity: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 10, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: 1 },
   networkNotice: { textAlign: 'center', marginTop: 12, maxWidth: 320 },
   error: { textAlign: 'center', marginTop: 16, maxWidth: 290 },
   retry: { padding: 10, marginTop: 8 },

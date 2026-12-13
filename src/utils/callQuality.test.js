@@ -49,3 +49,19 @@ test('rejects invalid platform and sample type to safe enum values', async () =>
   assert.equal(sample.platform, 'unknown');
   assert.equal(sample.sampleType, 'periodic');
 });
+
+
+test('grades call quality from measured RTT, jitter and packet loss', async () => {
+  const { getCallQualityGrade } = await import('./callQuality.js');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'connected', rttMs: 45, jitterMs: 3, packetLossPct: 0.5 }), 'good');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'connected', rttMs: 210, jitterMs: 28, packetLossPct: 1 }), 'fair');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'connected', rttMs: 420, jitterMs: 12, packetLossPct: 1 }), 'poor');
+});
+
+test('does not report a connection grade when measured media statistics are insufficient or disconnected', async () => {
+  const { getCallQualityGrade } = await import('./callQuality.js');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'connected', rttMs: 40, jitterMs: null, packetLossPct: null }), 'unknown');
+  assert.equal(getCallQualityGrade({ connectionState: 'reconnecting', iceState: 'checking', rttMs: 40, jitterMs: 2, packetLossPct: 0 }), 'unknown');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'unknown', rttMs: 40, jitterMs: 2, packetLossPct: 0 }), 'unknown');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'failed', rttMs: 40, jitterMs: 2, packetLossPct: 0 }), 'unknown');
+});
