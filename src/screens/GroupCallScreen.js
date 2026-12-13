@@ -638,7 +638,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                     {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
                       <Pressable
                         disabled={moderationBusy}
-                        onPress={() => setHostTransferTargetId(item.user_id)}
+                        onPress={() => { setModerationSheetVisible(false); setHostTransferTargetId(item.user_id); }}
                         accessibilityRole="button"
                         accessibilityLabel={`Transfer host to ${displayName}`}
                         style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
