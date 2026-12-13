@@ -1093,3 +1093,10 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - Both communication PR #417 and Android links PR #415 are blocked from merge by this same transitive audit finding. #415 also had its malformed HTTPS regex and native-module test import corrected; its frontend-quality run passed before the current security gate was isolated.
 - Required next step: determine whether the dependency can be safely removed/replaced (after verifying no app usage) or obtain a compatible upstream react-native-svg/css-select release; then regenerate the lockfile and run full web/Android/iOS exports, native compile, production bundle exposure and npm audit.
 - Primary advisory: GHSA-4x64-245j-54h4; patched css-what release: 8.1.0. The advisory describes selector escaping/scope-boundary corruption when untrusted selectors are parsed and re-emitted.
+
+
+### Private-call audio output control — 2026-12-13
+
+- Native private audio/video calls now include a dedicated Audio output control alongside the fast Speaker/Earpiece toggle. iOS opens the system route picker; Android enumerates supported speaker/earpiece outputs and surfaces unavailable-route errors without changing the active route.
+- Added a source contract protecting the route picker and platform-specific behavior. Physical iOS/Android Bluetooth, speaker and earpiece acceptance remains outstanding.
+- Latest code checkpoint for this slice: `7b2b4df85d79a302386916001f29da151f6440de`. Premium quality and advanced calling workflows have been queued; the advanced workflow remains blocked at the dependency-audit stage by the css-what advisory described above. The subsequent commit `e9e12ec8a53de156458112e8ef8a6b9af7f1a89c` updates this specification only.
