@@ -266,7 +266,13 @@ export async function unregisterPushNotifications() {
 
     // Clear the local token only after the server confirms revocation. If
     // the request fails, the cached token remains available for a safe retry.
-    await clearExpoPushToken({ storage: AsyncStorage, userId });
+    try {
+      await clearExpoPushToken({ storage: AsyncStorage, userId });
+    } catch (storageError) {
+      // Server revocation already succeeded. A local cleanup failure must
+      // not report the push opt-out as failed; a repeated delete is harmless.
+      console.warn('[push] revoked token could not be cleared from local storage:', storageError?.message || storageError);
+    }
     return true;
   } catch (err) {
     console.warn('[push] device token unregister failed:', err.message);
