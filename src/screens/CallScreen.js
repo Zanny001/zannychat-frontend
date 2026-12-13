@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DeviceEventEmitter, ActivityIndicator, Alert, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, ActivityIndicator, Alert, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RTCView, mediaDevices, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, MediaStream } from '@livekit/react-native-webrtc';
@@ -19,7 +19,10 @@ const FALLBACK_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stu
 
 export default function CallScreen({ route, navigation }) {
   const { colors, typography, resolvedMode, layout } = useTheme();
-  const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor, nativeCallId = null, nativeRequestId = null } = route.params || {};
+  const { width: viewportWidth } = useWindowDimensions();
+  const selfViewWidth = Math.min(156, Math.max(104, viewportWidth * 0.29));
+  const selfViewHeight = Math.round(selfViewWidth * 1.42);
+  const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor, avatarUrl, nativeCallId = null, nativeRequestId = null } = route.params || {};
   const [activeCallType, setActiveCallType] = useState(initialCall?.call_type || callType);
   const [remoteVideoActive, setRemoteVideoActive] = useState(false);
   const immersiveVideo = activeCallType === 'video' || remoteVideoActive;
@@ -53,6 +56,7 @@ export default function CallScreen({ route, navigation }) {
   const releaseCallAudioSessionRef = useRef(async () => {});
   const upgradeNavigatedRef = useRef(false);
   const endingRef = useRef(false);
+  const minimizedRef = useRef(false);
   const callIdRef = useRef(initialCall?.id || callId);
   const callRef = useRef(initialCall || { id: callId, conversation_id: conversationId, call_type: callType, status: isCaller ? 'ringing' : 'accepted' });
   const callTypeRef = useRef(initialCall?.call_type || callType);
@@ -72,6 +76,7 @@ export default function CallScreen({ route, navigation }) {
       conversationId: room.conversation_id || conversationId,
       conversationName: 'Group call',
       callType: room.call_type || callType,
+      wasMinimized: minimizedRef.current,
     });
   }, [callType, conversationId, navigation, nativeCallId, participantName]);
 
@@ -108,10 +113,51 @@ export default function CallScreen({ route, navigation }) {
       callType: latestCall.call_type || callType,
       nativeCallId,
       nativeRequestId,
+      wasMinimized: minimizedRef.current,
       isCaller,
     });
     return true;
   }, [callType, conversationId, isCaller, navigation, navigateToConference, nativeCallId, nativeRequestId, participantName]);
+
+  const returnFromCall = useCallback(() => {
+    const id = callRef.current?.id;
+    if (minimizedRef.current) {
+      minimizedRef.current = false;
+      DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
+      const state = navigation.getState?.();
+      const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
+      if (callIndex >= 0) {
+        const routes = state.routes.filter((_, index) => index !== callIndex);
+        if (routes.length) {
+          const nextIndex = Math.max(0, Math.min(routes.length - 1, state.index - (callIndex <= state.index ? 1 : 0)));
+          navigation.dispatch(CommonActions.reset({ index: nextIndex, routes }));
+        } else {
+          navigation.navigate('Main');
+        }
+      } else {
+        navigation.dispatch(StackActions.pop(2));
+      }
+      return;
+    }
+    navigation.goBack();
+  }, [navigation, route.key]);
+
+  const minimizeCall = useCallback(() => {
+    const current = callRef.current || call;
+    if (!current?.id || minimizedRef.current) return;
+    minimizedRef.current = true;
+    DeviceEventEmitter.emit('zannychat:call-mini-player', {
+      id: current.id,
+      routeName: 'Call',
+      title: participantName || 'ZannyChat contact',
+      callType: activeCallType,
+      status: phase,
+      avatarColor,
+      avatarUrl,
+      isGroup: false,
+    });
+    navigation.push('Main');
+  }, [call, navigation, participantName, activeCallType, phase, avatarColor, avatarUrl]);
 
   const endCall = useCallback(async (reason = 'ended') => {
     if (endingRef.current) return;
@@ -134,9 +180,30 @@ export default function CallScreen({ route, navigation }) {
       }
     } finally {
       if (!endStatePersisted) endingRef.current = false;
-      navigation.goBack();
+      returnFromCall();
     }
-  }, [call, isCaller, navigation, nativeCallId]);
+  }, [call, isCaller, navigation, nativeCallId, returnFromCall]);
+
+  useEffect(() => {
+    const focus = navigation.addListener('focus', () => {
+      if (minimizedRef.current) {
+        minimizedRef.current = false;
+        DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: callRef.current?.id });
+      }
+    });
+    return focus;
+  }, [navigation]);
+
+  useEffect(() => {
+    if (call?.id) DeviceEventEmitter.emit('zannychat:call-mini-player-status', { id: call.id, status: phase });
+  }, [call?.id, phase]);
+
+  useEffect(() => {
+    const endRequest = DeviceEventEmitter.addListener('zannychat:call-mini-player-end', ({ id } = {}) => {
+      if (id && id === callRef.current?.id && minimizedRef.current) endCall('ended');
+    });
+    return () => endRequest.remove();
+  }, [endCall]);
 
   useEffect(() => {
     if (!navigation?.addListener) return undefined;
@@ -152,6 +219,10 @@ export default function CallScreen({ route, navigation }) {
         .catch(() => {})
         .finally(() => {
           if (nativeCallId) endNativeCall(nativeCallId).catch(() => {});
+          if (minimizedRef.current) {
+            minimizedRef.current = false;
+            DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id: current.id });
+          }
           navigation.dispatch(event.data.action);
         });
     });
@@ -197,7 +268,7 @@ export default function CallScreen({ route, navigation }) {
           const { data: latestCall, error: stateError } = await supabase.from('call_sessions').select('id,conversation_id,call_type,status,group_room_id').eq('id', liveCall.id).maybeSingle();
           if (!stateError && (!latestCall || latestCall.status !== 'accepted')) {
             endingRef.current = true;
-            navigation.goBack();
+            returnFromCall();
             return;
           }
           if (!stateError && latestCall.group_room_id) {
@@ -311,7 +382,7 @@ export default function CallScreen({ route, navigation }) {
                 callRef.current = { ...current, ...updated };
               } catch (_) {}
             }
-            if (activeRef.current) navigation.goBack();
+            if (activeRef.current) returnFromCall();
           }, 120_000);
         }
         if ((state === 'disconnected' || state === 'failed') && currentStatus === 'accepted' && !iceRestartInProgress.current) {
@@ -402,7 +473,7 @@ export default function CallScreen({ route, navigation }) {
               const { data: latestCall, error: stateError } = await supabase.from('call_sessions').select('id,conversation_id,call_type,status,group_room_id').eq('id', next.id).maybeSingle();
               if (!stateError && (!latestCall || latestCall.status !== 'accepted' || latestCall.group_room_id)) {
                 if (latestCall?.group_room_id) await navigateToConference({ id: latestCall.group_room_id, conversation_id: latestCall.conversation_id, call_type: latestCall.call_type });
-                else { endingRef.current = true; navigation.goBack(); }
+                else { endingRef.current = true; returnFromCall(); }
                 return;
               }
               console.warn('[calls] LiveKit direct transport unavailable; retaining WebRTC fallback:', liveKitError?.message || liveKitError);
@@ -416,7 +487,7 @@ export default function CallScreen({ route, navigation }) {
             nativeEndedRef.current = true;
             reportNativeCallEnded(nativeCallId, 'remoteEnded').catch(() => {});
           }
-          setTimeout(() => { if (activeRef.current) navigation.goBack(); }, 700);
+          setTimeout(() => { if (activeRef.current) returnFromCall(); }, 700);
         }
       };
       unsubscribeSession = subscribeToCallSession(callIdRef.current, handleSessionUpdate, async () => {
@@ -518,6 +589,32 @@ export default function CallScreen({ route, navigation }) {
     });
     return () => subscription.remove();
   }, [nativeCallId]);
+
+  const chooseAudioOutput = async () => {
+    try {
+      if (Platform.OS === 'ios') {
+        await AudioSession.showAudioRoutePicker();
+        return;
+      }
+      const outputs = await AudioSession.getAudioOutputs();
+      const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output));
+      if (!choices.length) {
+        Alert.alert('Audio output', 'No alternate audio output is currently available.');
+        return;
+      }
+      Alert.alert('Audio output', 'Choose where call audio should play.', [
+        ...choices.map((output) => ({
+          text: output === 'speaker' ? 'Speaker' : 'Phone earpiece',
+          onPress: () => AudioSession.selectAudioOutput(output).catch(() => {
+            Alert.alert('Audio output unavailable', 'The selected audio output could not be activated.');
+          }),
+        })),
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    } catch (_) {
+      Alert.alert('Audio output unavailable', 'Could not load available audio outputs.');
+    }
+  };
 
   const toggleCamera = async () => {
     if (cameraSwitchInProgressRef.current) return;
@@ -633,9 +730,35 @@ export default function CallScreen({ route, navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: immersiveVideo ? '#11101A' : colors.background }]}>
       <StatusBar barStyle={!immersiveVideo && resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
       {remoteVideoActive && remoteStream ? <RTCView streamURL={remoteStream.toURL()} objectFit="cover" style={StyleSheet.absoluteFill} /> : null}
-      {activeCallType === 'video' && localStream && !cameraOff ? <RTCView streamURL={localStream.toURL()} mirror objectFit="cover" style={styles.localVideo} /> : null}
+      {(activeCallType === 'video' || call?.call_type === 'video') ? (
+        <View
+          accessible
+          accessibilityLabel={cameraOff ? 'Your video preview, camera off' : 'Your video preview'}
+          style={[
+            styles.localVideoFrame,
+            {
+              width: selfViewWidth,
+              height: selfViewHeight,
+              borderColor: hexToRgba(colors.textPrimary, 0.22),
+              backgroundColor: colors.surface,
+            },
+          ]}
+        >
+          {localStream && !cameraOff ? (
+            <RTCView streamURL={localStream.toURL()} mirror objectFit="cover" style={StyleSheet.absoluteFill} />
+          ) : (
+            <View style={styles.localVideoPlaceholder}>
+              <Avatar name="You" color={colors.primary} size={Math.round(selfViewWidth * 0.34)} />
+              <Text style={[typography.small, { color: colors.textSecondary }]}>Camera off</Text>
+            </View>
+          )}
+          <View style={styles.localVideoLabel}>
+            <Text style={styles.localVideoLabelText}>You</Text>
+          </View>
+        </View>
+      ) : null}
       <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
-        <TouchableOpacity onPress={() => endCall(isCaller && call?.status === 'ringing' ? 'cancelled' : 'ended')} accessibilityRole="button" accessibilityLabel="Close call"><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
+        <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityState={{ disabled: phase !== 'Connected' }}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : hexToRgba(colors.surface, 0.78), borderColor: colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
@@ -653,6 +776,7 @@ export default function CallScreen({ route, navigation }) {
       <View style={[styles.bottom, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
         <View style={[styles.controlsRow, { backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : hexToRgba(colors.surface, 0.82), borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
           {iconButton(speakerOn ? 'volume-high' : 'volume-low', speakerOn ? 'Speaker' : 'Earpiece', toggleSpeaker, speakerOn)}
+          {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
           {activeCallType === 'video' ? iconButton('camera-reverse', 'Flip', switchCamera) : null}
@@ -697,7 +821,10 @@ const styles = StyleSheet.create({
   error: { textAlign: 'center', marginTop: 16, maxWidth: 290 },
   retry: { padding: 10, marginTop: 8 },
   retryText: {},
-  localVideo: { position: 'absolute', right: 16, top: 76, width: 112, height: 160, borderRadius: 18, overflow: 'hidden', zIndex: 2 },
+  localVideoFrame: { position: 'absolute', right: 16, top: 76, borderRadius: 20, overflow: 'hidden', borderWidth: 1, zIndex: 2, elevation: 5, shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  localVideoPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  localVideoLabel: { position: 'absolute', left: 7, top: 7, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.76)' },
+  localVideoLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   bottom: { paddingHorizontal: 22, paddingBottom: 28, alignItems: 'center' },
   controlsRow: { width: '100%', maxWidth: layout.contentMaxWidth, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8, rowGap: 8, padding: 10, borderRadius: 28, borderWidth: 1, marginBottom: 20 },
   control: { width: 64, minWidth: 64, height: 68, minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4 },
