@@ -514,6 +514,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           roomId: next.group_room_id,
           conversationId: next.conversation_id || conversationId,
           conversationName: 'Group call',
+          wasMinimized: minimizedRef.current,
           callType: next.call_type || callType,
         });
       } else if (['declined', 'cancelled', 'ended', 'missed', 'failed'].includes(next.status)) {
