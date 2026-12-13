@@ -817,9 +817,23 @@ export default function CallScreen({ route, navigation }) {
           : <View style={{ width: 26 }} />}
       </View>
       <View style={[styles.identity, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
-        {!remoteVideoActive ? <Avatar name={participantName} color={avatarColor || colors.primary} size={108} /> : null}
+        {!remoteVideoActive ? (
+          <>
+            <Text style={[typography.caption, styles.activeEyebrow, { color: colors.accent || colors.primary }]}>{activeCallType === 'video' ? 'PRIVATE VIDEO CALL' : 'PRIVATE AUDIO CALL'}</Text>
+            <View style={styles.activeAvatarStage}>
+              <View style={[styles.activeAvatarAuraOuter, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
+              <View style={[styles.activeAvatarAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.26) }]} />
+              <View style={[styles.activeAvatarFrame, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}>
+                <Avatar name={participantName} color={avatarColor || colors.primary} size={108} />
+              </View>
+            </View>
+          </>
+        ) : null}
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: foreground, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
-        <Text style={[typography.body, styles.phase, { color: secondaryForeground }]}>{phase === 'Connected' ? formatTime(seconds) : phase}</Text>
+        <View accessibilityLiveRegion="polite" style={[styles.phasePill, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.10)' : hexToRgba(colors.surface, 0.78), borderColor: immersiveVideo ? 'rgba(255,255,255,0.14)' : colors.border }]}>
+          <View style={[styles.phaseDot, { backgroundColor: phase === 'Connected' ? colors.online : phase === 'Unavailable' ? colors.danger : colors.warning || colors.gold }]} />
+          <Text style={[typography.bodyStrong, styles.phase, { color: foreground }]}>{phase === 'Connected' ? formatTime(seconds) : phase}</Text>
+        </View>
         {remoteSpeaking ? <View accessibilityLiveRegion="polite" style={[styles.voiceActivity, { backgroundColor: hexToRgba(colors.accent || colors.primary, 0.14), borderColor: hexToRgba(colors.accent || colors.primary, 0.38) }]}><Ionicons name="audio-lines" size={14} color={colors.accent || colors.primary} /><Text style={[typography.small, { color: foreground }]}>Speaking now</Text></View> : null}
         {networkNotice ? <Text style={[typography.small, styles.networkNotice, { color: immersiveVideo ? '#F2D28B' : colors.warning }]}>{networkNotice}</Text> : null}
         {errorText ? <Text style={[typography.small, styles.error, { color: immersiveVideo ? '#FFB8C0' : colors.danger }]}>{errorText}</Text> : null}
@@ -869,8 +883,15 @@ const styles = StyleSheet.create({
   encryption: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.08)' },
   encryptionText: {},
   identity: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
-  name: { marginTop: 24, textAlign: 'center', flexShrink: 1 },
-  phase: { marginTop: 9 },
+  activeEyebrow: { fontSize: 10, letterSpacing: 2.1, fontWeight: '800', marginBottom: 18 },
+  activeAvatarStage: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center' },
+  activeAvatarAuraOuter: { position: 'absolute', width: 188, height: 188, borderRadius: 96, borderWidth: 1 },
+  activeAvatarAuraInner: { position: 'absolute', width: 154, height: 154, borderRadius: 80, borderWidth: 1, borderStyle: 'dashed' },
+  activeAvatarFrame: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.30, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  name: { marginTop: 22, textAlign: 'center', flexShrink: 1 },
+  phasePill: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingHorizontal: 15, paddingVertical: 9, borderRadius: 20, borderWidth: 1 },
+  phaseDot: { width: 8, height: 8, borderRadius: 4 },
+  phase: { marginTop: 0 },
   voiceActivity: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 10, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: 1 },
   networkNotice: { textAlign: 'center', marginTop: 12, maxWidth: 320 },
   error: { textAlign: 'center', marginTop: 16, maxWidth: 290 },
