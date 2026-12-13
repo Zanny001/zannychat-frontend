@@ -244,3 +244,10 @@ test('private call quality indicator is based on collected transport statistics'
   assert.ok(screen.includes("sampleType: 'periodic'"));
   assert.ok(screen.includes("sampleType: 'initial'"));
 });
+
+
+test('direct private call refreshes measured quality immediately after transport reconnection', () => {
+  assert.ok(screen.includes("const onReconnected = () => sendSample('periodic')"));
+  assert.ok(screen.includes('room.on(RoomEvent.Reconnected, onReconnected)'));
+  assert.ok(screen.includes('room.off(RoomEvent.Reconnected, onReconnected)'));
+});
