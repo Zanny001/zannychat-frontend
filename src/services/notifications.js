@@ -9,6 +9,9 @@ import { updateCallStatus, getCallParticipantName } from './calls';
 import { getNotificationPrefs, loadNotificationPrefs } from './notificationPrefs';
 import { shouldQuietForegroundNotification } from '../utils/quietHours';
 
+const STATUS_ACTIVITY_NOTIFICATIONS_ENABLED = process.env.EXPO_PUBLIC_STATUS_ACTIVITY_NOTIFICATIONS_ENABLED === 'true';
+const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
+
 // Preferences are loaded once at module scope (module-level handlers
 // can't await a fresh read per notification) and kept warm in memory —
 // setNotificationPrefs updates the same cache the handler reads.
@@ -56,9 +59,13 @@ function buildServerPushPreferenceFields(prefs = {}) {
   return {
     sound_enabled: prefs.soundEnabled !== false,
     support_updates_enabled: prefs.supportUpdatesEnabled !== false,
-    status_replies_enabled: prefs.statusRepliesEnabled !== false,
-    status_reactions_enabled: prefs.statusReactionsEnabled !== false,
-    status_collaboration_invites_enabled: prefs.statusCollaborationInvitesEnabled !== false,
+    ...(STATUS_ACTIVITY_NOTIFICATIONS_ENABLED ? {
+      status_replies_enabled: prefs.statusRepliesEnabled !== false,
+      status_reactions_enabled: prefs.statusReactionsEnabled !== false,
+    } : {}),
+    ...(STATUS_COLLABORATION_ENABLED ? {
+      status_collaboration_invites_enabled: prefs.statusCollaborationInvitesEnabled !== false,
+    } : {}),
     quiet_hours_enabled: Boolean(prefs.quietHoursEnabled),
     quiet_hours_start: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursStart || '') ? prefs.quietHoursStart : '22:00',
     quiet_hours_end: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(prefs.quietHoursEnd || '') ? prefs.quietHoursEnd : '08:00',
