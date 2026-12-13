@@ -81,7 +81,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
       <View style={styles.top}>
         <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}><Ionicons name="chatbubbles" size={19} color={colors.onPrimary} /></View>
         <Text style={[typography.heading, styles.brand, { color: colors.textPrimary }]}>ZannyChat</Text>
-        <View style={styles.secure}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.caption, styles.secureText, { color: colors.textSecondary }]}>Private call invitation</Text></View>
+        <View style={styles.secure}><Ionicons name="call-outline" size={12} color={colors.accent} /><Text style={[typography.caption, styles.secureText, { color: colors.textSecondary }]}>Outgoing call</Text></View>
       </View>
       <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
         <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
