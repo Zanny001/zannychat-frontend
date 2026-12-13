@@ -5,8 +5,8 @@ import fs from 'node:fs';
 const source = fs.readFileSync(new URL('./openExternalUrl.js', import.meta.url), 'utf8');
 
 test('external URL classifier allows only explicit HTTP(S), email and telephone schemes', () => {
-  assert.match(source, /if \(\/^https\?:\\\/\\\\\/i\.test\(destination\)\) return 'web'/);
-  assert.match(source, /if \(\/\^\(mailto\|tel\):\/i\.test\(destination\)\) return 'system'/);
+  assert.ok(source.includes(String.raw`if (/^https?:\\/\\//i.test(destination)) return 'web';`));
+  assert.ok(source.includes("if (/^(mailto|tel):/i.test(destination)) return 'system';"));
   assert.ok(source.includes("return null;"));
   assert.ok(source.includes("This link uses an unsupported address format."));
 });
