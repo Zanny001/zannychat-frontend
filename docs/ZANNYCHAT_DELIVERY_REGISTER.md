@@ -1118,3 +1118,11 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - No new production promotion was attempted: the current dependency audit fails on the three moderate css-what advisories and Vercel preview/build checks are returning `build-rate-limit`.
 - PR #417 current exact code head `f6fbf2945666b5737a4beda3d35964b5668acefe`: Premium frontend quality passed; advanced client-quality (Android Kotlin compile, iOS prebuild/export) passed; configured bundle-exposure scan passed; dependency audit failed on css-what. Vercel preview failed with build-rate-limit.
 - PR #418 current exact head `7c9496d1cd6bfa45df392710d64a502e1f0f1dc7`: frontend-quality passed; advanced dependency audit failed on css-what; native compile and production bundle export were still running at the last checkpoint.
+
+
+### Central security issue and final PR inventory — 2026-12-13
+
+- Opened frontend issue #419 to track safe remediation of the three css-what 6.2.2 advisories; PR #417, #415, #418 and the shared frontend main branch are linked to this blocker.
+- All remaining open PRs are conflict-free according to GitHub's mergeability check. #417/#415/#418 show unstable checks (not merge conflicts); #416/#347/#56 are clean but remain drafts for their incomplete paired milestones.
+- PR #402 was closed after confirming the backend route and migration already exist and its unique remaining changes were ported to PR #418. PRs #29/#24 were closed as superseded. PRs #400/#405 are merged.
+- Current production Vercel SHA remains `3036896c6cb0dbae60b4798d3d38421084f140e9`, two commits behind frontend main `900fb2b931f2c499d4c166307bc04671f26865d7`. The merged #400/#405 changes are not yet confirmed live. Do not promote while the current dependency gate and exact-head preview gate are unresolved.
