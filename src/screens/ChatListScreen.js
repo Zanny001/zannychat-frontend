@@ -18,7 +18,7 @@ import { hexToRgba } from '../utils/color';
 import { filterConversations as filterChatList } from '../utils/filterConversations';
 import { filterByChatFolder } from '../utils/chatFolders';
 import { loadChatFolders } from '../services/chatFolders';
-import { listActiveStatuses, resolveStatusUserProfiles } from '../services/statusUpdates';
+import { listActiveStatuses, resolveStatusUserProfiles, subscribeToStatusChanges } from '../services/statusUpdates';
 import { readSeenStatusIds } from '../utils/statusSeen';
 import { listMyStaffInvitations } from '../services/staffInvitations';
 import { buildStoryTrayGroups } from '../utils/storyTray';
@@ -233,32 +233,56 @@ export default function ChatListScreen({ navigation }) {
     };
   }, [load, clearAccountScopedState]));
 
-  // The chat-list story tray must use the signed-in account's own read
-  // markers. The old call omitted userId, which made the helper return an
-  // empty list and rendered every story as unread. Key the feed load to the
-  // profile ID so an account switch invalidates the previous request.
-  useEffect(() => {
+  // Refresh story groups whenever Chats regains focus, the app resumes, or
+  // the status feed changes. Requests are bound to the active account and
+  // stale refreshes cannot overwrite newer feed state.
+  useFocusEffect(useCallback(() => {
     let alive = true;
+    let refreshTimer = null;
+    let requestId = 0;
     const userId = ownProfile?.id;
     setStoryGroups([]);
     if (!SUPABASE_ENABLED || !userId) return () => { alive = false; };
 
-    (async () => {
+    const refreshStories = async () => {
+      const currentRequestId = ++requestId;
       try {
         const [statuses, seenIds] = await Promise.all([
           listActiveStatuses(),
           readSeenStatusIds(AsyncStorage, userId),
         ]);
-        if (!alive) return;
+        if (!alive || currentRequestId !== requestId || activeUserIdRef.current !== userId) return;
         const profiles = await resolveStatusUserProfiles(statuses.map((status) => status.user_id), userId);
-        if (alive) setStoryGroups(buildStoryTrayGroups(statuses, profiles, seenIds));
+        if (alive && currentRequestId === requestId && activeUserIdRef.current === userId) {
+          setStoryGroups(buildStoryTrayGroups(statuses, profiles, seenIds));
+        }
       } catch (_) {
-        if (alive) setStoryGroups([]);
+        if (alive && currentRequestId === requestId && activeUserIdRef.current === userId) setStoryGroups([]);
       }
-    })();
+    };
 
-    return () => { alive = false; };
-  }, [ownProfile?.id]);
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        if (alive) refreshStories();
+      }, 300);
+    };
+
+    refreshStories();
+    const unsubscribe = subscribeToStatusChanges(scheduleRefresh);
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && alive) scheduleRefresh();
+    });
+
+    return () => {
+      alive = false;
+      requestId += 1;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      appStateSubscription?.remove?.();
+      unsubscribe();
+    };
+  }, [ownProfile?.id]));
 
   // Keep the inbox current while it stays focused. Realtime payloads are
   // only invalidation signals; fetchConversations remains the authoritative,
