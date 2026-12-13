@@ -16,7 +16,7 @@ test('conversation actions use distinct theme-aware icon wells and comfortable t
   assert.ok(source.includes('height: 36'));
   assert.ok(source.includes('hexToRgba(colors.primary, 0.1)'));
   assert.ok(source.includes('hexToRgba(colors.danger, 0.1)'));
-  assert.ok(source.includes('optionRow: { minHeight: 60'));
+  assert.ok(source.includes('optionRow: { minHeight: 52'));
   assert.ok(source.includes('accessibilityRole="button"'));
 });
 

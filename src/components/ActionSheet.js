@@ -1,12 +1,12 @@
 import React from 'react';
-import { View, Text, Pressable, Modal, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, Modal, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { hexToRgba } from '../utils/color';
 
-// A branded bottom sheet for attachment, reaction and conversation actions.
+// A compact floating action panel for attachment, reaction and conversation actions.
 // All actions use Pressable so keyboard, screen-reader and pressed states
 // behave consistently with the rest of the shared interaction system.
 //
@@ -22,7 +22,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
-        style={styles.backdrop}
+        style={[styles.backdrop, Platform.OS === 'web' && styles.webBackdrop]}
         onPress={onClose}
         accessible={false}
       >
@@ -30,11 +30,18 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
           style={[
             styles.sheet,
             {
-              paddingBottom: Math.max(28, insets.bottom + 16),
+              paddingBottom: 12,
+              marginBottom: Platform.OS === 'web' ? 0 : Math.max(12, insets.bottom + 8),
               backgroundColor: hexToRgba(colors.surface, 0.82),
               borderColor: hexToRgba(colors.textPrimary, 0.12),
               borderTopLeftRadius: radii.lg,
               borderTopRightRadius: radii.lg,
+              borderBottomLeftRadius: radii.lg,
+              borderBottomRightRadius: radii.lg,
+              maxHeight: '68%',
+              width: Platform.OS === 'web' ? '92%' : '94%',
+              maxWidth: Platform.OS === 'web' ? 420 : 520,
+              alignSelf: 'center',
             },
           ]}
           onPress={(event) => event.stopPropagation()}
@@ -49,6 +56,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
               experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
             />
           ) : null}
+          <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer} showsVerticalScrollIndicator={false}>
           <View style={[styles.grabber, { backgroundColor: hexToRgba(colors.textPrimary, 0.25) }]} />
 
           {title ? (
@@ -182,6 +190,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
               Cancel
             </Text>
           </Pressable>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -191,16 +200,21 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.24)',
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
+  webBackdrop: { justifyContent: 'center' },
   sheet: {
     overflow: 'hidden',
     borderWidth: 1,
-    borderBottomWidth: 0,
+    borderBottomWidth: 1,
     paddingTop: 10,
-    paddingBottom: 28,
+    paddingBottom: 12,
+    marginHorizontal: 12,
   },
+  content: { flexShrink: 1 },
+  contentContainer: { paddingBottom: 4 },
   grabber: {
     alignSelf: 'center',
     width: 36,
@@ -217,9 +231,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  optionRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+  optionRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   gridOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-  gridOption: { minHeight: 112, borderWidth: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 12, gap: 9 },
+  gridOption: { minHeight: 96, borderWidth: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 12, gap: 9 },
   gridOptionLabel: { textAlign: 'center', fontWeight: '700', lineHeight: 17 },
   cancelRow: { marginTop: 6 },
 });
