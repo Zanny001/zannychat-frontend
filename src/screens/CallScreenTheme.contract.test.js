@@ -38,7 +38,7 @@ test('incoming call actions retain accessible labels and a generous touch target
   assert.match(source, /borderRadius: 32/);
   assert.match(source, /borderColor: colors\.border/);
   assert.match(source, /flexWrap: 'wrap'/, 'incoming actions adapt to narrow viewports');
-  assert.match(source, /gap: 20/, 'incoming actions retain comfortable spacing');
+  assert.match(source, /gap: 28/, 'incoming actions retain comfortable spacing');
 });
 
 test('outgoing call cancellation remains an accessible, generously sized action', () => {
