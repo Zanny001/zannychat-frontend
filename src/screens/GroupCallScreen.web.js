@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DeviceEventEmitter, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { StackActions } from '@react-navigation/native';
+import { CommonActions, StackActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -372,8 +372,13 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       DeviceEventEmitter.emit('zannychat:call-mini-player-restored', { id });
       const state = navigation.getState?.();
       const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
-      const popCount = callIndex >= 0 ? state.routes.length - callIndex : 2;
-      navigation.dispatch(StackActions.pop(Math.max(1, popCount)));
+      if (callIndex >= 0) {
+        const routes = state.routes.filter((_, index) => index !== callIndex);
+        const nextIndex = Math.max(0, Math.min(routes.length - 1, state.index - (callIndex <= state.index ? 1 : 0)));
+        navigation.dispatch(CommonActions.reset({ index: nextIndex, routes }));
+      } else {
+        navigation.dispatch(StackActions.pop(2));
+      }
       return;
     }
     navigation.goBack();
