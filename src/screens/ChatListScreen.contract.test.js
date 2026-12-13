@@ -95,7 +95,7 @@ test('Crown Aurora inbox uses a distinctive brand lockup and clear content hiera
   assert.ok(screen.includes('YOUR SPACE'));
   assert.ok(screen.includes('Your people, close.'));
   assert.ok(screen.includes('FROM YOUR CIRCLE'));
-  assert.ok(screen.includes('Find a person, group or message'));
+  assert.ok(screen.includes('Search loaded chats'));
   assert.ok(screen.includes('letterSpacing: 1.15'));
   assert.ok(screen.includes('numberOfLines={1}'));
 });
@@ -119,13 +119,10 @@ test('staff invitations use a dismissible non-blocking banner instead of an inte
 });
 
 
-test('Crown Access pending invitations proactively open a private chat-home prompt', () => {
-  assert.match(screen, /listMyStaffInvitations/);
-  assert.match(screen, /setInterval\(checkInvitations, 45000\)/);
-  assert.match(screen, /You have a staff invitation/);
-  assert.match(screen, /Review staff invitation/);
+test('staff invitation banner is non-blocking and routes to Notifications', () => {
+  assert.match(screen, /Staff invitation received/);
   assert.match(screen, /navigation\.navigate\('Notifications'\)/);
-  assert.match(screen, /lastCrownPromptIdRef/);
+  assert.equal(screen.includes('crownPromptVisible'), false);
 });
 
 
