@@ -16,8 +16,8 @@ const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATIO
 
 // The second of the three dead Profile rows from the audit, now real.
 // Every toggle here does something true:
-//   * Push notifications — actually registers/removes this account's
-//     push tokens server-side, not just a visual switch.
+//   * Push notifications — actually registers/removes this installation's
+//     push token server-side, without disabling the user's other devices.
 //   * Banners / sounds — read live by the foreground notification
 //     handler in notifications.js.
 //   * Per-conversation mute is deliberately NOT here — it lives in each
