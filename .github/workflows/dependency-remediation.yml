@@ -1,0 +1,59 @@
+name: Remediate frontend dependency audit
+
+on:
+  push:
+    branches: [security/css-what-8-1-remediation-20261213]
+    paths:
+      - package.json
+      - .github/workflows/dependency-remediation.yml
+
+permissions:
+  contents: write
+
+jobs:
+  dependency-remediation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: security/css-what-8-1-remediation-20261213
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile with patched css-what
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install exact lockfile
+        run: npm ci
+      - name: Enforce moderate dependency audit
+        run: npm audit --audit-level=moderate
+      - name: Verify CommonJS css-select compatibility
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const cssWhat = require('css-what');
+          const cssSelect = require('css-select');
+          assert.equal(require('css-what/package.json').version, '8.1.0');
+          const selector = 'div.card > span[data-state="ready"]';
+          const ast = cssWhat.parse(selector);
+          assert.ok(Array.isArray(ast) && ast.length > 0);
+          assert.equal(typeof cssWhat.stringify(ast), 'string');
+          assert.equal(typeof cssSelect.compile(selector), 'function');
+          console.log('PASS: CommonJS css-select consumer works with css-what 8.1.0');
+          NODE
+      - run: npm run test:unit
+      - run: npm run test:call-recovery
+      - run: npm run test:native-call-receiver
+      - run: npm run test:phase6-release-quality
+      - run: npm run audit:release
+      - run: npx expo export --platform web --output-dir /tmp/zannychat-web-export
+      - name: Commit generated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): lock patched css-what dependency"
+            git push origin HEAD:security/css-what-8-1-remediation-20261213
+          fi
