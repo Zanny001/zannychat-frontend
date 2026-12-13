@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, DeviceEventEmitter, FlatList, Platform, StatusBar, StyleSheet, Text, Pressable, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, FlatList, Platform, StatusBar, StyleSheet, Text, Pressable, View, Modal, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useRoomContext, useTracks, useParticipants } from '@livekit/react-native';
@@ -26,6 +26,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [, setParticipantMediaRevision] = useState(0);
   const [muted, setMuted] = useState(false);
   const [audioOutputLabel, setAudioOutputLabel] = useState('Audio');
+  const [audioOutputOptions, setAudioOutputOptions] = useState([]);
+  const [audioOutputPickerVisible, setAudioOutputPickerVisible] = useState(false);
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [isVideo, setIsVideo] = useState(callType === 'video');
@@ -198,35 +200,33 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         return;
       }
       const outputs = await AudioSession.getAudioOutputs();
-      const labels = {
-        speaker: 'Speaker',
-        earpiece: 'Phone earpiece',
-        bluetooth: 'Bluetooth',
-        wired_headset: 'Wired headset',
-        headphones: 'Headphones',
-        usb: 'USB audio',
-      };
       const choices = [...new Set((Array.isArray(outputs) ? outputs : []).filter((output) => typeof output === 'string' && output.length > 0))];
       if (!choices.length) {
         Alert.alert('Audio output', 'No alternate audio output is currently available.');
         return;
       }
-      Alert.alert('Audio output', 'Choose an output reported by this device.', [
-        ...choices.map((output) => ({
-          text: labels[output] || output.replace(/[_-]/g, ' '),
-          onPress: async () => {
-            try {
-              await AudioSession.selectAudioOutput(output);
-              setAudioOutputLabel(labels[output] || output.replace(/[_-]/g, ' '));
-            } catch (_) {
-              Alert.alert('Audio output unavailable', 'Your current audio route is unchanged. Try another available output.');
-            }
-          },
-        })),
-        { text: 'Cancel', style: 'cancel' },
-      ]);
+      setAudioOutputOptions(choices);
+      setAudioOutputPickerVisible(true);
     } catch (_) {
       Alert.alert('Audio output unavailable', 'Could not load available audio outputs.');
+    }
+  };
+
+  const selectAudioOutput = async (output) => {
+    const labels = {
+      speaker: 'Speaker',
+      earpiece: 'Phone earpiece',
+      bluetooth: 'Bluetooth',
+      wired_headset: 'Wired headset',
+      headphones: 'Headphones',
+      usb: 'USB audio',
+    };
+    try {
+      await AudioSession.selectAudioOutput(output);
+      setAudioOutputLabel(labels[output] || output.replace(/[_-]/g, ' '));
+      setAudioOutputPickerVisible(false);
+    } catch (_) {
+      Alert.alert('Audio output unavailable', 'Your current audio route is unchanged. Try another available output.');
     }
   };
 
@@ -476,6 +476,56 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <Text style={[styles.controlLabel, typography.small, { color: colors.onDanger }]}>{endLabel || 'Leave'}</Text>
         </Pressable>
       </View>
+      <Modal
+        visible={audioOutputPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAudioOutputPickerVisible(false)}
+      >
+        <View style={styles.audioPickerOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setAudioOutputPickerVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close audio output options"
+          />
+          <View style={[styles.audioPickerCard, { backgroundColor: colors.surfaceElevated || colors.surface, borderColor: colors.border }]}>
+            <View style={styles.audioPickerHeading}>
+              <View>
+                <Text style={[typography.title, { color: colors.textPrimary }]}>Audio output</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, marginTop: 4 }]}>Choose an output available on this device.</Text>
+              </View>
+              <Pressable
+                onPress={() => setAudioOutputPickerVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close audio output options"
+                style={styles.audioPickerClose}
+              >
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+            {audioOutputOptions.map((output) => {
+              const labels = { speaker: 'Speaker', earpiece: 'Phone earpiece', bluetooth: 'Bluetooth', wired_headset: 'Wired headset', headphones: 'Headphones', usb: 'USB audio' };
+              return (
+                <Pressable
+                  key={output}
+                  onPress={() => selectAudioOutput(output)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Use ${labels[output] || output.replace(/[_-]/g, ' ')} audio output`}
+                  style={({ pressed }) => [styles.audioPickerOption, { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
+                >
+                  <Ionicons name={output === 'speaker' ? 'volume-high-outline' : output === 'earpiece' ? 'phone-portrait-outline' : 'headset-outline'} size={19} color={colors.accent || colors.primary} />
+                  <Text style={[typography.bodyStrong, styles.audioPickerOptionText, { color: colors.textPrimary }]}>{labels[output] || output.replace(/[_-]/g, ' ')}</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+                </Pressable>
+              );
+            })}
+            <Pressable onPress={() => setAudioOutputPickerVisible(false)} style={styles.audioPickerCancel} accessibilityRole="button" accessibilityLabel="Cancel audio output selection">
+              <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -912,6 +962,13 @@ const styles = StyleSheet.create({
   participantChip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 10 },
   participantName: { fontSize: 12, fontWeight: '600', maxWidth: 180 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 9, marginHorizontal: 12, marginBottom: 14, padding: 12, paddingBottom: 16, borderRadius: 28, borderWidth: 1 },
+  audioPickerOverlay: { flex: 1, backgroundColor: 'rgba(4,6,18,0.72)', justifyContent: 'center', alignItems: 'center', padding: 22 },
+  audioPickerCard: { width: '100%', maxWidth: 380, borderRadius: 26, borderWidth: 1, padding: 18, shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
+  audioPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
+  audioPickerClose: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  audioPickerOption: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 15, paddingHorizontal: 13, marginTop: 8 },
+  audioPickerOptionText: { flex: 1 },
+  audioPickerCancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
   control: { minWidth: 68, minHeight: 68, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8 },
   controlLabel: { fontSize: 11, fontWeight: '700' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
