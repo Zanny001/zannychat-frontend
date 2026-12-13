@@ -35,3 +35,17 @@ test('outgoing cancellation remains clearly labelled and accessible', () => {
   assert.ok(outgoing.includes('accessibilityLabel="Cancel outgoing call"'));
   assert.ok(outgoing.includes('width: 80, height: 80'));
 });
+
+
+test('incoming private call immediately reconciles an already-expired invitation', () => {
+  assert.ok(incoming.includes("const expiresAt = Date.parse(call.expires_at || '')"));
+  assert.ok(incoming.includes("!Number.isFinite(expiresAt) || expiresAt <= Date.now()"));
+  assert.ok(incoming.includes("updateCallStatus(call.id, 'missed')"));
+});
+
+test('outgoing private call reconciles stale accepted, terminal and expired initial states', () => {
+  assert.ok(outgoing.includes("if (initialCall.status === 'accepted')"));
+  assert.ok(outgoing.includes("if (initialCall.status !== 'ringing')"));
+  assert.ok(outgoing.includes("const expiresAt = Date.parse(initialCall.expires_at || '')"));
+  assert.ok(outgoing.includes("updateCallStatus(initialCall.id, 'missed')"));
+});
