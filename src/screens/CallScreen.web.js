@@ -151,8 +151,12 @@ export default function CallScreenWeb({ route, navigation }) {
       const callIndex = state?.routes?.findIndex((item) => item.key === route.key) ?? -1;
       if (callIndex >= 0) {
         const routes = state.routes.filter((_, index) => index !== callIndex);
-        const nextIndex = Math.max(0, Math.min(routes.length - 1, state.index - (callIndex <= state.index ? 1 : 0)));
-        navigation.dispatch(CommonActions.reset({ index: nextIndex, routes }));
+        if (routes.length) {
+          const nextIndex = Math.max(0, Math.min(routes.length - 1, state.index - (callIndex <= state.index ? 1 : 0)));
+          navigation.dispatch(CommonActions.reset({ index: nextIndex, routes }));
+        } else {
+          navigation.navigate('Main');
+        }
       } else {
         navigation.dispatch(StackActions.pop(2));
       }
