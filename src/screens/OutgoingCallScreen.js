@@ -99,18 +99,32 @@ export default function OutgoingCallScreen({ route, navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
-      <View style={[styles.glow, { backgroundColor: hexToRgba(colors.primary, 0.14) }]} />
+      <View pointerEvents="none" style={[styles.glow, { backgroundColor: hexToRgba(colors.primary, 0.17) }]} />
+      <View pointerEvents="none" style={[styles.glowSecondary, { backgroundColor: hexToRgba(colors.accent || colors.primary, 0.10) }]} />
       <View style={styles.top}>
-        <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}><Ionicons name="chatbubbles" size={19} color={colors.onPrimary} /></View>
-        <Text style={[typography.heading, styles.brand, { color: colors.textPrimary }]}>ZannyChat</Text>
-        <View style={styles.secure}><Ionicons name="call-outline" size={12} color={colors.accent} /><Text style={[typography.caption, styles.secureText, { color: colors.textSecondary }]}>Outgoing call</Text></View>
+        <View style={styles.brandLockup}>
+          <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}><Ionicons name="chatbubbles" size={19} color={colors.onPrimary} /></View>
+          <View>
+            <Text style={[typography.heading, styles.brand, { color: colors.textPrimary }]}>ZannyChat</Text>
+            <Text style={[typography.caption, styles.brandCaption, { color: colors.textSecondary }]}>A MORE PERSONAL CONNECTION</Text>
+          </View>
+        </View>
+        <View style={[styles.privateBadge, { backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: colors.border }]}>
+          <Ionicons name="lock-closed" size={12} color={colors.accent || colors.primary} />
+          <Text style={[typography.caption, styles.privateBadgeText, { color: colors.textSecondary }]}>PRIVATE LINE</Text>
+        </View>
       </View>
       <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
-        <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
+        <Text style={[typography.caption, styles.identityEyebrow, { color: colors.accent || colors.primary }]}>{callType === 'video' ? 'OUTGOING VIDEO CALL' : 'OUTGOING AUDIO CALL'}</Text>
+        <View style={styles.avatarStage}>
+          <View style={[styles.avatarAuraOuter, { borderColor: hexToRgba(colors.primary, 0.12), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
+          <View style={[styles.avatarAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} />
+          <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
+        </View>
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.kind, { color: colors.textSecondary }]}>{callType === 'video' ? 'Video call' : 'Audio call'}</Text>
-        <View accessibilityLiveRegion="polite" style={styles.statusIndicator}>
-          <View style={[styles.signalDot, { backgroundColor: colors.accent }]} />
+        <View accessibilityLiveRegion="polite" style={[styles.statusIndicator, { backgroundColor: hexToRgba(colors.surface, 0.76), borderColor: colors.border }]}>
+          <View style={[styles.signalDot, { backgroundColor: colors.accent || colors.primary }]} />
           <Text style={[typography.bodyStrong, styles.status, { color: colors.textPrimary }]}>{statusText}</Text>
         </View>
         <Text style={[typography.small, styles.countdown, { color: colors.textSecondary }]}>{remaining > 0 ? `Invitation expires in ${remaining}s` : 'Invitation expired'}</Text>
@@ -121,29 +135,40 @@ export default function OutgoingCallScreen({ route, navigation }) {
         </TouchableOpacity>
         <Text style={[typography.small, styles.cancelLabel, { color: colors.textSecondary }]}>Cancel call</Text>
       </View>
-      <Text style={[typography.small, styles.footer, { color: colors.textSecondary }]}>{callType === 'video' ? 'Your microphone and camera stay off until the other person answers.' : 'Your microphone stays off until the other person answers.'}</Text>
+      <View style={styles.footerNote}>
+        <Ionicons name="shield-checkmark-outline" size={15} color={colors.accent || colors.primary} />
+        <Text style={[typography.small, styles.footer, { color: colors.textSecondary }]}>{callType === 'video' ? 'Your microphone and camera stay off until the other person answers.' : 'Your microphone stays off until the other person answers.'}</Text>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, paddingHorizontal: 26, overflow: 'hidden' },
-  glow: { position: 'absolute', top: 176, left: -70, right: -70, height: 220, borderRadius: 140 },
-  top: { alignItems: 'center', paddingTop: 28, gap: 8 },
-  brandMark: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  safe: { flex: 1, paddingHorizontal: 24, overflow: 'hidden' },
+  glow: { position: 'absolute', top: 150, left: -110, width: 300, height: 300, borderRadius: 160 },
+  glowSecondary: { position: 'absolute', top: 330, right: -150, width: 300, height: 300, borderRadius: 160 },
+  top: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, gap: 12 },
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  brandMark: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   brand: { letterSpacing: 0.3 },
-  secure: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-  secureText: {},
-  person: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  avatarRing: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
+  brandCaption: { marginTop: 1, fontSize: 9, letterSpacing: 1.05 },
+  privateBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 18, borderWidth: 1 },
+  privateBadgeText: { fontSize: 9, letterSpacing: 0.8, fontWeight: '800' },
+  person: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 12 },
+  identityEyebrow: { fontSize: 10, letterSpacing: 2.1, fontWeight: '800', marginBottom: 22 },
+  avatarStage: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  avatarAuraOuter: { position: 'absolute', width: 188, height: 188, borderRadius: 96, borderWidth: 1 },
+  avatarAuraInner: { position: 'absolute', width: 154, height: 154, borderRadius: 80, borderWidth: 1, borderStyle: 'dashed' },
+  avatarRing: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.32, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
   name: { marginTop: 28, textAlign: 'center', flexShrink: 1 },
   kind: { marginTop: 9 },
-  statusIndicator: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 18 },
+  statusIndicator: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 18, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1 },
   signalDot: { width: 8, height: 8, borderRadius: 4 },
   status: {},
   countdown: { marginTop: 10 },
-  actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 280, paddingHorizontal: 24, paddingVertical: 14, paddingBottom: 16, borderWidth: 1, borderRadius: 26 },
-  cancelButton: { width: 80, height: 80, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 300, paddingHorizontal: 24, paddingVertical: 18, paddingBottom: 20, borderWidth: 1, borderRadius: 32, shadowColor: '#000000', shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
+  cancelButton: { width: 92, height: 92, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.32, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 7 },
   cancelLabel: { marginTop: 10 },
-  footer: { textAlign: 'center', paddingBottom: 18 },
+  footerNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 15, paddingBottom: 14, paddingHorizontal: 8 },
+  footer: { textAlign: 'center', flexShrink: 1 },
 });
