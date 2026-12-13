@@ -20,10 +20,11 @@ test('incoming and outgoing private call screens share the Crown Aurora identity
 test('private call invitation layouts scale down on compact viewports', () => {
   for (const source of [incoming, outgoing]) {
     assert.ok(source.includes('useWindowDimensions'));
-    assert.ok(source.includes('viewportHeight < 700 || viewportWidth < 360'));
+    assert.ok(source.includes('viewportHeight < 650 || viewportWidth < 340'));
     assert.ok(source.includes('avatarStageCompact'));
+    assert.ok(source.includes('identityEyebrowCompact'));
     assert.ok(source.includes('avatarAuraOuterCompact'));
-    assert.ok(source.includes('compactLayout ? 92 : 112'));
+    assert.ok(source.includes('compactLayout ? 76 : 112'));
   }
   assert.ok(incoming.includes('compactAction'));
   assert.ok(outgoing.includes('compactCancelButton'));
