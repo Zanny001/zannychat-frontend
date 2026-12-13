@@ -112,6 +112,16 @@ Do not copy a competitor's screen. Combine proven interaction patterns with Zann
 - Zoom separates host/co-host/participant powers and explicitly protects consent around remote unmuting; this is a mandatory safety principle for participant controls. Sources: Zoom participant management, role definitions, and mute guidance.
 - WhatsApp voice chats demonstrate low-friction group participation, quiet joining/leaving, and discoverability from Chats/Calls; useful principles for ordinary group audio, not a reason to imitate its UI.
 
+### Implementation progress — first connected slice
+
+- Backend PR #355 adds durable hand-raise timestamps, host/moderator/member roles, host-only moderator appointment/demotion, serialized host handoff, and a guard against abandoning an active group-conversation room.
+- Backend PR #355 adds authenticated room-state, hand-raise, moderator, and host-transfer routes. Privileged RPCs are service-role-only. Its advanced backend quality and full backend test workflows passed; the full migration-history workflow is being re-run after a host-transfer uniqueness-ordering hardening change.
+- Frontend PR #448 now uses only the actual LiveKit active speaker for group-room spotlighting; idle group audio explicitly says “The room is listening.” Private one-to-one calls retain their private identity stage.
+- Native group audio now has one roster rather than duplicate roster strips. Web audio-only roster presentation suppresses camera-state indicators.
+- Native and web clients fetch authoritative moderation state, expose raise/lower hand, show participant roles and raised-hand status, let the host appoint/demote moderators, and require confirmation before transferring host ownership.
+- The client refreshes moderation state every 15 seconds while connected. This is a temporary durable-state resynchronization mechanism; a server-originated LiveKit invalidation event can replace polling after RoomService host compatibility is verified.
+- Participant SFU mute/removal, removal retry/outbox, fully moderated speaker/listener permissions, complete Crown Aurora constellation styling, runtime screenshots, and two-device verification remain outstanding. Do not imply that hand raising disables microphone publishing.
+
 ### Audit completion and implementation gates
 
 - [x] Audit native and web group-audio screens and their shared room state.
