@@ -11,6 +11,9 @@ import { SUPABASE_ENABLED } from '../services/supabaseClient';
 import { parseClockTime } from '../utils/quietHours';
 import CrownAccessInvitations from '../components/CrownAccessInvitations';
 
+const STATUS_ACTIVITY_NOTIFICATIONS_ENABLED = process.env.EXPO_PUBLIC_STATUS_ACTIVITY_NOTIFICATIONS_ENABLED === 'true';
+const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
+
 // The second of the three dead Profile rows from the audit, now real.
 // Every toggle here does something true:
 //   * Push notifications — actually registers/removes this account's
@@ -214,6 +217,8 @@ export default function NotificationsScreen({ navigation }) {
             value={prefs.supportUpdatesEnabled !== false}
             onValueChange={(v) => update({ supportUpdatesEnabled: v })}
           />
+{STATUS_ACTIVITY_NOTIFICATIONS_ENABLED ? (
+          <>
           <PrefRow
             icon="chatbubble-ellipses-outline"
             label="Status replies"
@@ -227,14 +232,17 @@ export default function NotificationsScreen({ navigation }) {
             detail="Know when someone reacts to one of your Status updates"
             value={prefs.statusReactionsEnabled !== false}
             onValueChange={(v) => update({ statusReactionsEnabled: v })}
-          />
+          />          </>
+        ) : null}
+{STATUS_COLLABORATION_ENABLED ? (
           <PrefRow
             icon="people-outline"
             label="Status collaboration invites"
             detail="Know when someone invites you to co-author a Status"
             value={prefs.statusCollaborationInvitesEnabled !== false}
             onValueChange={(v) => update({ statusCollaborationInvitesEnabled: v })}
-          />
+          />          ) : null}
+
           <PrefRow
             icon="volume-high-outline"
             label="Sounds"
