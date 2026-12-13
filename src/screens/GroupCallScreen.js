@@ -612,7 +612,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                         onPress={() => updateModeratorRole(item.user_id, !isModerator)}
                         accessibilityRole="button"
                         accessibilityLabel={isModerator ? `Remove moderator role from ${displayName}` : `Make ${displayName} a moderator`}
-                        style={({ pressed }) => [styles.audioPickerClose, pressed && { opacity: 0.7 }]}
+                        style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
                       >
                         <Ionicons name={isModerator ? 'shield-checkmark' : 'shield-outline'} size={19} color={colors.accent || colors.primary} />
                       </Pressable>
