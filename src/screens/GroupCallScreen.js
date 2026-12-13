@@ -213,11 +213,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       }
       Alert.alert('Audio output', 'Choose an output reported by this device.', [
         ...choices.map((output) => ({
-          text: labels[output] || output,
+          text: labels[output] || output.replace(/[_-]/g, ' '),
           onPress: async () => {
             try {
               await AudioSession.selectAudioOutput(output);
-              setAudioOutputLabel(labels[output] || 'Audio route');
+              setAudioOutputLabel(labels[output] || output.replace(/[_-]/g, ' '));
             } catch (_) {
               Alert.alert('Audio output unavailable', 'Your current audio route is unchanged. Try another available output.');
             }
