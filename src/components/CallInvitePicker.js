@@ -145,8 +145,8 @@ export default function CallInvitePicker({
             </TouchableOpacity>
           </View>
 
-          {errorText ? <Text style={[typography.small, styles.message, { color: colors.danger }]}>{errorText}</Text> : null}
-          {successText ? <Text style={[typography.small, styles.message, { color: colors.textSecondary }]}>{successText}</Text> : null}
+          {errorText ? <Text accessibilityRole="alert" style={[typography.small, styles.message, { color: colors.danger }]}>{errorText}</Text> : null}
+          {successText ? <Text accessibilityLiveRegion="polite" style={[typography.small, styles.message, { color: colors.textSecondary }]}>{successText}</Text> : null}
 
           <FlatList
             data={results}
