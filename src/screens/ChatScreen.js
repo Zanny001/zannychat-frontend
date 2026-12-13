@@ -1133,7 +1133,7 @@ export default function ChatScreen({ route, navigation }) {
   ];
 
   const overflowOptions = [
-    ...(ultraCompactHeader ? [
+    ...(compactHeader ? [
       { key: 'audio-call', label: display.isGroup ? 'Start group audio call' : 'Start audio call', icon: 'call-outline', onPress: () => { setActiveSheet(null); display.isGroup ? handleStartGroupCall('audio') : handleStartCall('audio'); } },
       { key: 'video-call', label: display.isGroup ? 'Start group video call' : 'Start video call', icon: 'videocam-outline', onPress: () => { setActiveSheet(null); display.isGroup ? handleStartGroupCall('video') : handleStartCall('video'); } },
     ] : []),
@@ -1317,7 +1317,7 @@ export default function ChatScreen({ route, navigation }) {
         onBack={() => navigation.goBack()}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {!ultraCompactHeader && !display.isGroup && display.participant?.id ? (
+            {!compactHeader && !display.isGroup && display.participant?.id ? (
               <>
                 <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('audio')} accessibilityLabel="Start audio call" accessibilityRole="button">
                   <Ionicons name="call-outline" size={20} color={colors.textPrimary} />
@@ -1327,7 +1327,7 @@ export default function ChatScreen({ route, navigation }) {
                 </TouchableOpacity>
               </>
             ) : null}
-            {!ultraCompactHeader && display.isGroup ? (
+            {!compactHeader && display.isGroup ? (
               <>
                 <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartGroupCall('audio')} accessibilityLabel="Start group audio call" accessibilityRole="button">
                   <Ionicons name="call-outline" size={20} color={colors.textPrimary} />
