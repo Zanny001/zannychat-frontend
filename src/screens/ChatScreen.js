@@ -1133,10 +1133,6 @@ export default function ChatScreen({ route, navigation }) {
 
   const overflowOptions = [
     ...(compactHeader ? [
-      { key: 'audio-call', label: display.isGroup ? 'Start group audio call' : 'Start audio call', icon: 'call-outline', onPress: () => { setActiveSheet(null); display.isGroup ? handleStartGroupCall('audio') : handleStartCall('audio'); } },
-      { key: 'video-call', label: display.isGroup ? 'Start group video call' : 'Start video call', icon: 'videocam-outline', onPress: () => { setActiveSheet(null); display.isGroup ? handleStartGroupCall('video') : handleStartCall('video'); } },
-    ] : []),
-    ...(compactHeader ? [
       { key: 'search-messages', label: searchOpen ? 'Close message search' : 'Search messages', icon: 'search-outline', onPress: () => { setActiveSheet(null); toggleSearch(); } },
       { key: 'summarize-chat', label: 'Summarize conversation', icon: 'sparkles-outline', onPress: () => { setActiveSheet(null); handleSummarize(); } },
       ...(display.isGroup ? [{ key: 'manage-group', label: 'Manage group members', icon: 'people-outline', onPress: () => { setActiveSheet(null); navigation.navigate('GroupManagement', { conversation: display }); } }] : []),
@@ -1316,9 +1312,9 @@ export default function ChatScreen({ route, navigation }) {
         onBack={() => navigation.goBack()}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {!compactHeader && !display.isGroup && display.participant?.id ? (
+            {!display.isGroup && display.participant?.id ? (
               <>
-                <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('audio')} accessibilityLabel="Start audio call" accessibilityRole="button">
+                <TouchableOpacity style={[styles.headerAction, compactHeader && styles.compactHeaderAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('audio')} accessibilityLabel="Start audio call" accessibilityRole="button">
                   <Ionicons name="call-outline" size={20} color={colors.textPrimary} />
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartCall('video')} accessibilityLabel="Start video call" accessibilityRole="button">
@@ -1326,7 +1322,7 @@ export default function ChatScreen({ route, navigation }) {
                 </TouchableOpacity>
               </>
             ) : null}
-            {!compactHeader && display.isGroup ? (
+            {display.isGroup ? (
               <>
                 <TouchableOpacity style={[styles.headerAction, { marginRight: spacing.xxs, backgroundColor: hexToRgba(colors.surface, 0.72), borderColor: hexToRgba(colors.textPrimary, 0.12), shadowColor: colors.primary }]} onPress={() => handleStartGroupCall('audio')} accessibilityLabel="Start group audio call" accessibilityRole="button">
                   <Ionicons name="call-outline" size={20} color={colors.textPrimary} />
@@ -1374,15 +1370,6 @@ export default function ChatScreen({ route, navigation }) {
               accessibilityRole="button"
             >
               <Ionicons name="ellipsis-vertical" size={20} color={colors.textPrimary} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { if (!display.isGroup && display.participant?.id) navigation.navigate('PeerProfile', { participant: display.participant, conversation: display }); }} accessibilityRole="button" accessibilityLabel={`View ${display.participant?.name || 'contact'} profile`} style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <Avatar
-              name={display.participant?.name}
-              color={display.participant?.avatarColor}
-              imageUrl={display.participant?.avatarUrl}
-              isGroup={display.isGroup}
-              size={32}
-            />
             </TouchableOpacity>
           </View>
         }
@@ -1848,6 +1835,7 @@ Choose whether to remove this message only from your chat or retract it
 
 const styles = StyleSheet.create({
   headerAction: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  compactHeaderAction: { width: 40, height: 40, minWidth: 40, minHeight: 40, borderRadius: 14 },
   searchPanel: { borderBottomWidth: StyleSheet.hairlineWidth },
   searchField: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingHorizontal: 10 },
   searchControls: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
