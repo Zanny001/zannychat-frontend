@@ -5,9 +5,12 @@ import fs from 'node:fs';
 const screen = fs.readFileSync(new URL('./CallScreen.js', import.meta.url), 'utf8');
 
 test('private video self-view scales with the available viewport', () => {
-  assert.ok(screen.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(screen.includes('const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()'));
   assert.ok(screen.includes('Math.min(156, Math.max(104, viewportWidth * 0.29))'));
   assert.ok(screen.includes('const selfViewHeight = Math.round(selfViewWidth * 1.42)'));
+  assert.ok(screen.includes('compactCallViewport'));
+  assert.ok(screen.includes('activeAvatarStageCompact'));
+  assert.ok(screen.includes('activeAvatarSize'));
 });
 
 test('private video keeps a labelled self-view visible when the camera is off', () => {

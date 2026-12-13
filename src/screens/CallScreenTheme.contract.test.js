@@ -33,18 +33,20 @@ test('incoming call actions retain accessible labels and a generous touch target
   const source = screen('IncomingCallScreen.js');
   assert.match(source, /accessibilityLabel="Decline call"/);
   assert.match(source, /accessibilityLabel="Answer call"/);
-  assert.match(source, /width: 88, height: 88/);
-  assert.match(source, /borderRadius: 30/);
+  assert.match(source, /width: 92, height: 92/);
+  assert.match(source, /compactAction: \{ width: 84, height: 84/);
+  assert.match(source, /borderRadius: 32/);
   assert.match(source, /borderColor: colors\.border/);
   assert.match(source, /flexWrap: 'wrap'/, 'incoming actions adapt to narrow viewports');
-  assert.match(source, /gap: 20/, 'incoming actions retain comfortable spacing');
+  assert.match(source, /gap: 28/, 'incoming actions retain comfortable spacing');
 });
 
 test('outgoing call cancellation remains an accessible, generously sized action', () => {
   const source = screen('OutgoingCallScreen.js');
   assert.match(source, /accessibilityLabel="Cancel outgoing call"/);
-  assert.match(source, /width: 80, height: 80/);
-  assert.match(source, /borderRadius: 30/);
+  assert.match(source, /width: 92, height: 92/);
+  assert.match(source, /compactCancelButton: \{ width: 84, height: 84/);
+  assert.match(source, /borderRadius: 32/);
   assert.match(source, /borderColor: colors\.border/);
 });
 
