@@ -344,3 +344,10 @@ Absent flags default to disabled. The ordinary Status feed remains available wit
 
 
 Public discovery must be enabled together with Status reporting: set both `EXPO_PUBLIC_STATUS_PUBLIC_DISCOVERY_ENABLED=true` and `EXPO_PUBLIC_STATUS_REPORTS_ENABLED=true`. The backend requires both `STATUS_PUBLIC_DISCOVERY_ENABLED=true` and `STATUS_REPORTS_ENABLED=true` before mounting the public discovery API. This keeps every public Status discoverable through the safety reporting path.
+
+
+## Status notification preference rollout flags
+
+- Keep `EXPO_PUBLIC_STATUS_ACTIVITY_NOTIFICATIONS_ENABLED` disabled until migration `20261211105000_status_activity_push_notifications.sql` is applied; this controls Status replies/reactions settings and whether the client writes their new `push_tokens` columns.
+- Keep `EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED` disabled until migration `20261212153628_status_collaboration_invites.sql` is applied; this controls collaboration invite settings and their server-side preference column.
+- These flags are separate from local preference storage, so existing device preferences remain preserved while the schema-backed controls are hidden.
