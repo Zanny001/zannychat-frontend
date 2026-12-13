@@ -27,3 +27,18 @@ test('payout screen never exposes or retains full bank account details after ver
   assert.ok(screen.includes('not stored by ZannyChat'));
   assert.ok(!screen.includes('account_number: accountNumber'));
 });
+
+test('withdrawal validation enforces currency precision, cleared balance and configured minimum', () => {
+  assert.ok(screen.includes("!/^\\d+(?:\\.\\d{1,2})?$/.test(amountNaira.trim())"));
+  assert.ok(screen.includes('Your available creator earnings could not be confirmed'));
+  assert.ok(screen.includes('amountMinor > availableMinor'));
+  assert.ok(screen.includes('amountMinor < eligibility.minimumWithdrawalMinor'));
+  assert.ok(screen.includes('below the current minimum withdrawal'));
+});
+
+test('withdrawal confirmation and history expose safe, actionable transfer outcomes', () => {
+  assert.ok(screen.includes('no more than two decimal places'));
+  assert.ok(screen.includes('Reference: {item.provider_reference}'));
+  assert.ok(screen.includes('{item.failure_message}'));
+  assert.ok(screen.includes('Completed: {new Date(item.completed_at).toLocaleString()}'));
+});
