@@ -8,12 +8,32 @@ import { getSafeExpiredStatusMediaPaths } from '../utils/statusMediaCleanup';
 import { isSafeStatusMediaPath } from '../utils/statusMediaPath';
 export { normalizeStatusText, statusExpiryFrom, STATUS_TEXT_LIMIT, normalizeStatusExpiryHours };
 
+// Each focused Updates screen owns a distinct Realtime channel. Reusing a
+// fixed topic while a previous channel is still leaving can expose a joined
+// channel to a later listener registration during rapid focus transitions.
+let statusRealtimeSubscriptionId = 0;
+
 export function subscribeToStatusChanges(onChange) {
   if (!SUPABASE_ENABLED || !supabase || typeof onChange !== 'function') return () => {};
-  const channel = supabase.channel('status-updates-live-feed')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'status_updates' }, () => onChange())
-    .subscribe();
-  return () => { supabase.removeChannel(channel).catch(() => {}); };
+
+  const topic = `status-updates-live-feed:${++statusRealtimeSubscriptionId}`;
+  const channel = supabase.channel(topic);
+
+  // Realtime event handlers must be attached before subscribe() joins the
+  // channel. Keep these operations separate to make the lifecycle explicit.
+  channel.on(
+    'postgres_changes',
+    { event: '*', schema: 'public', table: 'status_updates' },
+    () => onChange(),
+  );
+  channel.subscribe();
+
+  let removed = false;
+  return () => {
+    if (removed) return;
+    removed = true;
+    Promise.resolve(supabase.removeChannel(channel)).catch(() => {});
+  };
 }
 
 export async function suggestStatusCaptions(text, tone = 'natural') {
