@@ -64,7 +64,7 @@ export default function ChatListScreen({ navigation }) {
   const focusRequestRef = useRef(0);
   const activeUserIdRef = useRef(undefined);
   const [crownAccessInvite, setCrownAccessInvite] = useState(null);
-  const [crownPromptVisible, setCrownPromptVisible] = useState(false);
+  const [crownInviteDismissed, setCrownInviteDismissed] = useState(false);
   const lastCrownPromptIdRef = useRef('');
 
 
@@ -83,13 +83,15 @@ export default function ChatListScreen({ navigation }) {
         const pending = (Array.isArray(invitations) ? invitations : []).find((item) => item && item.id && item.status === 'pending');
         if (!pending) {
           setCrownAccessInvite(null);
+          setCrownInviteDismissed(false);
+          lastCrownPromptIdRef.current = '';
           return;
         }
-        setCrownAccessInvite(pending);
         if (lastCrownPromptIdRef.current !== pending.id) {
           lastCrownPromptIdRef.current = pending.id;
-          setCrownPromptVisible(true);
+          setCrownInviteDismissed(false);
         }
+        setCrownAccessInvite(pending);
       } catch (_) {
         // The dedicated Notifications screen remains the retry surface.
       } finally {
@@ -157,6 +159,9 @@ export default function ChatListScreen({ navigation }) {
     setDeleteError('');
     setConversationActionError('');
     setRefreshing(false);
+    setCrownAccessInvite(null);
+    setCrownInviteDismissed(false);
+    lastCrownPromptIdRef.current = '';
     pendingConversationActions.current.clear();
   }, []);
 
@@ -386,9 +391,6 @@ export default function ChatListScreen({ navigation }) {
       setConversations(previous);
       const message = error?.message || 'Please try again.';
       setDeleteError(message);
-      if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-        window.alert('Could not delete chat: ' + message);
-      }
     } finally {
       if (activeUserIdRef.current === expectedUserId) setDeleting(false);
     }
@@ -396,15 +398,6 @@ export default function ChatListScreen({ navigation }) {
 
   function confirmDeleteConversation(conversation) {
     if (!conversation) return;
-
-    if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
-      const confirmed = window.confirm(
-        'Delete this chat? This removes it from your list. Other participants will keep their chat and message history.'
-      );
-      if (confirmed) void performDeleteConversation(conversation);
-      return;
-    }
-
     setDeleteError('');
     setDeleteTarget(conversation);
   }
@@ -423,8 +416,8 @@ export default function ChatListScreen({ navigation }) {
     };
   }
 
-  // Search covers people, group names, and message previews. Keep the
-  // filtering logic pure so malformed/partial rows cannot crash the list.
+  // Inbox search is limited to loaded conversations and their latest preview.
+  // Global people/group/message-history search belongs in a dedicated experience.
   const selectedFolder = customFolders.find((folder) => `custom:${folder.id}` === activeFilter);
   const filtered = selectedFolder
     ? filterByChatFolder(conversations, selectedFolder).filter((conversation) => {
@@ -473,6 +466,17 @@ export default function ChatListScreen({ navigation }) {
         </View>
       </View>
 
+      {crownAccessInvite && !crownInviteDismissed ? (
+        <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm, padding: spacing.sm, borderRadius: radii.md || 14, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.32), backgroundColor: hexToRgba(colors.primary, 0.08), flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Ionicons name="shield-checkmark-outline" size={20} color={colors.primary} />
+          <TouchableOpacity onPress={() => navigation.navigate('Notifications')} accessibilityRole="button" accessibilityLabel="Review staff invitation in Notifications" style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}>
+            <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>Staff invitation received</Text>
+            <Text numberOfLines={1} style={[typography.small, { color: colors.textSecondary }]}>Review your private invitation in Notifications</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setCrownInviteDismissed(true)} accessibilityRole="button" accessibilityLabel="Dismiss staff invitation banner" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
+        </View>
+      ) : null}
+
       <View style={{ marginBottom: spacing.sm }}>
         <View style={styles.storyHeading}>
           <View style={{ gap: 1 }}>
@@ -513,7 +517,7 @@ export default function ChatListScreen({ navigation }) {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Find a person, group or message"
+              placeholder="Search loaded chats"
               placeholderTextColor={colors.textSecondary}
               style={[typography.body, { color: colors.textPrimary, marginLeft: 8, flex: 1, minWidth: 0 }]}
               accessibilityLabel="Search chats"
@@ -593,6 +597,7 @@ export default function ChatListScreen({ navigation }) {
             conversation={withPresence(item)}
             onPress={() => navigation.navigate('Chat', { conversation: withPresence(item) })}
             onLongPressActions={() => setSheetFor(item)}
+            onOpenActions={() => setSheetFor(item)}
           />
         )}
         ListFooterComponent={
@@ -634,7 +639,7 @@ export default function ChatListScreen({ navigation }) {
                   <Ionicons name="search-outline" size={28} color={colors.textSecondary} />
                 </View>
                 <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.textPrimary, marginBottom: spacing.xs }]}>No matches found</Text>
-                <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.md }]}>Try another name, group, or message keyword.</Text>
+                <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.md }]}>Try another chat name or recent message preview.</Text>
                 <TouchableOpacity onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear chat search" style={{ minHeight: 48, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
                   <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Clear search</Text>
                 </TouchableOpacity>
@@ -660,27 +665,6 @@ export default function ChatListScreen({ navigation }) {
       </View>
 
 
-      <Modal visible={crownPromptVisible && Boolean(crownAccessInvite)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setCrownPromptVisible(false)}>
-        <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(3, 5, 18, 0.78)' }}>
-          <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.55), gap: spacing.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={{ width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.14), borderWidth: 1, borderColor: colors.border }}><Ionicons name="shield-checkmark" size={26} color={colors.primary} /></View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.2 }]}>CROWN ACCESS · PRIVATE</Text>
-                <Text style={[typography.heading, { color: colors.textPrimary, fontSize: 21 }]}>You have a staff invitation</Text>
-              </View>
-              <TouchableOpacity onPress={() => setCrownPromptVisible(false)} accessibilityRole="button" accessibilityLabel="Dismiss staff invitation reminder" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={21} color={colors.textSecondary} /></TouchableOpacity>
-            </View>
-            <Text style={[typography.body, { color: colors.textPrimary, lineHeight: 23 }]}>You’ve been invited to join the ZannyChat operations team as <Text style={{ fontWeight: '800', color: colors.primary }}>{String(crownAccessInvite?.role_key || 'team member').replace(/_/g, ' ')}</Text>.</Text>
-            <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Review the responsibilities and accept or decline securely. This invitation is also available in Notifications.</Text>
-            <TouchableOpacity onPress={() => { setCrownPromptVisible(false); navigation.navigate('Notifications'); }} accessibilityRole="button" accessibilityLabel="Review staff invitation" style={{ minHeight: 50, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
-              <Ionicons name="notifications-outline" size={19} color={colors.onPrimary} />
-              <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>Review staff invitation</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setCrownPromptVisible(false)} accessibilityRole="button" accessibilityLabel="I’ll review the staff invitation later" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.caption, { color: colors.textSecondary }]}>I’ll review it later</Text></TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
 
       {/* Long-press actions — the audit noted favoriting was
           long-press-only with zero visible hint; the sheet now also
