@@ -75,6 +75,14 @@ Audit scope: native and web group-call screens, existing frontend contract tests
 11. **Host continuity needs a decision:** the room can remain active after the host leaves while other members remain. There is no explicit host-transfer flow; group admins retain end authority. A future host handoff must be atomic and server-authorized.
 12. **Accessibility and compact layout need deeper coverage:** some controls are below the 48-point target (for example, the minimize control is 42×42); live announcements, focus handling, large text, landscape, short-height devices, keyboard navigation, and reduced motion are not comprehensively covered by current contracts.
 
+### Additional lifecycle findings from the deeper migration review
+
+- The group-call join RPC explicitly rejects participants whose durable status is `left`. The heartbeat route contains a recent-`left` rejoin path that calls this same RPC; that recovery path needs an explicit integration test and a consistent policy rather than assuming it succeeds.
+- A future moderator role must survive a participant reconnect. The current join RPC derives every non-host role as `member` and upserts `role = EXCLUDED.role`, which would silently demote a moderator on rejoin unless the migration changes that behavior.
+- A host who leaves while other participants remain does not automatically end the room; the room host ID remains unchanged. Since the join RPC rejects `left`, the host cannot simply rejoin through the normal admission path. Add a host-transfer flow before allowing a host to leave an active room, or explicitly end the room. The handoff must be serialized and update both room ownership and participant roles atomically.
+- Participant removal must be distinct from voluntary leave. A removed participant must not be able to use heartbeat/rejoin or an outstanding invite to re-enter the same room. Preserve history and record who removed them.
+- The existing LiveKit RoomService helpers can perform server-side removal, mute, and permission updates, but the helper's URL validation currently requires a managed `.livekit.cloud` hostname. Deployment compatibility must be verified before moderation work depends on it.
+
 ### Design recommendation — unique Crown Aurora group-audio direction
 
 Do not copy a competitor's screen. Combine proven interaction patterns with ZannyChat's own visual language:
