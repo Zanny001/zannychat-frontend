@@ -18,6 +18,12 @@ test('chat header distinguishes private and group conversations', () => {
 test('quick replies stay in a compact, bounded horizontal rail instead of stretching vertically', () => {
   assert.ok(screen.includes('style={styles.suggestionRail}'));
   assert.ok(screen.includes("height: 48, maxHeight: 48"));
-  assert.ok(screen.includes("height: 40, minHeight: 40, maxHeight: 40"));
+  assert.ok(screen.includes("height: 44, minHeight: 44, maxHeight: 44"));
   assert.ok(screen.includes("alignItems: 'center', justifyContent: 'center'"));
+});
+
+
+test('quick reply chips meet the minimum accessible mobile touch height', () => {
+  assert.ok(screen.includes("height: 44, minHeight: 44, maxHeight: 44"));
+  assert.ok(screen.includes("height: 48, maxHeight: 48"));
 });
