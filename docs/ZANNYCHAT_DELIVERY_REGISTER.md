@@ -1053,3 +1053,17 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - The current scope remains frontend presentation/lifecycle work using the existing Supabase, native-call and LiveKit services. No backend schema/API change has been made or inferred necessary from this slice.
 - Mini-call overlay/navigation is still a design/architecture item, not implemented: the current direct-call route teardown ends media on route removal, so a persistent mini-player must keep the real call screen/session mounted and coordinate call termination, restore, Android back, OS interruptions and group-room teardown. Do not fake this with a visual overlay.
 - **Next action:** complete chat header/composer/attachment-sheet audit and design the safe persistent-call navigation contract before implementing mini-call behavior; then exact-head CI and platform/device acceptance.
+
+
+**Crown Aurora communication milestone — implementation checkpoint 2026-12-13**
+- Active PR: frontend #417, branch `feat/crown-aurora-communication-experience-20261213`; latest recorded compare is 131 commits ahead of `main`, zero behind, 30 files changed. This is not merged or deployed.
+- Chat: conversation header identity/presence and group-member subtitle refinements; theme-aware message-row polish; responsive attachment/action-sheet layout; contract coverage.
+- Calls: adaptive native group-video grid, active-speaker spotlight, complete participant tiles when camera/video track is absent, privacy-safe names, participant pin controls, private-video self-view/camera-off states and responsive web group-call layout.
+- Persistent call mini-player implemented across native/web private and group calls. The call route remains mounted while minimized; restore returns to the same session; ending a minimized call removes only the call route and preserves the current app navigation state; private-to-group upgrade preserves minimized state. Host room termination requires confirmation; non-host leave is separate.
+- Incoming calls now resolve caller name/avatar through the viewer-scoped `get_conversation_profile_directory` RPC and pass identity through realtime and native-answer flows.
+- Added contract tests for the chat/header/action sheet, responsive group calls, participant completeness, mini-player lifecycle and end semantics, and incoming avatar handoff.
+- Latest exact-head frontend-quality workflow #49044072634 passed on `c6aa4a2e06dfef6a2c63a61fa82831f4ad1c0434`: web and Android Expo exports; unit/contract tests; call-recovery; native call receiver; release, contract and integrity audits.
+- Advanced calling checks #49044072625 were pending at this checkpoint. Android Kotlin compile, iOS prebuild/export and bundle-exposure must pass on the final exact head.
+- Vercel check on the latest head reports `build-rate-limit`. Last READY preview is older commit `230d8a956dc5a95bc2fa07715cf69ba9f4216d7a`; it is not valid final-preview evidence. No merge, production deploy, migration or production config change has occurred.
+- Physical Android/two-account testing and exact-head production verification remain outstanding.
+- **Next action:** finish advanced exact-head CI; wait for a READY Vercel preview of the exact final head; then complete device/two-account checks, review PR #417, merge cleanly to `main`, deploy and verify production. Do not promote the older preview.
