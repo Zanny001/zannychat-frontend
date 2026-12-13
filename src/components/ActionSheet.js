@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, Modal, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, Modal, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,9 +12,11 @@ import { hexToRgba } from '../utils/color';
 //
 // options: [{ key, label, icon?, destructive?, disabled?, onPress }]
 // reactions (optional): [ { emoji, active?, onPress } ]
-export default function ActionSheet({ visible, title, options = [], reactions, onClose }) {
+export default function ActionSheet({ visible, title, options = [], reactions, onClose, variant = 'list' }) {
   const { colors, spacing, radii, typography, resolvedMode } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: viewportWidth } = useWindowDimensions();
+  const gridColumns = viewportWidth >= 760 ? 4 : viewportWidth >= 420 ? 3 : 2;
   const supportsBackdropBlur = Platform.OS !== 'android' || Number(Platform.Version) >= 31;
 
   return (
@@ -84,7 +86,48 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
             </View>
           ) : null}
 
-          {options.map((option, index) => (
+          {variant === 'grid' ? (
+            <View style={[styles.gridOptions, { paddingHorizontal: spacing.md }]}>
+              {options.map((option, index) => (
+                <Pressable
+                  key={option.key || index}
+                  disabled={Boolean(option.disabled)}
+                  onPress={option.onPress}
+                  accessibilityLabel={option.label}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: Boolean(option.disabled) }}
+                  style={({ pressed }) => [
+                    styles.gridOption,
+                    {
+                      width: `${100 / gridColumns - 2}%`,
+                      backgroundColor: hexToRgba(colors.surfaceAlt, 0.56),
+                      borderColor: hexToRgba(option.destructive ? colors.danger : colors.primary, 0.2),
+                    },
+                    pressed && { backgroundColor: hexToRgba(colors.primary, 0.14), borderColor: colors.primary },
+                    option.disabled && { opacity: 0.45 },
+                  ]}
+                >
+                  {option.icon ? (
+                    <View style={{
+                      width: 46,
+                      height: 46,
+                      borderRadius: 16,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: option.destructive ? hexToRgba(colors.danger, 0.12) : hexToRgba(colors.primary, 0.12),
+                      borderWidth: 1,
+                      borderColor: option.destructive ? hexToRgba(colors.danger, 0.22) : hexToRgba(colors.primary, 0.2),
+                    }}>
+                      <Ionicons name={option.icon} size={22} color={option.destructive ? colors.danger : colors.primary} />
+                    </View>
+                  ) : null}
+                  <Text numberOfLines={2} style={[typography.small, styles.gridOptionLabel, { color: option.destructive ? colors.danger : colors.textPrimary }]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : options.map((option, index) => (
             <Pressable
               key={option.key || index}
               disabled={Boolean(option.disabled)}
@@ -115,19 +158,10 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
                   borderWidth: 1,
                   borderColor: option.destructive ? hexToRgba(colors.danger, 0.2) : hexToRgba(colors.primary, 0.16),
                 }}>
-                  <Ionicons
-                    name={option.icon}
-                    size={19}
-                    color={option.destructive ? colors.danger : colors.primary}
-                  />
+                  <Ionicons name={option.icon} size={19} color={option.destructive ? colors.danger : colors.primary} />
                 </View>
               ) : null}
-              <Text
-                style={[
-                  typography.body,
-                  { color: option.destructive ? colors.danger : colors.textPrimary, flex: 1 },
-                ]}
-              >
+              <Text style={[typography.body, { color: option.destructive ? colors.danger : colors.textPrimary, flex: 1 }]}>
                 {option.label}
               </Text>
             </Pressable>
@@ -184,5 +218,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optionRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+  gridOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
+  gridOption: { minHeight: 112, borderWidth: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 12, gap: 9 },
+  gridOptionLabel: { textAlign: 'center', fontWeight: '700', lineHeight: 17 },
   cancelRow: { marginTop: 6 },
 });
