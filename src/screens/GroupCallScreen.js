@@ -571,6 +571,7 @@ export default function GroupCallScreen({ route, navigation }) {
           connection: result,
           conversationId: result.room.conversation_id || conversationId,
           conversationName: 'Group call',
+          wasMinimized: minimizedRef.current,
           callType: result.room.call_type || callType,
         });
       } catch (error) {
@@ -715,6 +716,7 @@ export default function GroupCallScreen({ route, navigation }) {
           roomId: next.group_room_id,
           conversationId: next.conversation_id || conversationId,
           conversationName: 'Group call',
+          wasMinimized: minimizedRef.current,
           callType: next.call_type || callType,
         });
       } else if (['declined', 'cancelled', 'ended', 'missed', 'failed'].includes(next.status)) {
