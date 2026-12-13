@@ -331,6 +331,12 @@ test('native and web group audio use one responsive participant constellation in
   assert.ok(web.includes('{!directCallId && isVideoMode ? ('));
 });
 
+test('camera upgrade remains a secondary neutral action during audio-only calls', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(screen.includes('controlStyle(pressed, isVideo && cameraOff)'));
+  assert.ok(web.includes('backgroundColor: isVideo && cameraOff ? colors.primary : colors.surface'));
+});
+
 test('native and web group-call dismiss and sheet controls meet the 48-point target', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
   assert.ok(screen.includes('minimizeButton: { width: 48, height: 48'));
