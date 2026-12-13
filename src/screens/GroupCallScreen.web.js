@@ -18,7 +18,7 @@ function getParticipantDisplayName(participant, fallback = 'Participant') {
   return participant?.isLocal ? 'You' : fallback;
 }
 
-function MediaTile({ track, name, local, colors, tileWidth }) {
+function MediaTile({ track, name, local, colors, tileWidth, compact = false }) {
   const elementRef = useRef(null);
   useEffect(() => {
     if (!track || !elementRef.current) return undefined;
@@ -36,7 +36,7 @@ function MediaTile({ track, name, local, colors, tileWidth }) {
     };
   }, [track, local]);
   return (
-    <View style={[styles.videoTile, { width: tileWidth, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+    <View style={[styles.videoTile, compact && styles.compactVideoTile, { width: tileWidth, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
       <View ref={elementRef} style={styles.videoElement} />
       <View style={styles.videoName}><Text style={styles.videoNameText}>{name}</Text></View>
     </View>
@@ -668,6 +668,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                   local={pinnedVideoParticipant.isLocal}
                   colors={colors}
                   tileWidth="100%"
+                  compact={compactViewport}
                 />
               ) : (
                 <View style={[styles.placeholderTile, { width: '100%', maxHeight: 420, backgroundColor: colors.surface, borderColor: colors.primary }]}>
@@ -809,6 +810,7 @@ const styles = StyleSheet.create({
   pinLabel: { position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.78)' },
   pinLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   videoTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  compactVideoTile: { maxHeight: 250 },
   videoElement: { flex: 1, width: '100%', minHeight: 180 },
   videoName: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
   videoNameText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
