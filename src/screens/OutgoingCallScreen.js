@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   status: { marginTop: 13 },
   countdown: { marginTop: 10 },
   actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 280, paddingHorizontal: 24, paddingVertical: 14, paddingBottom: 16, borderWidth: 1, borderRadius: 26 },
-  cancelButton: { width: 68, height: 68, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  cancelButton: { width: 80, height: 80, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   cancelLabel: { marginTop: 10 },
   footer: { textAlign: 'center', paddingBottom: 18 },
 });
