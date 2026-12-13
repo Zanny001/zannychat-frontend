@@ -344,4 +344,7 @@ test('native and web group-call dismiss and sheet controls meet the 48-point tar
   assert.ok(screen.includes('audioPickerClose: { width: 48, height: 48'));
   assert.ok(web.includes('minimizeButton: { width: 48, height: 48'));
   assert.ok(web.includes('modalClose: { width: 48, height: 48'));
+  assert.ok(screen.includes("rosterChip: { maxWidth: '48%', minHeight: 48"));
+  assert.ok(web.includes("rosterChip: { maxWidth: '48%', minHeight: 48"));
+  assert.ok(web.includes('modalDone: { minHeight: 48'));
 });
