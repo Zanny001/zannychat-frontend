@@ -829,6 +829,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           </View>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1}${moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} participants connected`}</Text>
           {!directCallId ? (
+            <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', maxWidth: 340 }]}>
+              Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.
+            </Text>
+          ) : null}
+          {!directCallId ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.participantConstellation}>
               {videoParticipantEntries.map((entry) => {
                 const participant = entry.participant;
