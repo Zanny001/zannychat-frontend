@@ -115,3 +115,11 @@ test('Status collaboration invitations have a separate local and server-side not
   assert.match(service, /status_collaboration_invites_enabled: prefs\.statusCollaborationInvitesEnabled !== false/);
   assert.match(service, /isStatusCollaborationInvite = notificationType === 'status_collaboration_invitation'/);
 });
+
+
+test('remote push control is disabled on web where browser call alerts are configured separately', () => {
+  assert.match(screen, /Platform\.OS === 'web' \?\s*'Remote push is available in installed native apps/);
+  assert.match(screen, /disabled=\{!SUPABASE_ENABLED \|\| pushActionBusy \|\| Platform\.OS === 'web'\}/);
+  assert.match(screen, /if \(pushActionBusy \|\| !SUPABASE_ENABLED \|\| Platform\.OS === 'web'\) return/);
+  assert.match(screen, /Browser incoming call alerts/);
+});
