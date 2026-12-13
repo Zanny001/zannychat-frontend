@@ -258,3 +258,11 @@ test('direct private calls are not labelled as group calls in the LiveKit audio 
   assert.ok(screen.includes("directCall ? 'Private audio call' : 'Voice room'"));
   assert.ok(screen.includes('Your voice is shared with the person on this call'));
 });
+
+
+test('direct private-call loading and error states use private-call language', () => {
+  assert.ok(screen.includes('Preparing your private audio call…'));
+  assert.ok(screen.includes('Private calling needs a configured LiveKit media service.'));
+  assert.ok(screen.includes('Preparing your group call…'));
+  assert.ok(screen.includes('Group media requires a configured LiveKit SFU and server credentials.'));
+});
