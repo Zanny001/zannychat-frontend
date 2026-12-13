@@ -471,9 +471,9 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           return;
         }
         incomingIdsRef.current.add(callId);
-        const participantName = await getCallParticipantName(call.caller_id);
+        const participantProfile = await getCallParticipantProfile(call.caller_id);
         if (!active) return;
-        const params = { call, participantName, nativeCallId: session.id };
+        const params = { call, participantName: participantProfile.name, avatarColor: participantProfile.avatarColor, avatarUrl: participantProfile.avatarUrl, nativeCallId: session.id };
         if (navigationRef.isReady()) navigationRef.navigate('IncomingCall', params);
         else pendingIncomingRef.current = params;
       } catch (error) {
@@ -493,11 +493,12 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
             return;
           }
           const accepted = await updateCallStatus(callId, 'accepted');
-          const participantName = await getCallParticipantName(call.caller_id);
+          const participantProfile = await getCallParticipantProfile(call.caller_id);
           if (active && navigationRef.isReady()) {
             navigationRef.navigate('Call', {
               call: accepted, callType: call.call_type, isCaller: false,
-              participantName, nativeCallId: id, nativeRequestId: requestId,
+              participantName: participantProfile.name, avatarColor: participantProfile.avatarColor, avatarUrl: participantProfile.avatarUrl,
+              nativeCallId: id, nativeRequestId: requestId,
             });
           }
         } catch (error) {
