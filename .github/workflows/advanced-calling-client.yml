@@ -129,3 +129,81 @@ jobs:
       - run: npm run audit:release
       - run: npm run audit:contract
       - run: npm run audit:integrity
+
+
+  css-what-compat-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Temporary CI-only override: no app manifest or committed lockfile changes.
+      - name: Generate isolated lockfile with patched css-what 8.1.0
+        run: |
+          npm pkg set 'overrides.css-what=8.1.0'
+          npm install --package-lock-only --ignore-scripts --no-audit
+      - run: npm ci
+      - name: Verify CommonJS css-select consumer and selector behavior
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const cssWhat = require('css-what');
+          const cssSelect = require('css-select');
+          assert.equal(typeof cssWhat.parse, 'function');
+          assert.equal(typeof cssWhat.stringify, 'function');
+          const selector = 'div.card > span[data-state="ready"]';
+          const ast = cssWhat.parse(selector);
+          assert.ok(Array.isArray(ast) && ast.length > 0);
+          assert.equal(typeof cssWhat.stringify(ast), 'string');
+          assert.equal(typeof cssSelect.compile(selector), 'function');
+          console.log('PASS: css-select CommonJS consumer loads css-what 8.1.0 and compiles selectors');
+          NODE
+      - name: Confirm dependency graph and patched moderate audit
+        run: |
+          npm ls css-what css-select react-native-svg
+          node -e "const p=require('css-what/package.json'); if(p.version!=='8.1.0') process.exit(1); console.log('Resolved css-what',p.version)"
+          npm audit --audit-level=moderate
+      - name: Create non-production Firebase config
+        run: |
+          cat > google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "zannychat-ci-placeholder",
+              "storage_bucket": "zannychat-ci-placeholder.appspot.com"
+            },
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:123456789012:android:0000000000000000",
+                "android_client_info": { "package_name": "com.zannychat.app" }
+              },
+              "api_key": [{ "current_key": "CI_ONLY_NOT_A_REAL_FIREBASE_KEY" }],
+              "services": {}
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+      - run: npx expo config --type prebuild --json > /tmp/zannychat-expo-config.json
+      - run: npx expo prebuild --platform android --no-install
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: cd android && ./gradlew :app:compileDebugKotlin
+      - run: npx expo prebuild --platform ios --no-install
+      - run: npx expo export --platform web --output-dir /tmp/zannychat-web-export
+      - run: npx expo export --platform android --output-dir /tmp/zannychat-android-export
+      - run: npx expo export --platform ios --output-dir /tmp/zannychat-ios-export
+      - run: npm run test:unit
+      - run: npm run test:call-recovery
+      - run: npm run test:native-call-receiver
+      - run: npm run test:phase6-release-quality
+      - run: npm run audit:release
+      - run: npm run audit:contract
+      - run: npm run audit:readiness
+      - run: npm run audit:integrity
+      - run: npm run test:integrity
