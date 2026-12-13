@@ -125,8 +125,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         sendSample('initial');
       }
     };
+    const onReconnected = () => sendSample('periodic');
     if (room.state === 'connected') onConnected();
     else room.on(RoomEvent.Connected, onConnected);
+    room.on(RoomEvent.Reconnected, onReconnected);
     const interval = setInterval(() => {
       if (room.state === 'connected') sendSample('periodic');
     }, 60_000);
@@ -134,6 +136,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       active = false;
       clearInterval(interval);
       room.off(RoomEvent.Connected, onConnected);
+      room.off(RoomEvent.Reconnected, onReconnected);
       sendSample('final');
     };
   }, [directCall, qualityCallId, room]);
