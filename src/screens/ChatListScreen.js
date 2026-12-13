@@ -22,6 +22,7 @@ import { listActiveStatuses, resolveStatusUserProfiles, subscribeToStatusChanges
 import { readSeenStatusIds } from '../utils/statusSeen';
 import { listMyStaffInvitations } from '../services/staffInvitations';
 import { buildStoryTrayGroups } from '../utils/storyTray';
+import { navigateToUpdates } from '../navigation/updatesNavigation';
 
 // All / Unread / Favorites / Groups / Archived — the same category set
 // WhatsApp itself uses, confirmed against real screenshots rather than
@@ -469,7 +470,7 @@ export default function ChatListScreen({ navigation }) {
         <View style={styles.headerActions}>
           <TouchableOpacity
             style={[styles.cameraBtn, { backgroundColor: colors.accent, borderColor: hexToRgba(colors.accent, 0.5), shadowColor: colors.accent }]}
-            onPress={() => navigation.navigate('Updates')}
+            onPress={() => navigateToUpdates(navigation)}
             accessibilityLabel="Open camera and updates"
             accessibilityRole="button"
           >
@@ -511,12 +512,12 @@ export default function ChatListScreen({ navigation }) {
             <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Moments</Text>
             {!compactVerticalLayout ? <Text style={[typography.small, { color: colors.textSecondary, fontSize: 10, letterSpacing: 1.05 }]}>FROM YOUR CIRCLE</Text> : null}
           </View>
-          <TouchableOpacity onPress={() => navigation.navigate('Updates')} accessibilityRole="button" accessibilityLabel="See all moments" style={{ minHeight: 48, paddingHorizontal: 8, justifyContent: 'center' }}>
+          <TouchableOpacity onPress={() => navigateToUpdates(navigation)} accessibilityRole="button" accessibilityLabel="See all moments" style={{ minHeight: 48, paddingHorizontal: 8, justifyContent: 'center' }}>
             <Text style={[typography.small, { color: colors.primary, letterSpacing: 0.7 }]}>VIEW ALL</Text>
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.storyTray, compactVerticalLayout && { gap: 10 }]}>
-          <TouchableOpacity onPress={() => navigation.navigate('Updates')} accessibilityRole="button" accessibilityLabel="Add or view your story" style={[styles.storyItem, compactVerticalLayout && { width: 56 }]}>
+          <TouchableOpacity onPress={() => navigateToUpdates(navigation)} accessibilityRole="button" accessibilityLabel="Add or view your story" style={[styles.storyItem, compactVerticalLayout && { width: 56 }]}>
             <View style={[styles.storyRing, compactVerticalLayout && { width: 54, height: 54, borderRadius: 27 }, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Avatar name={ownProfile?.name || "You"} color={ownProfile?.avatarColor || colors.primary} imageUrl={ownProfile?.avatarUrl || ownProfile?.avatar_url} size={compactVerticalLayout ? 44 : 52} />
               <View style={[styles.storyAdd, { backgroundColor: colors.primary, borderColor: colors.background }]}>
@@ -526,7 +527,7 @@ export default function ChatListScreen({ navigation }) {
             <Text numberOfLines={1} style={[typography.small, { color: colors.textSecondary, marginTop: 6 }]}>Your story</Text>
           </TouchableOpacity>
           {storyGroups.filter((group) => !group.isOwn).map((group) => (
-            <TouchableOpacity key={group.userId} onPress={() => navigation.navigate('Updates', { userId: group.userId })} accessibilityRole="button" accessibilityLabel={`Open moments from ${group.name}`} style={[styles.storyItem, compactVerticalLayout && { width: 56 }]}>
+            <TouchableOpacity key={group.userId} onPress={() => navigateToUpdates(navigation, { userId: group.userId })} accessibilityRole="button" accessibilityLabel={`Open moments from ${group.name}`} style={[styles.storyItem, compactVerticalLayout && { width: 56 }]}>
               <View style={[styles.storyRing, compactVerticalLayout && { width: 54, height: 54, borderRadius: 27 }, { borderColor: group.unseenCount > 0 ? colors.primary : colors.border, backgroundColor: group.unseenCount > 0 ? hexToRgba(colors.primary, 0.16) : colors.surface }]}>
                 <View style={[styles.storyInnerRing, compactVerticalLayout && { borderRadius: 25 }, { borderColor: colors.background }]}>
                   <Avatar name={group.name} color={group.avatarColor || colors.accent} imageUrl={group.avatarUrl} online={onlineIds.has(group.userId) ? true : undefined} size={compactVerticalLayout ? 44 : 52} />
