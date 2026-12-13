@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, Vibration, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../components/Avatar';
@@ -13,6 +13,9 @@ import { answerNativeCall, endNativeCall } from '../services/nativeCallSystem';
 export default function IncomingCallScreen({ route, navigation }) {
   const { call, participantName = 'ZannyChat contact', avatarColor: avatarColorParam, avatarUrl, autoAnswer = false, nativeCallId = null } = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const compactLayout = viewportHeight < 700 || viewportWidth < 360;
+  const avatarSize = compactLayout ? 92 : 112;
   const avatarColor = avatarColorParam || colors.primary;
   const [busy, setBusy] = useState(false);
   const [answerError, setAnswerError] = useState('');
@@ -139,10 +142,10 @@ export default function IncomingCallScreen({ route, navigation }) {
       </View>
       <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
         <Text style={[typography.caption, styles.identityEyebrow, { color: colors.accent || colors.primary }]}>{isVideo ? 'INCOMING VIDEO CALL' : 'INCOMING AUDIO CALL'}</Text>
-        <View style={styles.avatarStage}>
-          <View style={[styles.avatarAuraOuter, { borderColor: hexToRgba(colors.primary, 0.12), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
-          <View style={[styles.avatarAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} />
-          <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
+        <View style={[styles.avatarStage, compactLayout && styles.avatarStageCompact]}>
+          <View style={[styles.avatarAuraOuter, compactLayout && styles.avatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.12), backgroundColor: hexToRgba(colors.primary, 0.035) }]} />
+          <View style={[styles.avatarAuraInner, compactLayout && styles.avatarAuraInnerCompact, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} />
+          <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.48), backgroundColor: hexToRgba(colors.surface, 0.82), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={avatarSize} /></View>
         </View>
         <Text accessibilityRole="header" numberOfLines={2} style={[typography.display, styles.name, { color: colors.textPrimary, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text accessibilityLabel={`${isVideo ? "Incoming video call" : "Incoming audio call"} from ${participantName}`} style={[typography.body, styles.callKind, { color: colors.textSecondary }]}>{isVideo ? 'Incoming video call' : 'Incoming audio call'}</Text>
@@ -153,11 +156,11 @@ export default function IncomingCallScreen({ route, navigation }) {
         {answerError ? <Text accessibilityRole="alert" style={[typography.small, styles.answerError, { color: colors.danger }]}>{answerError}</Text> : null}
       </View>
       <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border }]}>
-        <TouchableOpacity onPress={decline} disabled={busy} accessibilityRole="button" accessibilityLabel="Decline call" style={[styles.action, styles.decline, { backgroundColor: colors.danger, borderColor: colors.border, shadowColor: colors.danger }]}>
+        <TouchableOpacity onPress={decline} disabled={busy} accessibilityRole="button" accessibilityLabel="Decline call" style={[styles.action, compactLayout && styles.compactAction, styles.decline, { backgroundColor: colors.danger, borderColor: colors.border, shadowColor: colors.danger }]}>
           <Ionicons name="call" size={28} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
           <Text style={[typography.small, styles.actionText, { color: colors.onDanger }]}>Decline</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={answer} disabled={busy || remaining <= 0} accessibilityRole="button" accessibilityLabel="Answer call" style={[styles.action, styles.answer, { backgroundColor: colors.primary, borderColor: colors.border, shadowColor: colors.primary }, (busy || remaining <= 0) && styles.disabled]}>
+        <TouchableOpacity onPress={answer} disabled={busy || remaining <= 0} accessibilityRole="button" accessibilityLabel="Answer call" style={[styles.action, compactLayout && styles.compactAction, styles.answer, { backgroundColor: colors.primary, borderColor: colors.border, shadowColor: colors.primary }, (busy || remaining <= 0) && styles.disabled]}>
           {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name={isVideo ? 'videocam' : 'call'} size={28} color={colors.onPrimary} />}
           <Text style={[typography.small, styles.actionText, { color: colors.onPrimary }]}>Answer</Text>
         </TouchableOpacity>
@@ -182,10 +185,13 @@ const styles = StyleSheet.create({
   privateBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 18, borderWidth: 1 },
   privateBadgeText: { fontSize: 9, letterSpacing: 0.8, fontWeight: '800' },
   person: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 12 },
+  avatarStageCompact: { width: 158, height: 158 },
   identityEyebrow: { fontSize: 10, letterSpacing: 2.1, fontWeight: '800', marginBottom: 22 },
   avatarStage: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   avatarAuraOuter: { position: 'absolute', width: 188, height: 188, borderRadius: 96, borderWidth: 1 },
+  avatarAuraOuterCompact: { width: 156, height: 156, borderRadius: 80 },
   avatarAuraInner: { position: 'absolute', width: 154, height: 154, borderRadius: 80, borderWidth: 1, borderStyle: 'dashed' },
+  avatarAuraInnerCompact: { width: 128, height: 128, borderRadius: 66 },
   avatarRing: { padding: 8, borderWidth: 1, borderRadius: 72, shadowOpacity: 0.32, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
   name: { marginTop: 28, textAlign: 'center', flexShrink: 1 },
   callKind: { marginTop: 9 },
@@ -195,6 +201,7 @@ const styles = StyleSheet.create({
   answerError: { textAlign: 'center', marginTop: 14, maxWidth: 300 },
   actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', flexWrap: 'wrap', paddingHorizontal: 20, paddingVertical: 18, paddingBottom: 20, gap: 28, borderWidth: 1, borderRadius: 32, shadowColor: '#000000', shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   action: { width: 92, height: 92, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 7, shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 7 },
+  compactAction: { width: 84, height: 84, borderRadius: 28 },
   decline: {},
   answer: {},
   disabled: { opacity: 0.5 },
