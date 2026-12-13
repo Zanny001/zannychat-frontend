@@ -10,6 +10,9 @@ test('action menus remain compact floating panels instead of full-screen sheets'
   assert.match(component, /marginBottom: Math\.max\(12, insets\.bottom \+ 8\)/);
   assert.match(component, /borderBottomLeftRadius: radii\.lg/);
   assert.match(component, /borderBottomRightRadius: radii\.lg/);
+  assert.match(component, /Platform\.OS === 'web' && styles\.webBackdrop/);
+  assert.match(component, /webBackdrop: \{ justifyContent: 'center' \}/);
+  assert.match(component, /maxWidth: Platform\.OS === 'web' \? 420 : 520/);
 });
 
 test('long action lists scroll inside the bounded menu without covering the full screen', () => {
