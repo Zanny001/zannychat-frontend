@@ -1853,7 +1853,7 @@ const styles = StyleSheet.create({
   searchControls: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   searchNavButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   suggestionRail: { flexGrow: 0, flexShrink: 0, height: 48, maxHeight: 48 },
-  chip: { height: 40, minHeight: 40, maxHeight: 40, paddingHorizontal: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chip: { height: 44, minHeight: 44, maxHeight: 44, paddingHorizontal: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   uploadingRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 8 },
   loadOlderPill: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1 },
   lightbox: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
