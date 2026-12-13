@@ -303,3 +303,14 @@ test('native and web group audio synchronize durable hand state and host roles f
     assert.ok(source.includes('setInterval(refresh, 15_000)'));
   }
 });
+
+test('native and web group audio require confirmation before transferring host ownership', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('/moderation/host-transfer'));
+    assert.ok(source.includes('Transfer host role?'));
+    assert.ok(source.includes('Transfer host'));
+    assert.ok(source.includes('You will become a moderator'));
+    assert.ok(source.includes('Transfer host to'));
+  }
+});
