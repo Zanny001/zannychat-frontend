@@ -45,13 +45,75 @@ Screen 03 covers group-audio room entry and lifecycle, participant stage, active
 - Capture genuine running-app screenshots for speaker-active, idle room, roster, raised hand, host controls, moderation, reconnecting, and compact layouts. Review dark/light themes before visual sign-off.
 - Do not declare Screen 03 complete based only on source-level contracts or concept imagery.
 
-## Initial checklist
 
-- [ ] Audit native and web group-audio screens and their shared room state.
-- [ ] Map current host/moderator role and backend authorization contracts.
-- [ ] Map current hand-raise and participant mute/moderation APIs; identify missing server-side enforcement.
-- [ ] Review active-speaker and idle-stage presentation on both platforms.
-- [ ] Define Crown Aurora visual hierarchy and compact-screen behavior.
-- [ ] Implement only verified, end-to-end supported controls.
-- [ ] Add regression and accessibility contracts.
-- [ ] Run full CI and inspect genuine runtime screenshots when available.
+## Deep audit — completed before implementation
+
+Audit scope: native and web group-call screens, existing frontend contract tests, theme/accessibility tokens, backend group-call routes, group-call migrations, LiveKit token grants, and LiveKit RoomService helpers.
+
+### Verified current capabilities
+
+- Native uses `@livekit/react-native`; web uses `livekit-client`. Both already share the authenticated backend room lifecycle and should remain on these existing media engines.
+- Both platforms have participant presence, LiveKit active-speaker events/state, mute-self, invitation entry points, reconnect handling, heartbeat/lease renewal, and room leave/end paths.
+- Native audio output selection is already backed by the actual `AudioSession` output list and selection API. Web currently has no corresponding in-screen route control; browser/device support must be detected rather than simulated.
+- Backend group-call routes authenticate and rate-limit requests, enforce conversation membership and invitation privacy, and use server-side RPCs for room creation, join, leave, and host/admin end.
+- Group rooms are limited to 2–16 participants. This is a current product/backend constraint and must be shown accurately rather than implying unlimited capacity.
+- Backend LiveKit RoomService helpers already include participant listing, removal, track mute, participant attribute/permission updates, and server data sending. The group-call routes do not currently expose participant moderation operations.
+- Existing room teardown deletes the SFU room after database end, with a retry path for failed media teardown. This invariant must be preserved.
+
+### Confirmed gaps and defects
+
+1. **False featured speaker on idle:** native and web both fall back to the first remote/local participant when no one is speaking. The UI can visually imply that person is speaking. Idle must be a distinct room state; spotlight must be derived only from LiveKit active-speaker state.
+2. **Duplicated participant presentation:** native audio currently shows both the top participant chip strip and a second participant chip list in the stage. Consolidate into one purposeful roster/constellation with a dedicated expandable participant sheet.
+3. **Audio/video semantic noise:** the shared roster shows camera state even in audio-only calls. Audio mode should show only relevant microphone, connection, role, and hand state; retain camera controls only as an intentional audio-to-video upgrade.
+4. **Uneven platform hierarchy:** native has a branded header and native audio-route picker; web has a simpler header and no route affordance. Align content hierarchy and semantics while keeping native OS route selection and browser capability differences honest.
+5. **No call-role labels or management surface:** current UI does not expose host/moderator distinctions, participant detail actions, or a structured host console.
+6. **No hand-raise implementation:** no queue table/API or participant request state exists in the group-call route/schema.
+7. **No moderator role:** `group_call_participants.role` currently allows only `host` and `member`. No promotion/demotion route or RPC exists.
+8. **No participant moderation routes:** no authenticated group-call route currently invokes the existing LiveKit RoomService remove/mute/permission helpers. Do not add client-side UI actions as a substitute.
+9. **Publishing is currently open to all:** group-call token creation grants `canPublish: true` and `canSubscribe: true` to all users. A hand-raise queue alone therefore cannot enforce a speaker/listener stage. If a moderated audience mode is added, server-issued tokens and RoomService permission updates must enforce it.
+10. **Data channel is not ready for call events:** group-call tokens set `canPublishData: false`; the current backend `sendRoomData` allowlist accepts only the LIVE feed invalidation event. Hand/role/participant events need a separate authenticated and validated event contract plus state resynchronization.
+11. **Host continuity needs a decision:** the room can remain active after the host leaves while other members remain. There is no explicit host-transfer flow; group admins retain end authority. A future host handoff must be atomic and server-authorized.
+12. **Accessibility and compact layout need deeper coverage:** some controls are below the 48-point target (for example, the minimize control is 42×42); live announcements, focus handling, large text, landscape, short-height devices, keyboard navigation, and reduced motion are not comprehensively covered by current contracts.
+
+### Design recommendation — unique Crown Aurora group-audio direction
+
+Do not copy a competitor's screen. Combine proven interaction patterns with ZannyChat's own visual language:
+
+- **Room identity header:** group identity/avatar, concise room title, live connection state, participant count/capacity (for example, 5 of 16), elapsed duration when reliably measured, and a quiet minimize action. Avoid a tall marketing header during an active call.
+- **Speaker-led centre stage:** a single large featured identity with a restrained Crown Aurora halo and a precise speaking indicator. If nobody is speaking, show a designed group idle composition and the prompt “The room is listening” rather than selecting an arbitrary person.
+- **Participant constellation:** a responsive row/grid of participant avatars, names, host/moderator badges, and relevant microphone/hand states. No duplicated roster. Tap opens a participant sheet with actions appropriate to the viewer's role.
+- **Persistent bottom control dock:** primary microphone control, actual available audio output, raise/lower hand, participant sheet, optional invite, and a visually isolated leave/end action. Keep camera upgrade secondary in audio mode. Respect safe areas and keyboard/large-text layouts.
+- **Host workspace:** a role-aware bottom sheet/panel with raised-hand queue, participant management, invite policy, moderator management, and room controls. Destructive actions require explicit confirmation and state the consequence.
+- **Crown Aurora finish:** use existing theme semantic tokens and typography (Space Grotesk for display hierarchy, Manrope for reading); deep void surfaces, subtle violet/cyan depth, restrained gold only for meaningful host/priority states, layered but legible glass, generous spacing, deliberate edge treatment. No uncontrolled neon, generic gradients, or costly continuous blur/particle effects.
+- **Motion:** brief, low-amplitude transitions for speaker focus, hand request acknowledgement, and sheet presentation; respect reduced-motion preferences and never animate at audio-meter frequency.
+- **Cross-platform:** same information architecture and role/state model; platform-specific audio routing, focus, gestures, and keyboard behavior remain native to each platform.
+
+### Interaction and security model recommended for implementation
+
+- Preserve ordinary open group-call behavior by default. A hand raise in this mode is an explicit turn-taking request/attention signal; do not imply that it blocks microphone publishing.
+- If a true moderated speaker/listener mode is introduced, make it an explicit room mode. Listener tokens must be server-issued without publish permission; speaker promotion must update server-side LiveKit permissions and durable room state. UI-only muting is prohibited.
+- Host may appoint/demote moderators. Moderators may manage the request queue and participant conduct within explicit permission boundaries. Only host (and existing authorized conversation admins where current policy permits) can end the room. Do not let moderators end a room unless a later product decision explicitly grants it.
+- Remote mute must never remotely unmute someone without that person's consent. Provide a clear participant-facing state and preserve self-unmute policy. Removal must be authorized on the backend, revoke/remove the LiveKit participant, update durable participant status, and broadcast a roster refresh.
+- Persist hand-raise requests and role changes in backend-authoritative state. Reconnect must reload the queue/roles; transient LiveKit events alone are not the source of truth.
+- Keep call participant identity private; never expose service-role keys, LiveKit admin JWTs, raw database IDs, or privileged actions to the client.
+- Verify whether production LiveKit uses the managed `.livekit.cloud` host required by the current RoomService helper before relying on that helper. Do not assume the deployment configuration from source code.
+
+### Competitor pattern audit (principles only; no copying)
+
+- Discord Stage separates speakers from audience, gives moderators a request queue, and lets listeners raise hands; this is a useful pattern only for an explicit moderated stage mode. Source: Discord Stage Channels FAQ.
+- Zoom separates host/co-host/participant powers and explicitly protects consent around remote unmuting; this is a mandatory safety principle for participant controls. Sources: Zoom participant management, role definitions, and mute guidance.
+- WhatsApp voice chats demonstrate low-friction group participation, quiet joining/leaving, and discoverability from Chats/Calls; useful principles for ordinary group audio, not a reason to imitate its UI.
+
+### Audit completion and implementation gates
+
+- [x] Audit native and web group-audio screens and their shared room state.
+- [x] Map current host/moderator role and backend authorization contracts.
+- [x] Map current hand-raise and participant mute/moderation APIs; identify missing server-side enforcement.
+- [x] Review active-speaker and idle-stage presentation on both platforms.
+- [x] Define Crown Aurora visual hierarchy and compact-screen behavior.
+- [ ] Implement backend-authoritative hand queue and role/moderation policy.
+- [ ] Implement native/web group-audio stage and participant/host surfaces.
+- [ ] Add behavior, security, accessibility, and parity regression tests.
+- [ ] Run complete frontend and backend CI on exact PR heads.
+- [ ] Verify with multiple authenticated devices, including host departure, moderation, weak network, reconnect, and SFU teardown.
+- [ ] Capture and review genuine running-app screenshots across required states and themes before sign-off.
