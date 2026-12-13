@@ -764,6 +764,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       </View>
 
       {connection?.room ? (
+        <>
         <ConfirmActionModal
           visible={confirmingEndRoom}
           title="End room for everyone?"
@@ -783,6 +784,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           excludeIds={participantIds}
           title="Add people to call"
         />
+        </>
       ) : null}
     </SafeAreaView>
   );
