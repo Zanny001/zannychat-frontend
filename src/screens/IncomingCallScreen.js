@@ -21,7 +21,23 @@ export default function IncomingCallScreen({ route, navigation }) {
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((new Date(call?.expires_at || Date.now()).getTime() - Date.now()) / 1000)));
 
   useEffect(() => {
-    if (!call?.id || call.status !== 'ringing' || new Date(call.expires_at).getTime() <= Date.now()) return undefined;
+    if (!call?.id) return undefined;
+    const expiresAt = Date.parse(call.expires_at || '');
+    if (call.status !== 'ringing') {
+      navigation.goBack();
+      return undefined;
+    }
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      closingRef.current = true;
+      setRemaining(0);
+      stopCallTone();
+      if (Platform.OS !== 'web') Vibration.cancel();
+      updateCallStatus(call.id, 'missed').catch(() => {}).finally(() => {
+        if (nativeCallId) endNativeCall(nativeCallId).catch(() => {});
+        navigation.goBack();
+      });
+      return undefined;
+    }
     let active = true;
     if (!nativeCallId) {
       startCallTone();
