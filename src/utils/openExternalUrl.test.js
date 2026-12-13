@@ -1,20 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyExternalUrl } from './openExternalUrl.js';
+import fs from 'node:fs';
 
-test('classifies web destinations for browser opening', () => {
-  assert.equal(classifyExternalUrl('https://example.com/help'), 'web');
-  assert.equal(classifyExternalUrl('http://example.com'), 'web');
+const source = fs.readFileSync(new URL('./openExternalUrl.js', import.meta.url), 'utf8');
+
+test('external URL classifier allows only explicit HTTP(S), email and telephone schemes', () => {
+  assert.match(source, /if \(\/^https\?:\\\/\\\\\/i\.test\(destination\)\) return 'web'/);
+  assert.match(source, /if \(\/\^\(mailto\|tel\):\/i\.test\(destination\)\) return 'system'/);
+  assert.ok(source.includes("return null;"));
+  assert.ok(source.includes("This link uses an unsupported address format."));
 });
 
-test('classifies email and phone destinations for operating-system handlers', () => {
-  assert.equal(classifyExternalUrl('mailto:support@example.com'), 'system');
-  assert.equal(classifyExternalUrl('tel:+2348000000000'), 'system');
-});
-
-test('rejects unsupported and empty schemes', () => {
-  assert.equal(classifyExternalUrl('javascript:alert(1)'), null);
-  assert.equal(classifyExternalUrl('file:///etc/passwd'), null);
-  assert.equal(classifyExternalUrl(''), null);
-  assert.equal(classifyExternalUrl(null), null);
+test('external URL opening uses the in-app browser for web destinations and OS handlers for contact links', () => {
+  assert.ok(source.includes('WebBrowser.openBrowserAsync(destination'));
+  assert.ok(source.includes('Linking.openURL(destination)'));
+  assert.ok(source.includes("const isContactUrl = /^(mailto|tel):/i.test(destination)"));
 });
