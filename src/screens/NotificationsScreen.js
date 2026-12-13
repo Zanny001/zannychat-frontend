@@ -80,7 +80,7 @@ export default function NotificationsScreen({ navigation }) {
   }
 
   async function handlePushToggle(value) {
-    if (pushActionBusy || !SUPABASE_ENABLED) return;
+    if (pushActionBusy || !SUPABASE_ENABLED || Platform.OS === 'web') return;
     setPushActionBusy(true);
     try {
       if (value) {
@@ -137,7 +137,9 @@ export default function NotificationsScreen({ navigation }) {
     }
   }
 
-  const pushDetail = !SUPABASE_ENABLED
+  const pushDetail = Platform.OS === 'web'
+    ? 'Remote push is available in installed native apps. Browser incoming-call alerts are managed separately.'
+    : !SUPABASE_ENABLED
     ? 'Requires a connected account and backend.'
     : !prefs.pushEnabled
       ? 'Off — this account has no registered push tokens.'
@@ -186,7 +188,7 @@ export default function NotificationsScreen({ navigation }) {
             label="Push notifications"
             detail={pushDetail}
             value={prefs.pushEnabled && SUPABASE_ENABLED}
-            disabled={!SUPABASE_ENABLED || pushActionBusy}
+            disabled={!SUPABASE_ENABLED || pushActionBusy || Platform.OS === 'web'}
             onValueChange={handlePushToggle}
           />
           {Platform.OS === 'web' ? (
