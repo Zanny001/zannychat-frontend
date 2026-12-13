@@ -33,6 +33,7 @@ export default function CallScreen({ route, navigation }) {
   const [phase, setPhase] = useState(isCaller ? 'Calling…' : 'Connecting…');
   const [muted, setMuted] = useState(false);
   const [speakerOn, setSpeakerOn] = useState((initialCall?.call_type || callType) === 'video');
+  const [audioOutputLabel, setAudioOutputLabel] = useState((initialCall?.call_type || callType) === 'video' ? 'Speaker' : 'Earpiece');
   const [cameraOff, setCameraOff] = useState((initialCall?.call_type || callType) !== 'video');
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
@@ -577,6 +578,7 @@ export default function CallScreen({ route, navigation }) {
         throw new Error('Audio output switching is unavailable on this device.');
       }
       setSpeakerOn(next);
+      setAudioOutputLabel(next ? 'Speaker' : 'Earpiece');
     } catch (_) {
       Alert.alert('Audio route unavailable', 'ZannyChat could not change the audio output. Check your connected audio devices and try again.');
     }
@@ -598,17 +600,31 @@ export default function CallScreen({ route, navigation }) {
         return;
       }
       const outputs = await AudioSession.getAudioOutputs();
-      const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output));
+      const labels = {
+        speaker: 'Speaker',
+        earpiece: 'Phone earpiece',
+        bluetooth: 'Bluetooth',
+        wired_headset: 'Wired headset',
+        headphones: 'Headphones',
+        usb: 'USB audio',
+      };
+      const choices = [...new Set((Array.isArray(outputs) ? outputs : []).filter((output) => typeof output === 'string' && output.length > 0))];
       if (!choices.length) {
         Alert.alert('Audio output', 'No alternate audio output is currently available.');
         return;
       }
       Alert.alert('Audio output', 'Choose where call audio should play.', [
         ...choices.map((output) => ({
-          text: output === 'speaker' ? 'Speaker' : 'Phone earpiece',
-          onPress: () => AudioSession.selectAudioOutput(output).catch(() => {
-            Alert.alert('Audio output unavailable', 'The selected audio output could not be activated.');
-          }),
+          text: labels[output] || output.replace(/[_-]/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase()),
+          onPress: async () => {
+            try {
+              await AudioSession.selectAudioOutput(output);
+              setSpeakerOn(output === 'speaker');
+              setAudioOutputLabel(labels[output] || output.replace(/[_-]/g, ' '));
+            } catch (_) {
+              Alert.alert('Audio output unavailable', 'The selected audio output could not be activated. Your current route is unchanged.');
+            }
+          },
         })),
         { text: 'Cancel', style: 'cancel' },
       ]);
@@ -759,7 +775,7 @@ export default function CallScreen({ route, navigation }) {
         </View>
       ) : null}
       <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
-        <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityState={{ disabled: phase !== 'Connected' }}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
+        <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityHint="Keep this call active while you return to ZannyChat." accessibilityState={{ disabled: phase !== 'Connected' }} style={styles.topBarAction}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : hexToRgba(colors.surface, 0.78), borderColor: colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
@@ -776,7 +792,7 @@ export default function CallScreen({ route, navigation }) {
       </View>
       <View style={[styles.bottom, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
         <View style={[styles.controlsRow, { backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : hexToRgba(colors.surface, 0.82), borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
-          {iconButton(speakerOn ? 'volume-high' : 'volume-low', speakerOn ? 'Speaker' : 'Earpiece', toggleSpeaker, speakerOn)}
+          {iconButton(speakerOn ? 'volume-high' : 'volume-low', audioOutputLabel, toggleSpeaker, speakerOn)}
           {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
@@ -812,6 +828,7 @@ export default function CallScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBarAction: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   addPeopleButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   encryption: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.08)' },
   encryptionText: {},
