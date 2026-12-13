@@ -223,11 +223,11 @@ test('channels, status publishing and chat recovery actions expose accessible la
     'Remove selected status media',
     'Add or change status video',
     'Choose status audience contacts',
-    'Publish status',
     'Manage excluded status contacts',
     'Refresh statuses',
     'Close status privacy settings',
   ]) assert.ok(statuses.includes('accessibilityLabel="' + label + '"'), 'Missing status action label: ' + label);
+  assert.ok(statuses.includes("accessibilityLabel={scheduleEnabled ? 'Schedule status' : 'Publish status'}"), 'Status publish/schedule action needs a dynamic accessible label');
 
   const chat = readFileSync(new URL('ChatScreen.js', import.meta.url), 'utf8');
   assert.match(chat, /accessibilityLabel="Retry sending pending messages"/);
@@ -320,7 +320,7 @@ function interactiveOpeningTags(source) {
 
 test('every interactive control in every screen file has an explicit accessible name and role', () => {
   const screenFiles = readdirSync(screenDirectory).filter((name) => name.endsWith('Screen.js') || name.endsWith('Screen.web.js'));
-  assert.equal(screenFiles.length, 65, 'The audited screen inventory changed; review the screen count before updating this contract.');
+  assert.equal(screenFiles.length, 66, 'The audited screen inventory changed; review the screen count before updating this contract.');
   const violations = [];
   let totalControls = 0;
   for (const file of screenFiles) {
