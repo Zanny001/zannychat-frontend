@@ -153,7 +153,7 @@ function LiveMenuAction({ icon, label, accessibilityLabel, onPress, colors, disa
       }}
     >
       {loading ? <ActivityIndicator size="small" color={tint} /> : <Ionicons name={icon} size={19} color={tint} />}
-      <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{label}</Text>
+      <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700', textAlign: 'left', flex: 1 }}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -339,7 +339,12 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 9, fontWeight: '800', flexShrink: 1 }}>{replayQuotaLabel}</Text>
           </View> : null}
 
-          {showOverlayMenu && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, paddingBottom: 2, paddingRight: 4 }}>
+          {showOverlayMenu && <ScrollView
+            style={{ position: 'absolute', top: 62, right: 0, width: 236, maxHeight: '58%', zIndex: 40, borderRadius: 18, padding: 8, backgroundColor: hexToRgba(colors.surface, 0.98), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.28), shadowColor: '#000', shadowOpacity: 0.24, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 14 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 6, paddingBottom: 4 }}
+          >
             {!creatorMode && onOpenCreatorProfile ? <LiveMenuAction icon="person-circle-outline" label="Creator" accessibilityLabel="Open LIVE creator profile" onPress={onOpenCreatorProfile} colors={colors} /> : null}
             {onOpenEconomy ? <LiveMenuAction icon="sparkles-outline" label="Gifts · PK · Translate" accessibilityLabel="Open LIVE gifts, PK battle and translation tools" onPress={onOpenEconomy} colors={colors} /> : null}
             {creatorMode && canManageGuests && onOpenGuestQueue ? <LiveMenuAction icon="person-add-outline" label="Guest queue" accessibilityLabel="Open full LIVE guest queue" onPress={onOpenGuestQueue} colors={colors} /> : null}
