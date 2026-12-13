@@ -138,17 +138,18 @@ function LiveMenuAction({ icon, label, accessibilityLabel, onPress, colors, disa
       accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ disabled, busy: loading }}
       style={{
-        width: 88,
-        minHeight: 68,
-        paddingHorizontal: 7,
+        width: '100%',
+        minHeight: 48,
+        paddingHorizontal: 12,
         paddingVertical: 8,
-        borderRadius: 14,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: danger ? hexToRgba(colors.danger, 0.32) : colors.border,
         backgroundColor: hexToRgba(colors.surface, 0.94),
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
-        gap: 5,
+        justifyContent: 'flex-start',
+        gap: 10,
         opacity: disabled ? 0.55 : 1,
       }}
     >
