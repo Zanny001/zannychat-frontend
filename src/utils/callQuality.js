@@ -96,3 +96,15 @@ export async function collectLiveKitCallQualitySample(room, { platform = 'unknow
   };
 }
 
+export function getCallQualityGrade(sample) {
+  if (!sample || sample.connectionState !== 'connected' || sample.iceState === 'failed') return 'unknown';
+  const metrics = [sample.rttMs, sample.jitterMs, sample.packetLossPct].filter((value) => Number.isFinite(value) && value >= 0);
+  if (metrics.length < 2) return 'unknown';
+  if ((Number.isFinite(sample.rttMs) && sample.rttMs > 300)
+    || (Number.isFinite(sample.jitterMs) && sample.jitterMs > 40)
+    || (Number.isFinite(sample.packetLossPct) && sample.packetLossPct > 5)) return 'poor';
+  if ((Number.isFinite(sample.rttMs) && sample.rttMs > 180)
+    || (Number.isFinite(sample.jitterMs) && sample.jitterMs > 25)
+    || (Number.isFinite(sample.packetLossPct) && sample.packetLossPct > 2)) return 'fair';
+  return 'good';
+}
