@@ -9,6 +9,7 @@ import { supabase } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
 import { hexToRgba } from '../utils/color';
 import CallInvitePicker from '../components/CallInvitePicker';
+import { confirmAction } from '../utils/appDialogs';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 import { collectLiveKitCallQualitySample } from '../utils/callQuality';
@@ -556,6 +557,19 @@ export default function GroupCallScreen({ route, navigation }) {
     return () => { active = false; };
   }, [connection?.room?.id, conversationId, directCallId]);
 
+  const requestEndCall = useCallback(async () => {
+    if (!directCallId && canEnd) {
+      const confirmed = await confirmAction({
+        title: 'End room for everyone?',
+        message: 'All participants will be disconnected from this room.',
+        confirmText: 'End room',
+        destructive: true,
+      });
+      if (!confirmed) return;
+    }
+    return endCall();
+  }, [directCallId, canEnd, endCall]);
+
   const invitePerson = async (person) => {
     if (directCallId) {
       endingRef.current = true;
@@ -789,7 +803,7 @@ export default function GroupCallScreen({ route, navigation }) {
         </View>
       ) : connection ? (
         <LiveKitRoom serverUrl={connection.livekitUrl} token={connection.token} connect={true} audio={true} video={connection.callType === 'video'} options={{ adaptiveStream: true, dynacast: true }}>
-          <GroupRoomContent roomId={directCallId ? null : connection.roomId} callType={connection.callType} onEnd={endCall} onAddPeople={() => setInvitePickerVisible(true)} canInvite={canInvite} onParticipantsChange={handleParticipantsChange} endLabel={canEnd ? 'End call' : 'Leave'} nativeCallId={nativeCallId} nativeRequestId={nativeRequestId} isCaller={isCaller} onRoomConnected={handleRoomConnected} directCall={Boolean(directCallId)} qualityCallId={directCallId} />
+          <GroupRoomContent roomId={directCallId ? null : connection.roomId} callType={connection.callType} onEnd={requestEndCall} onAddPeople={() => setInvitePickerVisible(true)} canInvite={canInvite} onParticipantsChange={handleParticipantsChange} endLabel={canEnd ? 'End call' : 'Leave'} nativeCallId={nativeCallId} nativeRequestId={nativeRequestId} isCaller={isCaller} onRoomConnected={handleRoomConnected} directCall={Boolean(directCallId)} qualityCallId={directCallId} />
         </LiveKitRoom>
       ) : null}
       {connection?.room ? (
