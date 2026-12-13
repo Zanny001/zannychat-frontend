@@ -836,7 +836,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                   >
                     <View style={styles.participantConstellationAvatar}>
                       <Avatar name={name} color={colors.primary} size={46} />
-                      {participant?.isSpeaking ? <View style={[styles.participantSpeakingDot, { backgroundColor: colors.online }]} /> : null}
+                      {participant?.isSpeaking ? <View style={[styles.participantSpeakingDot, { backgroundColor: colors.online, borderColor: colors.background }]} /> : null}
                     </View>
                     <Text numberOfLines={1} style={[typography.small, styles.participantConstellationName, { color: colors.textPrimary }]}>{name}{entry.isLocal ? ' · You' : ''}</Text>
                     <View style={styles.participantConstellationMeta}>
@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
   participantConstellation: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   participantConstellationCard: { width: 116, minHeight: 126, borderWidth: 1, borderRadius: 18, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6 },
   participantConstellationAvatar: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
-  participantSpeakingDot: { position: 'absolute', right: 0, bottom: 1, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: '#0A1020' },
+  participantSpeakingDot: { position: 'absolute', right: 0, bottom: 1, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   participantConstellationName: { maxWidth: 96, fontWeight: '700', textAlign: 'center' },
   participantConstellationMeta: { minHeight: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   participantConstellationRole: { fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
