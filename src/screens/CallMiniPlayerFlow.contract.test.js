@@ -28,5 +28,6 @@ test('group audio/video routes support minimize, restore and host-aware leave/en
     assert.ok(source.includes("endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call')"));
     assert.ok(source.includes('StackActions.pop'));
     assert.ok(source.includes('useRef(wasMinimized)'));
+    assert.ok(source.includes('wasMinimized: minimizedRef.current'));
   }
 });
