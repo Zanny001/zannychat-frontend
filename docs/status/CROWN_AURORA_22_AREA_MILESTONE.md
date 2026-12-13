@@ -341,3 +341,6 @@ The initial production Status migration rollout intentionally excludes the later
 - `EXPO_PUBLIC_STATUS_ACTIVITY_PUSH_OUTBOX_ENABLED` is not a client feature flag; the backend-only outbox worker requires `STATUS_ACTIVITY_PUSH_OUTBOX_ENABLED=true` after migration `20261212231517_status_activity_push_outbox.sql`.
 
 Absent flags default to disabled. The ordinary Status feed remains available without issuing collaboration permission RPCs. Do not enable the client or server flags before the paired migration and production smoke checks.
+
+
+Public discovery must be enabled together with Status reporting: set both `EXPO_PUBLIC_STATUS_PUBLIC_DISCOVERY_ENABLED=true` and `EXPO_PUBLIC_STATUS_REPORTS_ENABLED=true`. The backend requires both `STATUS_PUBLIC_DISCOVERY_ENABLED=true` and `STATUS_REPORTS_ENABLED=true` before mounting the public discovery API. This keeps every public Status discoverable through the safety reporting path.
