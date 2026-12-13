@@ -98,9 +98,10 @@ test('native and web group calls expose guarded front and rear camera switching'
 
 test('group audio spotlights the actual active speaker with an accessible identity and state', () => {
   assert.ok(screen.includes('const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null'));
-  assert.ok(screen.includes('const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null'));
+  assert.ok(screen.includes('const featuredSpeaker = activeSpeaker || (directCall ? participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || null : null)'));
   assert.ok(screen.includes('<Avatar'));
   assert.ok(screen.includes('Speaking now'));
+  assert.ok(screen.includes('The room is listening'));
   assert.ok(screen.includes('You are speaking'));
   assert.ok(screen.includes('speakerAvatarRing'));
   assert.ok(screen.includes('speakerStatus'));
@@ -131,6 +132,8 @@ test('web group audio spotlights the LiveKit active speaker and releases the lis
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
   assert.ok(web.includes('activeSpeakerIdentity'));
   assert.ok(web.includes('RoomEvent.ActiveSpeakersChanged'));
+  assert.ok(web.includes("const featuredSpeaker = activeSpeaker || (directCallId ? roomRef.current?.remoteParticipants?.values?.().next?.().value || roomRef.current?.localParticipant || null : null)"));
+  assert.ok(web.includes('The room is listening'));
   assert.ok(web.includes('room.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged)'));
   assert.ok(web.includes('<Avatar'));
   assert.ok(web.includes('Speaking now'));
