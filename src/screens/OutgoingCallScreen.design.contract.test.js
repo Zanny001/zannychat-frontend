@@ -10,8 +10,8 @@ test('outgoing call invitation uses a restrained glow and compact centered actio
   assert.ok(screen.includes('width: 80, height: 80'));
 });
 
-test('outgoing call invitation describes privacy without overstating transport encryption', () => {
-  assert.ok(screen.includes('Private call invitation'));
+test('outgoing call invitation uses a neutral call label without implying unverified encryption', () => {
+  assert.ok(screen.includes('Outgoing call'));
   assert.ok(!screen.includes('Encrypted media transport'));
 });
 
