@@ -209,3 +209,11 @@ test('native and web group video stages compact on short mobile viewports', () =
   }
   assert.ok(screen.includes('compactViewport && styles.compactTile'));
 });
+
+
+test('native short-screen group video tiles also constrain the inner media and camera-off placeholder', () => {
+  assert.ok(screen.includes('compactViewport ? styles.compactVideo : styles.video'));
+  assert.ok(screen.includes('compactViewport && styles.compactVideoPlaceholder'));
+  assert.ok(screen.includes('compactVideo: { minHeight: 136 }'));
+  assert.ok(screen.includes('compactVideoPlaceholder: { minHeight: 136 }'));
+});
