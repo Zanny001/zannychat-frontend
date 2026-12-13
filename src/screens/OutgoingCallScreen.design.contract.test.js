@@ -7,7 +7,7 @@ const screen = fs.readFileSync(new URL('./OutgoingCallScreen.js', import.meta.ur
 test('outgoing call invitation uses a restrained glow and compact centered action surface', () => {
   assert.ok(screen.includes('height: 220, borderRadius: 140'));
   assert.ok(screen.includes('maxWidth: 280'));
-  assert.ok(screen.includes('width: 68, height: 68'));
+  assert.ok(screen.includes('width: 80, height: 80'));
 });
 
 test('outgoing call invitation describes privacy without overstating transport encryption', () => {
