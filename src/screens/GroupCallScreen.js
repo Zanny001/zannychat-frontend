@@ -212,6 +212,20 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     }
   };
 
+  const dismissRaisedHand = async (userId) => {
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/hand/${encodeURIComponent(userId)}/dismiss`, {
+        method: 'POST',
+      });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Could not update hand queue', 'The raised-hand request was not dismissed. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
   const updateModeratorRole = async (userId, enabled) => {
     setModerationBusy(true);
     try {
@@ -682,6 +696,17 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                         style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
                       >
                         <Ionicons name="swap-horizontal" size={20} color={colors.accent || colors.primary} />
+                      </Pressable>
+                    ) : null}
+                    {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.hand_raised_at && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
+                      <Pressable
+                        disabled={moderationBusy}
+                        onPress={() => dismissRaisedHand(item.user_id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Dismiss hand raised by ${displayName}`}
+                        style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
+                      >
+                        <Ionicons name="hand-left" size={19} color={colors.warning || colors.gold} />
                       </Pressable>
                     ) : null}
                   </View>
