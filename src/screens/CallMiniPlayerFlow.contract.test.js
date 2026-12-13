@@ -6,6 +6,7 @@ const nativeCall = fs.readFileSync(new URL('./CallScreen.js', import.meta.url), 
 const webCall = fs.readFileSync(new URL('./CallScreen.web.js', import.meta.url), 'utf8');
 const nativeGroup = fs.readFileSync(new URL('./GroupCallScreen.js', import.meta.url), 'utf8');
 const webGroup = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+const miniPlayer = fs.readFileSync(new URL('../components/CallMiniPlayer.js', import.meta.url), 'utf8');
 
 test('private audio/video routes keep their existing session mounted while minimized on native and web', () => {
   for (const source of [nativeCall, webCall]) {
