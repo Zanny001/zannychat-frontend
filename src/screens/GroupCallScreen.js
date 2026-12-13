@@ -107,7 +107,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           connectionSetupMs,
         });
         if (!active && sampleType !== 'final') return;
-        if (sampleType !== 'final') setQualitySummary(sample);
+        if (sampleType !== 'final') setQualitySummary(room.state === 'connected' ? sample : null);
         await backendFetch('/calls/' + encodeURIComponent(qualityCallId) + '/quality', {
           method: 'POST',
           body: JSON.stringify(sample),
