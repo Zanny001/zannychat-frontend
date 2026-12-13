@@ -300,6 +300,7 @@ test('native and web group audio synchronize durable hand state and host roles f
     assert.ok(source.includes('viewerRole'));
     assert.ok(source.includes('moderationState?.capacity'));
     assert.ok(source.includes('Raise hand'));
+    assert.ok(source.includes('hands raised'));
     assert.ok(source.includes('Participants'));
     assert.ok(source.includes('setInterval(refresh, 15_000)'));
   }
