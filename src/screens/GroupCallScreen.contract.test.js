@@ -120,7 +120,7 @@ test('web group audio spotlights the LiveKit active speaker and releases the lis
 
 test('web group video tiles adapt across phone, standard and wide viewports', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
-  assert.ok(web.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(web.includes('const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()'));
   assert.ok(web.includes("viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%'"));
   assert.ok(web.includes('tileWidth={videoTileWidth}'));
   assert.ok(web.includes('width: videoTileWidth'));
