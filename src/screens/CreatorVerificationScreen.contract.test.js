@@ -29,15 +29,17 @@ test('creator verification supports individual and business applications with ev
 
 test('verification is reachable from the profile and navigation stack', () => {
   assert.match(profile, /Publisher verification/);
+  assert.match(profile, /STATUS_VERIFIED_PUBLISHER_ENABLED/);
+  assert.match(profile, /STATUS_VERIFIED_PUBLISHER_ENABLED && matchesMenuItem/);
   assert.match(profile, /navigation\.navigate\('CreatorVerification'\)/);
   assert.match(profile, /Verified publisher badge/);
   assert.match(profile, /creator-verification\/badge\/me/);
   assert.match(navigator, /CreatorVerificationScreen/);
-  assert.match(navigator, /name="CreatorVerification"/);
+  assert.match(navigator, /STATUS_VERIFIED_PUBLISHER_ENABLED \? <RootStack\.Screen name="CreatorVerification"/);
 });
 
 test('Status viewer offers a channel share only for owned public Status updates', () => {
-  assert.match(status, /viewing\?\.is_own && viewing\?\.audience === 'public'/);
+  assert.match(status, /STATUS_VERIFIED_PUBLISHER_ENABLED && viewing\?\.is_own && viewing\?\.audience === 'public'/);
   assert.match(status, /shareStatusToChannel/);
   assert.match(status, /Share to channel/);
   assert.match(channelApi, /shareStatusToChannel/);
@@ -49,4 +51,12 @@ test('channel and community feeds render shared Status media with expired-state 
   assert.match(channels, /This Status is no longer available or has expired/);
   assert.match(channels, /verifiedPublisher/);
   assert.match(channels, /Verified creator/);
+});
+
+
+test('collaboration controls and permission lookups stay hidden until their schema flag is enabled', () => {
+  assert.match(status, /STATUS_COLLABORATION_ENABLED/);
+  assert.match(status, /STATUS_COLLABORATION_ENABLED && viewing\?\.is_own/);
+  assert.match(status, /STATUS_COLLABORATION_ENABLED && collaborationModalOpen/);
+  assert.match(api, /EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED/);
 });
