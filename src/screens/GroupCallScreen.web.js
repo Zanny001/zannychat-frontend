@@ -8,6 +8,7 @@ import { backendFetch } from '../services/backendClient';
 import { supabase } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
 import CallInvitePicker from '../components/CallInvitePicker';
+import { confirmAction } from '../utils/appDialogs';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 
@@ -479,6 +480,19 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     });
     return unsubscribe;
   }, [navigation, directCallId, connection?.roomId]);
+
+  const requestEndCall = useCallback(async () => {
+    if (!directCallId && canEnd) {
+      const confirmed = await confirmAction({
+        title: 'End room for everyone?',
+        message: 'All participants will be disconnected from this room.',
+        confirmText: 'End room',
+        destructive: true,
+      });
+      if (!confirmed) return;
+    }
+    return endCall();
+  }, [directCallId, canEnd, endCall]);
 
   const invitePerson = useCallback(async (person) => {
     if (directCallId) {
