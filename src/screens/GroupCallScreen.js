@@ -1185,7 +1185,7 @@ const styles = StyleSheet.create({
   rosterStrip: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 10, gap: 7, width: '100%', maxWidth: 760, alignSelf: 'center' },
   rosterEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 7 },
-  rosterChip: { maxWidth: '48%', minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
+  rosterChip: { maxWidth: '48%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
   rosterPresence: { width: 6, height: 6, borderRadius: 3 },
   rosterName: { maxWidth: 150, fontSize: 11, fontWeight: '700' },
   tiles: { padding: 8, gap: 8, flexGrow: 1 },
