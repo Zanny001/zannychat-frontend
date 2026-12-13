@@ -23,6 +23,11 @@ export default function IncomingCallScreen({ route, navigation }) {
   useEffect(() => {
     if (!call?.id) return undefined;
     const expiresAt = Date.parse(call.expires_at || '');
+    if (call.status === 'accepted') {
+      closingRef.current = true;
+      navigation.replace('Call', { call, callType: call.call_type, isCaller: false, participantName, avatarColor, nativeCallId });
+      return undefined;
+    }
     if (call.status !== 'ringing') {
       navigation.goBack();
       return undefined;
