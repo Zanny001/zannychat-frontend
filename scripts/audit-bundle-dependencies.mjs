@@ -62,7 +62,7 @@ function isVulnerable(packageName, version) {
   if (!version) return true; // Unknown lockfile mapping fails closed.
   if (packageName === 'minimatch') {
     const lower = compareVersions(version, '7.0.0');
-    const upper = compareVersions(version, '11.0.1');
+    const upper = compareVersions(version, '11.0.8');
     return lower === null || upper === null || (lower >= 0 && upper < 0);
   }
   if (packageName === 'picomatch') {
