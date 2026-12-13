@@ -295,6 +295,8 @@ test('native and web group audio synchronize durable hand state and host roles f
   for (const source of [screen, web]) {
     assert.ok(source.includes('/moderation/state'));
     assert.ok(source.includes('/moderation/hand'));
+    assert.ok(source.includes('/dismiss'));
+    assert.ok(source.includes('Dismiss hand raised by'));
     assert.ok(source.includes('/moderation/moderators/'));
     assert.ok(source.includes('hand_raised_at'));
     assert.ok(source.includes('viewerRole'));
