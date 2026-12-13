@@ -566,10 +566,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             accessibilityRole="button"
             accessibilityLabel={cameraOff ? 'Turn camera on' : 'Turn camera off'}
             accessibilityState={{ selected: cameraOff }}
-            style={({ pressed }) => controlStyle(pressed, cameraOff)}
+            style={({ pressed }) => controlStyle(pressed, isVideo && cameraOff)}
           >
-            <Ionicons name={cameraOff ? 'videocam-off' : 'videocam'} size={23} color={cameraOff ? colors.onPrimary : colors.textPrimary} />
-            <Text style={[styles.controlLabel, typography.small, { color: cameraOff ? colors.onPrimary : colors.textPrimary }]}>{cameraOff ? 'Switch to video' : 'Switch to audio'}</Text>
+            <Ionicons name={cameraOff ? 'videocam-off' : 'videocam'} size={23} color={isVideo && cameraOff ? colors.onPrimary : colors.textPrimary} />
+            <Text style={[styles.controlLabel, typography.small, { color: isVideo && cameraOff ? colors.onPrimary : colors.textPrimary }]}>{cameraOff ? 'Switch to video' : 'Switch to audio'}</Text>
         </Pressable>
         {isVideo && !cameraOff && (
           <Pressable
