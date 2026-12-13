@@ -100,7 +100,7 @@ test('group audio spotlights the actual active speaker with an accessible identi
 
 
 test('native group video grid adapts columns to narrow phones, standard devices and wide screens', () => {
-  assert.ok(screen.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(screen.includes('const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()'));
   assert.ok(screen.includes('const videoColumns = viewportWidth < 360 ? 1 : viewportWidth >= 1000 ? 3 : 2'));
   assert.ok(screen.includes('`group-video-grid-${videoColumns}`'));
   assert.ok(screen.includes('numColumns={videoColumns}'));
@@ -120,7 +120,7 @@ test('web group audio spotlights the LiveKit active speaker and releases the lis
 
 test('web group video tiles adapt across phone, standard and wide viewports', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
-  assert.ok(web.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(web.includes('const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()'));
   assert.ok(web.includes("viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%'"));
   assert.ok(web.includes('tileWidth={videoTileWidth}'));
   assert.ok(web.includes('width: videoTileWidth'));
@@ -197,4 +197,31 @@ test('native group end confirmation calls the established end handler through a 
   assert.equal(handler.includes('endCall()'), false);
   assert.ok(screen.indexOf('const endCallRef = useRef(null)') > requestStart);
   assert.ok(screen.includes('endCallRef.current = endCall'));
+});
+
+
+test('native and web group video stages compact on short mobile viewports', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('height: viewportHeight'));
+    assert.ok(source.includes('viewportHeight < 760'));
+    assert.ok(source.includes('compactPinned'));
+  }
+  assert.ok(screen.includes('compactViewport && styles.compactTile'));
+});
+
+
+test('native short-screen group video tiles also constrain the inner media and camera-off placeholder', () => {
+  assert.ok(screen.includes('compactViewport ? styles.compactVideo : styles.video'));
+  assert.ok(screen.includes('compactViewport && styles.compactVideoPlaceholder'));
+  assert.ok(screen.includes('compactVideo: { minHeight: 136 }'));
+  assert.ok(screen.includes('compactVideoPlaceholder: { minHeight: 136 }'));
+});
+
+
+test('web compact group-call viewport also constrains gallery media tiles, not only the pinned stage', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes('compact && styles.compactVideoTile'));
+  assert.ok(web.includes('compact={compactViewport}'));
+  assert.ok(web.includes('compactVideoTile: { maxHeight: 250 }'));
 });

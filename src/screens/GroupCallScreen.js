@@ -18,7 +18,8 @@ import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, r
 function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onParticipantsChange, endLabel, nativeCallId, nativeRequestId, isCaller, onRoomConnected, directCall, qualityCallId }) {
   const room = useRoomContext();
   const { colors, typography, layout } = useTheme();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const compactViewport = viewportHeight < 760;
   const videoColumns = viewportWidth < 360 ? 1 : viewportWidth >= 1000 ? 3 : 2;
   const cameraTracks = useTracks([Track.Source.Camera]);
   const participants = useParticipants();
@@ -272,12 +273,12 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             onPress={() => setPinnedParticipantId(null)}
             accessibilityRole="button"
             accessibilityLabel={`Unpin ${getParticipantDisplayName(pinnedVideoParticipant.participant)}`}
-            style={[styles.pinnedTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary }]}
+            style={[styles.pinnedTile, compactViewport && styles.compactPinnedTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary }]}
           >
             {pinnedVideoParticipant.track ? (
-              <VideoTrack trackRef={pinnedVideoParticipant.track} style={styles.video} />
+              <VideoTrack trackRef={pinnedVideoParticipant.track} style={compactViewport ? styles.compactVideo : styles.video} />
             ) : (
-              <View style={styles.videoPlaceholder}>
+              <View style={[styles.videoPlaceholder, compactViewport && styles.compactVideoPlaceholder]}>
                 <Avatar name={getParticipantDisplayName(pinnedVideoParticipant.participant)} color={colors.primary} size={76} />
                 <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
                   {pinnedVideoParticipant.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
@@ -304,12 +305,12 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               onPress={() => setPinnedParticipantId(item.participant.identity)}
               accessibilityRole="button"
               accessibilityLabel={`Pin ${getParticipantDisplayName(item.participant)} video`}
-              style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}
+              style={[styles.tile, compactViewport && styles.compactTile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}
             >
               {item.track ? (
-                <VideoTrack trackRef={item.track} style={styles.video} />
+                <VideoTrack trackRef={item.track} style={compactViewport ? styles.compactVideo : styles.video} />
               ) : (
-                <View style={styles.videoPlaceholder}>
+                <View style={[styles.videoPlaceholder, compactViewport && styles.compactVideoPlaceholder]}>
                   <Avatar name={getParticipantDisplayName(item.participant)} color={colors.primary} size={68} />
                   <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
                     {item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
@@ -855,6 +856,10 @@ const styles = StyleSheet.create({
   tiles: { padding: 8, gap: 8, flexGrow: 1 },
   tile: { flex: 1, minHeight: 190, margin: 4, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   pinnedTile: { width: '100%', minHeight: 250, maxHeight: 420, borderRadius: 22, borderWidth: 2, overflow: 'hidden', marginHorizontal: 8, marginTop: 8 },
+  compactPinnedTile: { minHeight: 176, maxHeight: 280 },
+  compactTile: { minHeight: 136 },
+  compactVideo: { minHeight: 136 },
+  compactVideoPlaceholder: { minHeight: 136 },
   video: { flex: 1, minHeight: 190 },
   videoPlaceholder: { flex: 1, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 10 },
   placeholderLabel: { textAlign: 'center', paddingHorizontal: 8 },

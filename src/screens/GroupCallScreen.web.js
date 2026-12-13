@@ -18,7 +18,7 @@ function getParticipantDisplayName(participant, fallback = 'Participant') {
   return participant?.isLocal ? 'You' : fallback;
 }
 
-function MediaTile({ track, name, local, colors, tileWidth }) {
+function MediaTile({ track, name, local, colors, tileWidth, compact = false }) {
   const elementRef = useRef(null);
   useEffect(() => {
     if (!track || !elementRef.current) return undefined;
@@ -36,7 +36,7 @@ function MediaTile({ track, name, local, colors, tileWidth }) {
     };
   }, [track, local]);
   return (
-    <View style={[styles.videoTile, { width: tileWidth, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+    <View style={[styles.videoTile, compact && styles.compactVideoTile, { width: tileWidth, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
       <View ref={elementRef} style={styles.videoElement} />
       <View style={styles.videoName}><Text style={styles.videoNameText}>{name}</Text></View>
     </View>
@@ -46,7 +46,8 @@ function MediaTile({ track, name, local, colors, tileWidth }) {
 export default function GroupCallScreenWeb({ route, navigation }) {
   const { roomId, directCallId = null, directCall = null, conversationId, conversationName = 'Group call', callType = 'audio', wasMinimized = false, connection: initialConnection = null } = route.params || {};
   const { colors, typography } = useTheme();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const compactViewport = viewportHeight < 760;
   const videoTileWidth = viewportWidth < 360 ? '100%' : viewportWidth >= 1000 ? '31%' : '47%';
   const [connection, setConnection] = useState(null);
   const [status, setStatus] = useState('Connecting…');
@@ -658,7 +659,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               onPress={() => setPinnedParticipantId(null)}
               accessibilityRole="button"
               accessibilityLabel={`Unpin ${getParticipantDisplayName(pinnedVideoParticipant.participant, pinnedVideoParticipant.isLocal ? 'You' : 'Participant')}`}
-              style={[styles.pinnedVideoTile, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+              style={[styles.pinnedVideoTile, compactViewport && styles.compactPinnedVideoTile, { backgroundColor: colors.surface, borderColor: colors.primary }]}
             >
               {pinnedVideoParticipant.track ? (
                 <MediaTile
@@ -667,6 +668,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                   local={pinnedVideoParticipant.isLocal}
                   colors={colors}
                   tileWidth="100%"
+                  compact={compactViewport}
                 />
               ) : (
                 <View style={[styles.placeholderTile, { width: '100%', maxHeight: 420, backgroundColor: colors.surface, borderColor: colors.primary }]}>
@@ -694,9 +696,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                     local={entry.isLocal}
                     colors={colors}
                     tileWidth={videoTileWidth}
+                    compact={compactViewport}
                   />
                 ) : (
-                  <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={[styles.placeholderTile, compactViewport && styles.compactPlaceholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <Avatar name={getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant')} color={colors.primary} size={68} />
                     <Ionicons name="videocam-off" size={20} color={colors.textSecondary} />
                     <Text style={[typography.small, { color: colors.textSecondary }]}>
@@ -804,9 +807,12 @@ const styles = StyleSheet.create({
   rosterName: { maxWidth: 150, fontSize: 11, fontWeight: '700' },
   videoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, padding: 14, justifyContent: 'center' },
   pinnedVideoTile: { width: '100%', maxWidth: 760, minHeight: 260, maxHeight: 440, alignSelf: 'center', borderWidth: 2, borderRadius: 20, overflow: 'hidden', marginHorizontal: 14, marginTop: 10 },
+  compactPinnedVideoTile: { minHeight: 176, maxHeight: 280 },
   pinLabel: { position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(8,11,24,0.78)' },
   pinLabelText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
   videoTile: { width: '47%', minWidth: 145, aspectRatio: 9 / 16, maxHeight: 330, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  compactVideoTile: { maxHeight: 250 },
+  compactPlaceholderTile: { maxHeight: 250 },
   videoElement: { flex: 1, width: '100%', minHeight: 180 },
   videoName: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
   videoNameText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
