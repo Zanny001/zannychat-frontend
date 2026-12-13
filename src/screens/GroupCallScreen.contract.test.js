@@ -234,7 +234,7 @@ test('direct private audio displays a measured connection grade and does not aff
   assert.ok(screen.includes('Fair connection'));
   assert.ok(screen.includes('Poor connection'));
   assert.ok(screen.includes('Measuring connection'));
-  assert.ok(screen.includes('setQualitySummary(sample)'));
+  assert.ok(screen.includes("setQualitySummary(room.state === 'connected' ? sample : null)"));
   assert.ok(screen.includes('setQualitySummary(null)'));
   assert.ok(screen.includes('qualityPill:'));
 });
