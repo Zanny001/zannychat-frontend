@@ -105,6 +105,6 @@ test('native auth session restoration is bounded and still allows late auth even
 });
 
 
-test('release CI audits the locked npm dependency graph for high-severity advisories', () => {
-  assert.match(workflow, /npm audit --audit-level=high/);
+test('release CI audits the locked npm dependency graph at the moderate severity threshold', () => {
+  assert.match(workflow, /npm audit --audit-level=moderate/);
 });
