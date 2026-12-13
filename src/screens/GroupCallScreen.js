@@ -35,6 +35,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [moderationState, setModerationState] = useState(null);
   const [moderationSheetVisible, setModerationSheetVisible] = useState(false);
   const [moderationBusy, setModerationBusy] = useState(false);
+  const [hostTransferTargetId, setHostTransferTargetId] = useState(null);
   const cameraSwitchInProgressRef = useRef(false);
   const [connectionState, setConnectionState] = useState('Connecting…');
   const [qualitySummary, setQualitySummary] = useState(null);
@@ -189,6 +190,23 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       await refreshModerationState();
     } catch (_) {
       Alert.alert('Could not update hand', 'Your hand state was not changed. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
+  const transferHost = async () => {
+    if (!hostTransferTargetId) return;
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/host-transfer`, {
+        method: 'POST', body: JSON.stringify({ userId: hostTransferTargetId }),
+      });
+      setHostTransferTargetId(null);
+      setModerationSheetVisible(false);
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Could not transfer host', 'Room ownership was not changed. Please try again.');
     } finally {
       setModerationBusy(false);
     }
@@ -617,6 +635,17 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                         <Ionicons name={isModerator ? 'shield-checkmark' : 'shield-outline'} size={19} color={colors.accent || colors.primary} />
                       </Pressable>
                     ) : null}
+                    {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
+                      <Pressable
+                        disabled={moderationBusy}
+                        onPress={() => setHostTransferTargetId(item.user_id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Transfer host to ${displayName}`}
+                        style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
+                      >
+                        <Ionicons name="swap-horizontal" size={20} color={colors.accent || colors.primary} />
+                      </Pressable>
+                    ) : null}
                   </View>
                 );
               }}
@@ -627,6 +656,15 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           </View>
         </View>
       </Modal>
+      <ConfirmActionModal
+        visible={Boolean(hostTransferTargetId)}
+        title="Transfer host role?"
+        message="You will become a moderator. The selected participant will become the host and take control of room management."
+        confirmLabel="Transfer host"
+        cancelLabel="Keep host"
+        onCancel={() => setHostTransferTargetId(null)}
+        onConfirm={transferHost}
+      />
       <Modal
         visible={audioOutputPickerVisible}
         transparent
