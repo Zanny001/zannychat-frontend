@@ -223,6 +223,24 @@ export function subscribeToIncomingCalls(userId, onCall) {
   return () => { supabase.removeChannel(channel).catch(() => {}); };
 }
 
+export async function getCallParticipantProfile(userId) {
+  const fallback = { name: 'ZannyChat contact', avatarColor: '#6C5CE7', avatarUrl: null };
+  if (!userId || !SUPABASE_ENABLED || !supabase) return fallback;
+  try {
+    const { data, error } = await supabase.rpc('get_conversation_profile_directory', { p_user_ids: [userId] });
+    if (error) return { ...fallback, name: await getCallParticipantName(userId).catch(() => fallback.name) };
+    const profiles = await resolveProfileAvatarUrls(data || []);
+    const profile = profiles.find((item) => item.id === userId) || {};
+    return {
+      name: profile.name || fallback.name,
+      avatarColor: profile.avatar_color || profile.avatarColor || fallback.avatarColor,
+      avatarUrl: profile.avatarUrl || profile.avatar_url || null,
+    };
+  } catch (_) {
+    return { ...fallback, name: await getCallParticipantName(userId).catch(() => fallback.name) };
+  }
+}
+
 export async function getCallParticipantName(userId) {
   requireCalls();
   const { data, error } = await supabase.from('profiles').select('name,avatar_color').eq('id', userId).maybeSingle();
