@@ -1109,3 +1109,12 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - Ported the unique withdrawal validation/history improvements from #402 onto a new current-main branch and opened draft PR #418. It adds strict two-decimal amount validation, safe available-balance verification, minimum-withdrawal checks, and provider reference/failure/completion details in payout history.
 - PR #418 exact-head quality and advanced workflows are running. Its advanced dependency-audit job reports the same css-what advisory set; no merge until resolved.
 - Current open PRs: frontend #417, #416, #415, #418; backend #347; admin #56. The old admin docs PRs #29/#24 and frontend PR #402 are closed as superseded. Frontend #400 and #405 are merged to main.
+
+
+### Main/production alignment — 2026-12-13
+
+- Frontend `main` is at `900fb2b931f2c499d4c166307bc04671f26865d7` after PRs #400 and #405 merged.
+- Latest Vercel production deployment inspected is READY but still serves `3036896c6cb0dbae60b4798d3d38421084f140e9`, which is two commits behind current `main` and does not include those merged commits. Do not claim those main-branch changes are live.
+- No new production promotion was attempted: the current dependency audit fails on the three moderate css-what advisories and Vercel preview/build checks are returning `build-rate-limit`.
+- PR #417 current exact code head `f6fbf2945666b5737a4beda3d35964b5668acefe`: Premium frontend quality passed; advanced client-quality (Android Kotlin compile, iOS prebuild/export) passed; configured bundle-exposure scan passed; dependency audit failed on css-what. Vercel preview failed with build-rate-limit.
+- PR #418 current exact head `7c9496d1cd6bfa45df392710d64a502e1f0f1dc7`: frontend-quality passed; advanced dependency audit failed on css-what; native compile and production bundle export were still running at the last checkpoint.
