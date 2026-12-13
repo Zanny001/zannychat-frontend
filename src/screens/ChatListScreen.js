@@ -693,10 +693,8 @@ export default function ChatListScreen({ navigation }) {
 
 
 
-      {/* Long-press actions — the audit noted favoriting was
-          long-press-only with zero visible hint; the sheet now also
-          carries mute & archive, and the empty state names the
-          gesture outright. */}
+      {/* The action sheet is reachable from the visible row overflow and
+          the retained long-press shortcut. */}
       <ActionSheet
         visible={Boolean(sheetFor)}
         title={sheetFor?.participant?.name}
@@ -729,7 +727,7 @@ export default function ChatListScreen({ navigation }) {
                   onPress: () => {
                     const conversation = sheetFor;
                     setSheetFor(null);
-                    setTimeout(() => confirmDeleteConversation(conversation), 250);
+                    confirmDeleteConversation(conversation);
                   },
                 },
               ]
