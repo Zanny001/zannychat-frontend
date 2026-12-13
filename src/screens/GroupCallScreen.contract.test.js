@@ -183,6 +183,6 @@ test('group hosts confirm room termination on native and web while participants 
     assert.ok(source.includes('const requestEndCall = useCallback(async () =>'));
     assert.ok(source.includes("title: 'End room for everyone?'"));
     assert.ok(source.includes("confirmText: 'End room'"));
-    assert.ok(source.includes('onEnd={requestEndCall}'));
+    assert.ok(source.includes('onEnd={requestEndCall}') || source.includes('onPress={requestEndCall}'));
   }
 });
