@@ -28,3 +28,9 @@ test('room invite search excludes already joined participants using the authenti
   assert.match(source, /\/group-calls\/.*\/participants/);
   assert.match(source, /activeParticipantIds/);
 });
+
+
+test('call invite search errors and successful invitations are announced accessibly', () => {
+  assert.match(source, /errorText \? <Text accessibilityRole="alert"/);
+  assert.match(source, /successText \? <Text accessibilityLiveRegion="polite"/);
+});
