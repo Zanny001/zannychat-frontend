@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-// The app has exactly one deliberate animation — the Knot mark drawing
-// itself in on the onboarding screen. This is what lets that respect
-// a person's OS-level "reduce motion" setting instead of ignoring it.
+// Shared motion preference for brand and interaction animations. Keep every
+// nonessential motion effect responsive to the OS-level "reduce motion" setting.
 export function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
 
