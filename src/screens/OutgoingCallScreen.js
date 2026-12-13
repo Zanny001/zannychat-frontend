@@ -81,7 +81,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
       <View style={styles.top}>
         <View style={[styles.brandMark, { backgroundColor: colors.primary, shadowColor: colors.primary }]}><Ionicons name="chatbubbles" size={19} color={colors.onPrimary} /></View>
         <Text style={[typography.heading, styles.brand, { color: colors.textPrimary }]}>ZannyChat</Text>
-        <View style={styles.secure}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.caption, styles.secureText, { color: colors.textSecondary }]}>Encrypted media transport</Text></View>
+        <View style={styles.secure}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.caption, styles.secureText, { color: colors.textSecondary }]}>Private call invitation</Text></View>
       </View>
       <View style={[styles.person, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
         <View style={[styles.avatarRing, { borderColor: hexToRgba(colors.primary, 0.42), backgroundColor: hexToRgba(colors.surface, 0.55), shadowColor: colors.primary }]}><Avatar name={participantName} color={avatarColor} imageUrl={avatarUrl} size={112} /></View>
@@ -97,14 +97,14 @@ export default function OutgoingCallScreen({ route, navigation }) {
         </TouchableOpacity>
         <Text style={[typography.small, styles.cancelLabel, { color: colors.textSecondary }]}>Cancel call</Text>
       </View>
-      <Text style={[typography.small, styles.footer, { color: colors.textSecondary }]}>Your microphone and camera stay off until the other person answers.</Text>
+      <Text style={[typography.small, styles.footer, { color: colors.textSecondary }]}>{callType === 'video' ? 'Your microphone and camera stay off until the other person answers.' : 'Your microphone stays off until the other person answers.'}</Text>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, paddingHorizontal: 26, overflow: 'hidden' },
-  glow: { position: 'absolute', top: 140, left: -90, right: -90, height: 340, borderRadius: 220 },
+  glow: { position: 'absolute', top: 176, left: -70, right: -70, height: 220, borderRadius: 140 },
   top: { alignItems: 'center', paddingTop: 28, gap: 8 },
   brandMark: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   brand: { letterSpacing: 0.3 },
@@ -116,8 +116,8 @@ const styles = StyleSheet.create({
   kind: { marginTop: 9 },
   status: { marginTop: 13 },
   countdown: { marginTop: 10 },
-  actions: { alignItems: 'center', alignSelf: 'center', width: '100%', paddingVertical: 18, paddingBottom: 20, borderWidth: 1, borderRadius: 30 },
-  cancelButton: { width: 80, height: 80, borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 280, paddingHorizontal: 24, paddingVertical: 14, paddingBottom: 16, borderWidth: 1, borderRadius: 26 },
+  cancelButton: { width: 68, height: 68, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   cancelLabel: { marginTop: 10 },
   footer: { textAlign: 'center', paddingBottom: 18 },
 });
