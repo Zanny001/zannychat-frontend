@@ -25,7 +25,7 @@ test('group audio/video routes support minimize, restore and host-aware leave/en
     assert.ok(source.includes("DeviceEventEmitter.emit('zannychat:call-mini-player'"));
     assert.ok(source.includes("navigation.push('Main')"));
     assert.ok(source.includes("'zannychat:call-mini-player-end'"));
-    assert.ok(source.includes('endLabel: canEnd ?'));
+    assert.ok(source.includes("endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call')"));
     assert.ok(source.includes('StackActions.pop'));
     assert.ok(source.includes('useRef(wasMinimized)'));
   }
