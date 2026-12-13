@@ -164,7 +164,7 @@ export async function listActiveStatuses() {
   const rows = filterVisibleStatusRows(data || [], userId, [...mutedOwners], [...excludedOwners], selectedStatusIds);
   const collaborationPermissions = new Map();
   const collaborationEnabled = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
-  if (userId) {
+  if (userId && collaborationEnabled) {
     try {
       const { data: permissionRows, error: permissionError } = await supabase.rpc('list_my_status_collaboration_permissions');
       if (!permissionError) {
