@@ -12,5 +12,7 @@ test('incoming call identity resolves the permitted caller avatar and keeps a sa
   assert.ok(calls.includes("name: 'ZannyChat contact'"));
   assert.ok(navigator.includes('getCallParticipantProfile(incoming.caller_id)'));
   assert.ok(navigator.includes('avatarUrl: callerProfile.avatarUrl'));
+  assert.ok(navigator.includes('avatarUrl: participantProfile.avatarUrl'));
+  assert.ok(navigator.includes('getCallParticipantProfile(call.caller_id)'));
   assert.ok(incoming.includes('imageUrl={avatarUrl}'));
 });
