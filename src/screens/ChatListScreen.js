@@ -585,6 +585,15 @@ export default function ChatListScreen({ navigation }) {
             </TouchableOpacity>
           );
           })}
+          <TouchableOpacity
+            onPress={() => navigation.navigate('ChatFolders')}
+            accessibilityRole="button"
+            accessibilityLabel="Manage chat folders"
+            style={{ minHeight: compactVerticalLayout ? 44 : 48, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: hexToRgba(colors.surface, 0.6), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}
+          >
+            <Ionicons name="folder-open-outline" size={15} color={colors.primary} />
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>Manage</Text>
+          </TouchableOpacity>
         </ScrollView>
       </View>
 
