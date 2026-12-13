@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, RefreshControl, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { AppState, View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, RefreshControl, ScrollView, ActivityIndicator, Modal, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -40,6 +40,8 @@ const PAGE_SIZE = 50;
 export default function ChatListScreen({ navigation }) {
   const { colors, mood, spacing, typography, radii, layout } = useTheme();
   const tabBarHeight = useBottomTabBarHeight();
+  const { height: viewportHeight } = useWindowDimensions();
+  const compactVerticalLayout = viewportHeight < 720;
   const [conversations, setConversations] = useState([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -453,13 +455,13 @@ export default function ChatListScreen({ navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ flex: 1, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
-      <View style={[styles.header, { paddingHorizontal: spacing.md }]}>
+      <View style={[styles.header, { paddingHorizontal: spacing.md }, compactVerticalLayout && { minHeight: 64, marginBottom: 6 }]}>
         <View style={styles.titleRow}>
           <Knot size={30} signalColor={mood.signal} threadColor={mood.thread} strokeWidth={5} />
           <View style={styles.brandCopy}>
             <Text numberOfLines={1} style={[typography.small, styles.brandEyebrow, { color: colors.warning }]}>YOUR SPACE</Text>
             <Text numberOfLines={1} style={[typography.title, { color: colors.textPrimary }]}>Chats</Text>
-            <Text numberOfLines={1} style={[typography.small, styles.brandSubtitle, { color: colors.textSecondary }]}>Your people, close.</Text>
+            {!compactVerticalLayout ? <Text numberOfLines={1} style={[typography.small, styles.brandSubtitle, { color: colors.textSecondary }]}>Your people, close.</Text> : null}
           </View>
         </View>
         <View style={styles.headerActions}>
@@ -501,20 +503,20 @@ export default function ChatListScreen({ navigation }) {
         </View>
       ) : null}
 
-      <View style={{ marginBottom: spacing.sm }}>
-        <View style={styles.storyHeading}>
+      <View style={{ marginBottom: compactVerticalLayout ? spacing.xs : spacing.sm }}>
+        <View style={[styles.storyHeading, compactVerticalLayout && { marginBottom: 5 }]}>
           <View style={{ gap: 1 }}>
             <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Moments</Text>
-            <Text style={[typography.small, { color: colors.textSecondary, fontSize: 10, letterSpacing: 1.05 }]}>FROM YOUR CIRCLE</Text>
+            {!compactVerticalLayout ? <Text style={[typography.small, { color: colors.textSecondary, fontSize: 10, letterSpacing: 1.05 }]}>FROM YOUR CIRCLE</Text> : null}
           </View>
           <TouchableOpacity onPress={() => navigation.navigate('Updates')} accessibilityRole="button" accessibilityLabel="See all moments" style={{ minHeight: 48, paddingHorizontal: 8, justifyContent: 'center' }}>
             <Text style={[typography.small, { color: colors.primary, letterSpacing: 0.7 }]}>VIEW ALL</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storyTray}>
-          <TouchableOpacity onPress={() => navigation.navigate('Updates')} accessibilityRole="button" accessibilityLabel="Add or view your story" style={styles.storyItem}>
-            <View style={[styles.storyRing, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Avatar name={ownProfile?.name || "You"} color={ownProfile?.avatarColor || colors.primary} imageUrl={ownProfile?.avatarUrl || ownProfile?.avatar_url} size={52} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.storyTray, compactVerticalLayout && { gap: 10 }]}>
+          <TouchableOpacity onPress={() => navigation.navigate('Updates')} accessibilityRole="button" accessibilityLabel="Add or view your story" style={[styles.storyItem, compactVerticalLayout && { width: 56 }]}>
+            <View style={[styles.storyRing, compactVerticalLayout && { width: 54, height: 54, borderRadius: 27 }, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Avatar name={ownProfile?.name || "You"} color={ownProfile?.avatarColor || colors.primary} imageUrl={ownProfile?.avatarUrl || ownProfile?.avatar_url} size={compactVerticalLayout ? 44 : 52} />
               <View style={[styles.storyAdd, { backgroundColor: colors.primary, borderColor: colors.background }]}>
                 <Ionicons name="add" size={14} color={colors.onPrimary} />
               </View>
@@ -522,10 +524,10 @@ export default function ChatListScreen({ navigation }) {
             <Text numberOfLines={1} style={[typography.small, { color: colors.textSecondary, marginTop: 6 }]}>Your story</Text>
           </TouchableOpacity>
           {storyGroups.filter((group) => !group.isOwn).map((group) => (
-            <TouchableOpacity key={group.userId} onPress={() => navigation.navigate('Updates', { userId: group.userId })} accessibilityRole="button" accessibilityLabel={`Open moments from ${group.name}`} style={styles.storyItem}>
-              <View style={[styles.storyRing, { borderColor: group.unseenCount > 0 ? colors.primary : colors.border, backgroundColor: group.unseenCount > 0 ? hexToRgba(colors.primary, 0.16) : colors.surface }]}>
-                <View style={[styles.storyInnerRing, { borderColor: colors.background }]}>
-                  <Avatar name={group.name} color={group.avatarColor || colors.accent} imageUrl={group.avatarUrl} online={onlineIds.has(group.userId) ? true : undefined} size={52} />
+            <TouchableOpacity key={group.userId} onPress={() => navigation.navigate('Updates', { userId: group.userId })} accessibilityRole="button" accessibilityLabel={`Open moments from ${group.name}`} style={[styles.storyItem, compactVerticalLayout && { width: 56 }]}>
+              <View style={[styles.storyRing, compactVerticalLayout && { width: 54, height: 54, borderRadius: 27 }, { borderColor: group.unseenCount > 0 ? colors.primary : colors.border, backgroundColor: group.unseenCount > 0 ? hexToRgba(colors.primary, 0.16) : colors.surface }]}>
+                <View style={[styles.storyInnerRing, compactVerticalLayout && { borderRadius: 25 }, { borderColor: colors.background }]}>
+                  <Avatar name={group.name} color={group.avatarColor || colors.accent} imageUrl={group.avatarUrl} online={onlineIds.has(group.userId) ? true : undefined} size={compactVerticalLayout ? 44 : 52} />
                 </View>
               </View>
               <Text numberOfLines={1} style={[typography.small, { color: colors.textSecondary, marginTop: 6 }]}>{group.name}</Text>
@@ -534,9 +536,9 @@ export default function ChatListScreen({ navigation }) {
         </ScrollView>
       </View>
 
-      <View style={{ paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
+      <View style={{ paddingHorizontal: spacing.md, marginBottom: compactVerticalLayout ? spacing.xs : spacing.sm }}>
         <GlassCard noPadding intensity={28} tintAlpha={0.42} glow>
-          <View style={styles.searchBar}>
+          <View style={[styles.searchBar, compactVerticalLayout && { minHeight: 44 }]}>
             <Ionicons name="search" size={16} color={colors.textSecondary} />
             <TextInput
               value={query}
@@ -550,7 +552,7 @@ export default function ChatListScreen({ navigation }) {
         </GlassCard>
       </View>
 
-      <View style={{ flexGrow: 0, flexShrink: 0, marginBottom: spacing.sm }}>
+      <View style={{ flexGrow: 0, flexShrink: 0, marginBottom: compactVerticalLayout ? spacing.xs : spacing.sm }}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -569,6 +571,7 @@ export default function ChatListScreen({ navigation }) {
               <View
                 style={[
                   styles.filterPill,
+                  compactVerticalLayout && { minHeight: 44 },
                   {
                     backgroundColor: active ? colors.primary : hexToRgba(colors.surface, 0.6),
                     borderColor: active ? colors.primary : colors.border,
