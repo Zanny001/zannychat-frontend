@@ -169,3 +169,10 @@ Implemented source slices now include:
 5. Verify the deployed production SHA and run post-deployment smoke tests.
 
 No backend schema/API migration is included in this frontend slice. Existing Supabase, backend call and LiveKit contracts remain the source of truth. The mini-player and screen changes are source-implemented but are not yet claimed as device-verified or production-accepted.
+
+
+## 10. Private-call audio routing refinement — 2026-12-13
+
+Native private audio/video calls now expose a dedicated **Audio output** control in addition to the quick Speaker/Earpiece toggle. iOS opens the system audio-route picker; Android queries available outputs and offers the available speaker/phone-earpiece choices. This keeps Bluetooth and other system-managed routes under the operating system's route policy rather than inventing app-side device selection. Failure to load or activate a route is surfaced with an explicit retryable message. The behavior is covered by a source contract test.
+
+**Verification caveat:** this source change is not device-accepted. Real iOS Bluetooth/AirPlay and Android Bluetooth/earpiece/speaker switching must be verified on physical devices before the milestone is accepted.
