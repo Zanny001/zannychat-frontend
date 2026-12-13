@@ -97,7 +97,7 @@ export async function collectLiveKitCallQualitySample(room, { platform = 'unknow
 }
 
 export function getCallQualityGrade(sample) {
-  if (!sample || sample.connectionState !== 'connected' || sample.iceState === 'failed') return 'unknown';
+  if (!sample || sample.connectionState !== 'connected' || sample.iceState !== 'connected') return 'unknown';
   const metrics = [sample.rttMs, sample.jitterMs, sample.packetLossPct].filter((value) => Number.isFinite(value) && value >= 0);
   if (metrics.length < 2) return 'unknown';
   if ((Number.isFinite(sample.rttMs) && sample.rttMs > 300)
