@@ -72,7 +72,7 @@ import LivePayoutReviewScreen from '../screens/LivePayoutReviewScreen';
 import LiveRewardPolicyAdminScreen from '../screens/LiveRewardPolicyAdminScreen';
 import LiveSparkCatalogueAdminScreen from '../screens/LiveSparkCatalogueAdminScreen';
 import { supabase, SUPABASE_ENABLED } from '../services/supabaseClient';
-import { getCallParticipantName, getCallSessionById, subscribeToIncomingCalls, updateCallStatus } from '../services/calls';
+import { getCallParticipantProfile, getCallSessionById, subscribeToIncomingCalls, updateCallStatus } from '../services/calls';
 import { clearNativeCallMapping, getNativeCallMapping, initializeNativeCallSystem, reportIncomingCallIfNeeded, reportNativeCallEnded } from '../services/nativeCallSystem';
 import { completeGoogleOAuthCallback } from '../services/googleAuth';
 import { takePendingAuthRoute } from './pendingAuthRoute';
@@ -379,7 +379,8 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
       // cannot race and open duplicate incoming-call screens.
       incomingIdsRef.current.add(incoming.id);
       try {
-        const callerName = await getCallParticipantName(incoming.caller_id);
+        const callerProfile = await getCallParticipantProfile(incoming.caller_id);
+        const callerName = callerProfile.name;
         const nativeCallId = Platform.OS === 'web' ? null : await reportIncomingCallIfNeeded(incoming, callerName);
         if (!active || incoming.callee_id !== activeUserId) {
           incomingIdsRef.current.delete(incoming.id);
@@ -388,7 +389,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
         if (incomingIdsRef.current.size > 50) {
           incomingIdsRef.current.delete(incomingIdsRef.current.values().next().value);
         }
-        const params = { call: incoming, participantName: callerName, ...(nativeCallId ? { nativeCallId } : {}) };
+        const params = { call: incoming, participantName: callerName, avatarColor: callerProfile.avatarColor, avatarUrl: callerProfile.avatarUrl, ...(nativeCallId ? { nativeCallId } : {}) };
 
         if (Platform.OS === 'web' && typeof window !== 'undefined' &&
             typeof Notification !== 'undefined' && Notification.permission === 'granted' &&
