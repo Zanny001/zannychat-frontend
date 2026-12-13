@@ -934,7 +934,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               <View>
                 <Text style={[typography.title, { color: colors.textPrimary }]}>Participants</Text>
                 <Text style={[typography.small, { color: colors.textSecondary, marginTop: 4 }]}>
-                  {moderationState?.participants?.length || 0}{moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} connected · host and hand-raise status
+                  {moderationState?.participants?.length || 0}{moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} connected · {moderationState?.participants?.filter((entry) => entry.hand_raised_at).length || 0} hands raised
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setModerationSheetVisible(false)} accessibilityRole="button" accessibilityLabel="Close participants" style={styles.modalClose}>
