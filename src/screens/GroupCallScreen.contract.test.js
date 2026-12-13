@@ -327,3 +327,11 @@ test('native and web group audio use one responsive participant constellation in
   assert.ok(screen.includes('{isVideo ? ('));
   assert.ok(web.includes('{!directCallId && isVideoMode ? ('));
 });
+
+test('native and web group-call dismiss and sheet controls meet the 48-point target', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(screen.includes('minimizeButton: { width: 48, height: 48'));
+  assert.ok(screen.includes('audioPickerClose: { width: 48, height: 48'));
+  assert.ok(web.includes('minimizeButton: { width: 48, height: 48'));
+  assert.ok(web.includes('modalClose: { width: 48, height: 48'));
+});
