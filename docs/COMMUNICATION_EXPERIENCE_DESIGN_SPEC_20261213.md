@@ -138,11 +138,34 @@ A slice is accepted only when all applicable checks pass:
 | Regression | Existing auth, chat, LIVE, status, calls, push and navigation contracts remain green |
 | Release | Exact-head CI, platform exports/builds, reviewed merge, deployed SHA and production smoke evidence |
 
-## 9. Current checkpoint and next action
+## 9. Current implementation checkpoint — 2026-12-13
 
-- Frontend main observed at `3036896c6cb0dbae60b4798d3d38421084f140e9`.
-- Frontend PR #416 and backend PR #347 are active draft Status work and must remain untouched by this milestone.
-- Existing chat screen: `src/screens/ChatScreen.js`; direct call screens: `src/screens/IncomingCallScreen.js`, `src/screens/OutgoingCallScreen.js`, `src/screens/CallScreen.js`; group call screen: `src/screens/GroupCallScreen.js`; call history: `src/screens/CallHistoryScreen.js`; navigation: `src/navigation/AppNavigator.js`; call service: `src/services/calls.js`.
-- Existing call infrastructure includes Supabase call sessions, backend notification/reconciliation, native call integration and LiveKit group rooms. Do not replace without evidence.
-- Existing chat has outbox/retry, receipts, attachments, voice notes, reactions, pins, drafts, saved messages, history restore and account-aware behavior. Do not rebuild these from scratch.
-- **Next action:** complete the file-by-file source audit and update the canonical delivery register with a dated communication milestone checkpoint before the first functional source change.
+**Active implementation:** frontend PR #417, branch `feat/crown-aurora-communication-experience-20261213`. The branch is 131 commits ahead of frontend `main`, zero commits behind, with 30 changed files at the latest recorded comparison. Do not treat this as merged or deployed.
+
+Implemented source slices now include:
+- Chat conversation header identity/presence improvements, theme-aware message rows and responsive attachment/action-sheet presentation.
+- Responsive native group-video participant grid, real active-speaker emphasis, complete participant representation when cameras/tracks are unavailable, privacy-safe participant display names and participant pin controls.
+- Private-video self-view sizing and camera-off placeholder behavior on native and web.
+- Responsive web group-call tiles and web active-speaker subscription lifecycle.
+- A persistent app-level call mini-player for native and web private/group calls. It keeps the original call route/media session mounted while users navigate, restores the same session, preserves the current app route when a minimized call ends, and handles private-to-group upgrades. Group hosts receive a confirmation before ending a room for everyone; non-hosts leave the room.
+- Incoming caller avatar resolution through the viewer-scoped `get_conversation_profile_directory` RPC, including realtime and native-answer handoffs.
+- Contract tests for the new UI, privacy, responsive layouts, mini-player lifecycle and incoming profile handoff.
+
+**Latest exact-head automated evidence (head `c6aa4a2e06dfef6a2c63a61fa82831f4ad1c0434`):**
+- Premium status and LIVE quality workflow #49044072634: frontend-quality passed, including web and Android Expo exports, unit/contract tests, call-recovery tests, native call-receiver tests, release audit, contract audit and integrity audit.
+- Advanced calling client checks workflow #49044072625: pending at the time of this checkpoint. Android native Kotlin compilation, iOS prebuild/export and production bundle-exposure audit must complete on the final exact head before merge.
+- Dependency audit passed on the preceding complete advanced-check checkpoint. Do not carry that result forward if the head changes without a fresh exact-head run.
+
+**Deployment gate:**
+- Vercel's GitHub check currently reports `build-rate-limit` for the latest branch head. The most recent READY Vercel preview is for earlier commit `230d8a956dc5a95bc2fa07715cf69ba9f4216d7a`, not the current head. It is not valid final-preview evidence.
+- No merge to `main`, production deployment, database migration or production configuration change has occurred.
+- Wait for Vercel to produce a READY preview for the exact final head; do not promote the older preview.
+
+**Still required before declaring the milestone complete:**
+1. Finish advanced native compilation, iOS prebuild/export and bundle-exposure checks on the exact final head.
+2. Obtain a READY Vercel preview for that exact head and inspect it.
+3. Perform physical-device and two-account verification: private audio/video, group audio/video, participant join/leave, camera-off, Bluetooth/audio routing, network recovery, minimize/restore, Android back, incoming-call interruption, orientation and accessibility.
+4. Review PR #417's final diff and merge cleanly to `main` only after required checks are green.
+5. Verify the deployed production SHA and run post-deployment smoke tests.
+
+No backend schema/API migration is included in this frontend slice. Existing Supabase, backend call and LiveKit contracts remain the source of truth. The mini-player and screen changes are source-implemented but are not yet claimed as device-verified or production-accepted.
