@@ -615,7 +615,7 @@ export default function CallScreen({ route, navigation }) {
       }
       Alert.alert('Audio output', 'Choose where call audio should play.', [
         ...choices.map((output) => ({
-          text: labels[output] || output.replace(/[_-]/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase()),
+          text: labels[output] || output.replace(/[_-]/g, ' '),
           onPress: async () => {
             try {
               await AudioSession.selectAudioOutput(output);
