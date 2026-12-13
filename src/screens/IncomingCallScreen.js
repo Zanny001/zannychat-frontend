@@ -155,7 +155,7 @@ export default function IncomingCallScreen({ route, navigation }) {
         </View>
         {answerError ? <Text accessibilityRole="alert" style={[typography.small, styles.answerError, { color: colors.danger }]}>{answerError}</Text> : null}
       </View>
-      <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border }]}>
+      <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border, shadowColor: colors.shadow }]}>
         <TouchableOpacity onPress={decline} disabled={busy} accessibilityRole="button" accessibilityLabel="Decline call" style={[styles.action, compactLayout && styles.compactAction, styles.decline, { backgroundColor: colors.danger, borderColor: colors.border, shadowColor: colors.danger }]}>
           <Ionicons name="call" size={28} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
           <Text style={[typography.small, styles.actionText, { color: colors.onDanger }]}>Decline</Text>
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   liveDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: {},
   answerError: { textAlign: 'center', marginTop: 14, maxWidth: 300 },
-  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', flexWrap: 'wrap', paddingHorizontal: 20, paddingVertical: 18, paddingBottom: 20, gap: 28, borderWidth: 1, borderRadius: 32, shadowColor: '#000000', shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
+  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', flexWrap: 'wrap', paddingHorizontal: 20, paddingVertical: 18, paddingBottom: 20, gap: 28, borderWidth: 1, borderRadius: 32, shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   action: { width: 92, height: 92, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 7, shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 7 },
   compactAction: { width: 84, height: 84, borderRadius: 28 },
   decline: {},
