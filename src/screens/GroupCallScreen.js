@@ -238,7 +238,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     ? videoParticipants.filter((entry) => entry.participant.identity !== pinnedParticipantId)
     : videoParticipants;
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
-  const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null;
+  const featuredSpeaker = activeSpeaker || (directCall ? participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || null : null);
   const privateAudioQualityGrade = directCall && !isVideo ? getCallQualityGrade(qualitySummary) : null;
   const privateAudioQualityLabel = privateAudioQualityGrade === 'good' ? 'Good connection'
     : privateAudioQualityGrade === 'fair' ? 'Fair connection'
@@ -272,7 +272,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         ) : null}
       </View>
 
-      <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participants.length} connected`}>
+      {isVideo ? (
+        <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participants.length} connected`}>
         <Text style={[styles.rosterEyebrow, typography.caption, { color: colors.textSecondary }]}>IN THE ROOM</Text>
         <View style={styles.rosterChips}>
           {participants.map((participant) => (
@@ -297,6 +298,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           ))}
         </View>
       </View>
+      ) : null}
 
       {(isVideo || tracks.length > 0) ? (
         <>
@@ -396,7 +398,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[styles.speakerStatusText, typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>
-              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'Voice room')}
+              {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'The room is listening')}
             </Text>
           </View>
           <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone in the room can hear you when your microphone is on.'}</Text>
