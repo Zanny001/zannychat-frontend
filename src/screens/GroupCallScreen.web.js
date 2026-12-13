@@ -378,6 +378,21 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     }
   };
 
+  const dismissRaisedHand = async (userId) => {
+    if (!connection?.roomId) return;
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${connection.roomId}/moderation/hand/${encodeURIComponent(userId)}/dismiss`, {
+        method: 'POST',
+      });
+      await refreshModerationState();
+    } catch (_) {
+      setErrorText('The raised-hand request was not dismissed. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
   const updateModeratorRole = async (userId, enabled) => {
     if (!connection?.roomId) return;
     setModerationBusy(true);
@@ -979,6 +994,17 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                         style={styles.modalClose}
                       >
                         <Ionicons name="swap-horizontal" size={20} color={colors.accent || colors.primary} />
+                      </TouchableOpacity>
+                    ) : null}
+                    {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.hand_raised_at && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
+                      <TouchableOpacity
+                        disabled={moderationBusy}
+                        onPress={() => dismissRaisedHand(item.user_id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Dismiss hand raised by ${displayName}`}
+                        style={styles.modalClose}
+                      >
+                        <Ionicons name="hand-left" size={19} color={colors.warning || colors.gold} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
