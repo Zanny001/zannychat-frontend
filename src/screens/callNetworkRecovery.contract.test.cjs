@@ -45,3 +45,11 @@ for (const [platform, source] of [['native', nativeSource], ['web', webSource]])
     assert.match(source, /clearTimeout\(disconnectTimerRef\.current\)/);
   });
 }
+
+
+test('native and web call screens import every navigation action used by call restoration', () => {
+  assert.match(nativeSource, /import \{ CommonActions, StackActions \} from '@react-navigation\/native'/);
+  assert.match(webSource, /import \{ CommonActions, StackActions \} from '@react-navigation\/native'/);
+  assert.match(nativeSource, /navigation\.dispatch\(CommonActions\.reset/);
+  assert.match(nativeSource, /navigation\.dispatch\(StackActions\.pop/);
+});
