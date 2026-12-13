@@ -25,6 +25,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const participants = useParticipants();
   const [, setParticipantMediaRevision] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [audioOutputLabel, setAudioOutputLabel] = useState('Audio');
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [isVideo, setIsVideo] = useState(callType === 'video');
@@ -197,17 +198,30 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         return;
       }
       const outputs = await AudioSession.getAudioOutputs();
-      const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output));
+      const labels = {
+        speaker: 'Speaker',
+        earpiece: 'Phone earpiece',
+        bluetooth: 'Bluetooth',
+        wired_headset: 'Wired headset',
+        headphones: 'Headphones',
+        usb: 'USB audio',
+      };
+      const choices = [...new Set((Array.isArray(outputs) ? outputs : []).filter((output) => typeof output === 'string' && output.length > 0))];
       if (!choices.length) {
         Alert.alert('Audio output', 'No alternate audio output is currently available.');
         return;
       }
-      Alert.alert('Audio output', 'Choose where call audio should play.', [
+      Alert.alert('Audio output', 'Choose an output reported by this device.', [
         ...choices.map((output) => ({
-          text: output === 'speaker' ? 'Speaker' : 'Phone earpiece',
-          onPress: () => AudioSession.selectAudioOutput(output).catch(() => {
-            Alert.alert('Audio output unavailable', 'The selected audio output could not be activated.');
-          }),
+          text: labels[output] || output,
+          onPress: async () => {
+            try {
+              await AudioSession.selectAudioOutput(output);
+              setAudioOutputLabel(labels[output] || 'Audio route');
+            } catch (_) {
+              Alert.alert('Audio output unavailable', 'Your current audio route is unchanged. Try another available output.');
+            }
+          },
         })),
         { text: 'Cancel', style: 'cancel' },
       ]);
@@ -418,7 +432,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           style={({ pressed }) => controlStyle(pressed)}
         >
           <Ionicons name="volume-high-outline" size={23} color={colors.textPrimary} />
-          <Text style={[styles.controlLabel, typography.small, { color: colors.textPrimary }]}>Audio</Text>
+          <Text style={[styles.controlLabel, typography.small, { color: colors.textPrimary }]}>{audioOutputLabel}</Text>
         </Pressable>
         <Pressable
             onPress={toggleCamera}
