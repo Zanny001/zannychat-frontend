@@ -150,7 +150,7 @@ test('chat header collapses call and utility actions before participant names ar
   const header = fs.readFileSync(new URL('../components/Header.js', import.meta.url), 'utf8');
   assert.match(screen, /const compactHeader = windowWidth < 480/);
   assert.match(screen, /const ultraCompactHeader = windowWidth < 380/);
-  assert.match(screen, /ultraCompactHeader \? \[/);
+  assert.match(screen, /compactHeader \? \[/);
   assert.match(screen, /key: 'audio-call'/);
   assert.match(screen, /key: 'video-call'/);
   assert.match(screen, /!ultraCompactHeader && !display\.isGroup/);
