@@ -100,7 +100,7 @@ test('group audio spotlights the actual active speaker with an accessible identi
 
 
 test('native group video grid adapts columns to narrow phones, standard devices and wide screens', () => {
-  assert.ok(screen.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(screen.includes('const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()'));
   assert.ok(screen.includes('const videoColumns = viewportWidth < 360 ? 1 : viewportWidth >= 1000 ? 3 : 2'));
   assert.ok(screen.includes('`group-video-grid-${videoColumns}`'));
   assert.ok(screen.includes('numColumns={videoColumns}'));
@@ -197,4 +197,15 @@ test('native group end confirmation calls the established end handler through a 
   assert.equal(handler.includes('endCall()'), false);
   assert.ok(screen.indexOf('const endCallRef = useRef(null)') > requestStart);
   assert.ok(screen.includes('endCallRef.current = endCall'));
+});
+
+
+test('native and web group video stages compact on short mobile viewports', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('height: viewportHeight'));
+    assert.ok(source.includes('viewportHeight < 760'));
+    assert.ok(source.includes('compactPinned'));
+  }
+  assert.ok(screen.includes('compactViewport && styles.compactTile'));
 });
