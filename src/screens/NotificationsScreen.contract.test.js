@@ -79,3 +79,39 @@ test('quiet hours are synced to the backend using the device timezone', () => {
   assert.match(service, /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/);
   assert.match(screen, /Background message and support notifications remain visible but are sent silently during quiet hours/);
 });
+
+test('Status replies and reactions have separate device preferences and foreground controls', () => {
+  const prefs = fs.readFileSync(new URL('../services/notificationPrefs.js', import.meta.url), 'utf8');
+  assert.match(prefs, /statusRepliesEnabled: true/);
+  assert.match(prefs, /statusReactionsEnabled: true/);
+  assert.match(screen, /STATUS_ACTIVITY_NOTIFICATIONS_ENABLED \? \(/);
+  assert.match(screen, /label="Status replies"/);
+  assert.match(screen, /label="Status reactions"/);
+  assert.match(screen, /statusRepliesEnabled/);
+  assert.match(screen, /statusReactionsEnabled/);
+  assert.match(screen, /statusRepliesEnabled', 'statusReactionsEnabled/);
+  assert.match(service, /STATUS_ACTIVITY_NOTIFICATIONS_ENABLED \? \{/);
+  assert.match(service, /status_replies_enabled: prefs\.statusRepliesEnabled !== false/);
+  assert.match(service, /status_reactions_enabled: prefs\.statusReactionsEnabled !== false/);
+});
+
+test('Status activity notification taps open Updates and deduplicate by status and activity type', () => {
+  assert.match(service, /statusActivityId/);
+  assert.match(service, /status:\$\{data\.type\}:\$\{statusActivityId\}/);
+  assert.match(service, /navigationRef\.navigate\('StatusUpdates', \{ statusNotification: data \}\)/);
+  assert.match(service, /setNotificationChannelAsync\('status'/);
+  assert.match(service, /setNotificationChannelAsync\('status-silent'/);
+});
+
+
+test('Status collaboration invitations have a separate local and server-side notification preference', () => {
+  const prefs = fs.readFileSync(new URL('../services/notificationPrefs.js', import.meta.url), 'utf8');
+  assert.match(prefs, /statusCollaborationInvitesEnabled: true/);
+  assert.match(screen, /STATUS_COLLABORATION_ENABLED \? \(/);
+  assert.match(screen, /label="Status collaboration invites"/);
+  assert.match(screen, /statusCollaborationInvitesEnabled/);
+  assert.match(screen, /statusCollaborationInvitesEnabled', 'quietHoursEnabled/);
+  assert.match(service, /STATUS_COLLABORATION_ENABLED \? \{/);
+  assert.match(service, /status_collaboration_invites_enabled: prefs\.statusCollaborationInvitesEnabled !== false/);
+  assert.match(service, /isStatusCollaborationInvite = notificationType === 'status_collaboration_invitation'/);
+});
