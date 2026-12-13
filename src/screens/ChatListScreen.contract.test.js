@@ -164,3 +164,15 @@ test('custom folder management is discoverable directly from the inbox filter ra
   assert.match(screen, /accessibilityLabel="Manage chat folders"/);
   assert.match(screen, /folder-open-outline/);
 });
+
+
+test('chat deletion confirmation actions keep comfortable 48-point touch targets', () => {
+  const cancelStart = screen.indexOf('accessibilityLabel="Cancel delete chat"');
+  const confirmStart = screen.indexOf('accessibilityLabel="Confirm delete chat"');
+  assert.ok(cancelStart >= 0 && confirmStart > cancelStart);
+  const dialogActions = screen.slice(cancelStart - 500, confirmStart + 500);
+  assert.match(dialogActions, /minHeight: 48/);
+  assert.match(dialogActions, /minWidth: 88/);
+  assert.match(dialogActions, /minWidth: 112/);
+  assert.match(dialogActions, /disabled={deleting}/);
+});
