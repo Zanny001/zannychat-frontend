@@ -488,7 +488,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'The room is listening')}
             </Text>
           </View>
-          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone in the room can hear you when your microphone is on.'}</Text>
+          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.'}</Text>
           {!directCall ? (
             <FlatList
               horizontal
