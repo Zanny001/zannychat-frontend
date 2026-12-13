@@ -330,3 +330,14 @@ The following areas remain product requirements, not shipped capabilities: archi
 
 - Public discovery opt-in is centralized in the Status privacy centre, with explicit explanation of public visibility, block/exclusion precedence and the effect of disabling discovery. The feed shelf links to that single control rather than duplicating switches.
 - Public Status viewer reports are available even when the older contact-Status report rollout flag is off, so public discovery always has a report path into the existing safety/admin queue.
+
+
+## Deferred schema rollout gates — 2026-12-13
+
+The initial production Status migration rollout intentionally excludes the later collaboration and verified-publisher/community-share schemas. Their client entry points therefore remain hidden unless the matching Expo public build flags are explicitly set to `true` after the corresponding backend migrations are applied:
+
+- `EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED=true` pairs with backend `STATUS_COLLABORATION_ENABLED=true` and migration `20261212153628_status_collaboration_invites.sql`.
+- `EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED=true` pairs with backend `STATUS_VERIFIED_PUBLISHER_ENABLED=true` and migration `20261212225742_status_verified_publisher_and_community_shares.sql`.
+- `EXPO_PUBLIC_STATUS_ACTIVITY_PUSH_OUTBOX_ENABLED` is not a client feature flag; the backend-only outbox worker requires `STATUS_ACTIVITY_PUSH_OUTBOX_ENABLED=true` after migration `20261212231517_status_activity_push_outbox.sql`.
+
+Absent flags default to disabled. The ordinary Status feed remains available without issuing collaboration permission RPCs. Do not enable the client or server flags before the paired migration and production smoke checks.
