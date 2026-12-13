@@ -4,11 +4,10 @@ import { readFileSync } from 'node:fs';
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('chat header progressively hides secondary actions before the title is crowded', () => {
+test('chat header moves direct-call actions into conversation options before the participant title is crowded', () => {
   const chat = source('./ChatScreen.js');
   assert.match(chat, /const compactHeader = windowWidth < 480/);
-  assert.match(chat, /const ultraCompactHeader = windowWidth < 380/);
-  assert.match(chat, /!ultraCompactHeader && !display\.isGroup/);
+  assert.match(chat, /!compactHeader && !display\.isGroup/);
   assert.match(chat, /!compactHeader && <TouchableOpacity/);
 });
 
@@ -29,4 +28,14 @@ test('chat message bubbles constrain long text and wrap delivery metadata withou
   assert.match(bubble, /maxWidth: '76%', minWidth: 0/);
   assert.match(bubble, /metaRow: \{[^}]*flexWrap: 'wrap'/);
   assert.match(bubble, /fileRow: \{[^}]*minWidth: 0,[^}]*maxWidth: '100%'/);
+});
+
+
+test('compact chat headers preserve direct and group calling through the conversation overflow menu', () => {
+  const chat = source('./ChatScreen.js');
+  assert.match(chat, /\.\.\.\(compactHeader \? \[/);
+  assert.match(chat, /key: 'audio-call'/);
+  assert.match(chat, /key: 'video-call'/);
+  assert.match(chat, /!compactHeader && !display\.isGroup/);
+  assert.match(chat, /!compactHeader && display\.isGroup/);
 });
