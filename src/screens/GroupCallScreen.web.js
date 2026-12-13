@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DeviceEventEmitter, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { DeviceEventEmitter, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { CommonActions, StackActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -57,6 +57,9 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
   const [isVideo, setIsVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
+  const [moderationState, setModerationState] = useState(null);
+  const [moderationSheetVisible, setModerationSheetVisible] = useState(false);
+  const [moderationBusy, setModerationBusy] = useState(false);
   const cameraSwitchInProgressRef = useRef(false);
   const [remoteVideoTracks, setRemoteVideoTracks] = useState([]);
   const [participantIds, setParticipantIds] = useState([]);
@@ -78,6 +81,27 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
+
+  const refreshModerationState = useCallback(async () => {
+    if (directCallId || !connection?.roomId || roomRef.current?.state !== 'connected') return null;
+    const state = await backendFetch(`/group-calls/${connection.roomId}/moderation/state`, { method: 'GET' });
+    setModerationState(state);
+    return state;
+  }, [connection?.roomId, directCallId]);
+
+  useEffect(() => {
+    if (directCallId || status !== 'Connected' || !connection?.roomId) {
+      setModerationState(null);
+      return undefined;
+    }
+    let active = true;
+    const refresh = () => refreshModerationState().catch((error) => {
+      if (active) console.warn('[group-calls] moderation state refresh failed:', error?.message || error);
+    });
+    refresh();
+    const interval = setInterval(refresh, 15_000);
+    return () => { active = false; clearInterval(interval); };
+  }, [connection?.roomId, directCallId, refreshModerationState, status]);
 
   useEffect(() => {
     if (!roomId && !directCallId && !conversationId) {
@@ -317,6 +341,39 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     const interval = setInterval(heartbeat, 30_000);
     return () => { active = false; clearInterval(interval); };
   }, [connection?.roomId, directCallId, status]);
+
+  const toggleHandRaised = async () => {
+    const userId = roomRef.current?.localParticipant?.identity;
+    if (!userId || !connection?.roomId) return;
+    const current = moderationState?.participants?.find((entry) => entry.user_id === userId);
+    const raised = !Boolean(current?.hand_raised_at);
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${connection.roomId}/moderation/hand`, {
+        method: 'POST', body: JSON.stringify({ raised }),
+      });
+      await refreshModerationState();
+    } catch (_) {
+      setErrorText('Your hand state could not be updated. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
+  const updateModeratorRole = async (userId, enabled) => {
+    if (!connection?.roomId) return;
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${connection.roomId}/moderation/moderators/${encodeURIComponent(userId)}`, {
+        method: 'PUT', body: JSON.stringify({ enabled }),
+      });
+      await refreshModerationState();
+    } catch (_) {
+      setErrorText('The participant role could not be updated. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
 
   const toggleMute = useCallback(async () => {
     const next = !muted;
@@ -764,6 +821,30 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             <Text style={[typography.small, { color: colors.textPrimary }]}>Flip camera</Text>
           </TouchableOpacity>
         ) : null}
+        {!directCallId && moderationState ? (
+          <>
+            <TouchableOpacity
+              onPress={toggleHandRaised}
+              disabled={moderationBusy}
+              accessibilityRole="button"
+              accessibilityLabel={moderationState.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.hand_raised_at ? 'Lower hand' : 'Raise hand'}
+              accessibilityState={{ selected: Boolean(moderationState.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.hand_raised_at), disabled: moderationBusy }}
+              style={[styles.control, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            >
+              <Ionicons name={moderationState.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.hand_raised_at ? 'hand-left' : 'hand-left-outline'} size={21} color={colors.textPrimary} />
+              <Text style={[typography.small, { color: colors.textPrimary }]}>{moderationState.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.hand_raised_at ? 'Lower hand' : 'Raise hand'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setModerationSheetVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open participants and host tools"
+              style={[styles.control, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            >
+              <Ionicons name="people-outline" size={21} color={colors.textPrimary} />
+              <Text style={[typography.small, { color: colors.textPrimary }]}>Participants</Text>
+            </TouchableOpacity>
+          </>
+        ) : null}
         {canInviteNow ? (
           <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={[styles.control, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="person-add" size={21} color={colors.textPrimary} />
@@ -776,6 +857,70 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         </TouchableOpacity>
       </View>
 
+      <Modal
+        visible={moderationSheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setModerationSheetVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            onPress={() => setModerationSheetVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close participants"
+          />
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: '82%', width: '92%', maxWidth: 560 }]}>
+            <View style={styles.modalHeading}>
+              <View>
+                <Text style={[typography.title, { color: colors.textPrimary }]}>Participants</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, marginTop: 4 }]}>
+                  {moderationState?.participants?.length || 0} connected · host and hand-raise status
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setModerationSheetVisible(false)} accessibilityRole="button" accessibilityLabel="Close participants" style={styles.modalClose}>
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ flexGrow: 0, maxHeight: 430 }}>
+              {(moderationState?.participants || []).map((item) => {
+                const participant = item.user_id === roomRef.current?.localParticipant?.identity
+                  ? roomRef.current?.localParticipant
+                  : roomRef.current?.remoteParticipants?.get(item.user_id);
+                const isLocal = item.user_id === roomRef.current?.localParticipant?.identity;
+                const displayName = getParticipantDisplayName(participant, isLocal ? 'You' : 'Participant');
+                const isHost = item.role === 'host';
+                const isModerator = item.role === 'moderator';
+                return (
+                  <View key={item.user_id} style={[styles.modalParticipantRow, { borderBottomColor: colors.border }]}>
+                    <Avatar name={displayName} color={colors.primary} size={38} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{displayName}{isLocal ? ' · You' : ''}</Text>
+                      <Text style={[typography.small, { color: item.hand_raised_at ? colors.accent || colors.primary : colors.textSecondary }]}>
+                        {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.hand_raised_at ? ' · Hand raised' : ''}
+                      </Text>
+                    </View>
+                    {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
+                      <TouchableOpacity
+                        disabled={moderationBusy}
+                        onPress={() => updateModeratorRole(item.user_id, !isModerator)}
+                        accessibilityRole="button"
+                        accessibilityLabel={isModerator ? `Remove moderator role from ${displayName}` : `Make ${displayName} a moderator`}
+                        style={styles.modalClose}
+                      >
+                        <Ionicons name={isModerator ? 'shield-checkmark' : 'shield-outline'} size={19} color={colors.accent || colors.primary} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </ScrollView>
+            <TouchableOpacity onPress={() => setModerationSheetVisible(false)} style={styles.modalDone} accessibilityRole="button" accessibilityLabel="Close participants list">
+              <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
       {connection?.room ? (
         <>
         <ConfirmActionModal
@@ -805,6 +950,12 @@ export default function GroupCallScreenWeb({ route, navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, minHeight: '100%' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(4,7,18,0.68)', justifyContent: 'flex-end', alignItems: 'center', padding: 14 },
+  modalCard: { width: '100%', borderWidth: 1, borderRadius: 22, padding: 18, gap: 12, shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 24, elevation: 14 },
+  modalHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: 10 },
+  modalClose: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(128,140,170,0.25)', alignItems: 'center', justifyContent: 'center' },
+  modalParticipantRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  modalDone: { minHeight: 46, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(128,140,170,0.25)' },
   header: { minHeight: 68, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   headerCopy: { flex: 1, gap: 4 },
   minimizeButton: { width: 42, height: 42, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
