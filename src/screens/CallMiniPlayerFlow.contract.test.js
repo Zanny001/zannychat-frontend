@@ -33,3 +33,9 @@ test('group audio/video routes support minimize, restore and host-aware leave/en
     assert.ok(source.includes('wasMinimized: minimizedRef.current'));
   }
 });
+
+test('minimized private-to-group upgrades preserve host end-room confirmation semantics', () => {
+  assert.ok(nativeGroup.includes("endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call')"));
+  assert.ok(nativeGroup.includes("endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call')"));
+  assert.ok(miniPlayer.includes("call.endLabel === 'End room'"));
+});
