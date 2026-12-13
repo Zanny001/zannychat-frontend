@@ -12,7 +12,7 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
-import { collectLiveKitCallQualitySample } from '../utils/callQuality';
+import { collectLiveKitCallQualitySample, getCallQualityGrade } from '../utils/callQuality';
 import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, reportNativeOutgoingConnected, setNativeMuted } from '../services/nativeCallSystem';
 
 function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onParticipantsChange, endLabel, nativeCallId, nativeRequestId, isCaller, onRoomConnected, directCall, qualityCallId }) {
@@ -31,6 +31,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const cameraSwitchInProgressRef = useRef(false);
   const [connectionState, setConnectionState] = useState('Connecting…');
+  const [qualitySummary, setQualitySummary] = useState(null);
   const qualityStartedAtRef = useRef(Date.now());
   const qualityConnectedAtRef = useRef(null);
   const qualitySampleBusyRef = useRef(false);
@@ -106,6 +107,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           connectionSetupMs,
         });
         if (!active && sampleType !== 'final') return;
+        if (sampleType !== 'final') setQualitySummary(sample);
         await backendFetch('/calls/' + encodeURIComponent(qualityCallId) + '/quality', {
           method: 'POST',
           body: JSON.stringify(sample),
@@ -238,6 +240,17 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         <View style={[styles.connectionDot, { backgroundColor: connectionState === 'Connected' ? colors.online : colors.warning || colors.gold }]} />
         <Text style={[styles.connectionText, typography.small, { color: colors.textSecondary }]}>{connectionState}</Text>
         <Text style={[styles.connectionText, { color: colors.textSecondary }]}>· {participants.length} connected</Text>
+        {directCall && !isVideo ? (() => {
+          const grade = getCallQualityGrade(qualitySummary);
+          const qualityLabel = grade === 'good' ? 'Good connection' : grade === 'fair' ? 'Fair connection' : grade === 'poor' ? 'Poor connection' : 'Measuring connection';
+          const qualityColor = grade === 'good' ? colors.success || colors.online : grade === 'fair' ? colors.warning || colors.gold : grade === 'poor' ? colors.danger : colors.textSecondary;
+          return (
+            <View accessibilityRole="text" accessibilityLabel={qualityLabel} style={[styles.qualityPill, { borderColor: hexToRgba(qualityColor, 0.38), backgroundColor: hexToRgba(qualityColor, 0.12) }]}>
+              <Ionicons name={grade === 'poor' ? 'alert-circle-outline' : 'pulse-outline'} size={12} color={qualityColor} />
+              <Text style={[styles.connectionText, { color: qualityColor }]}>{qualityLabel}</Text>
+            </View>
+          );
+        })() : null}
       </View>
 
       <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participants.length} connected`}>
