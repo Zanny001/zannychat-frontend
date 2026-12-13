@@ -810,13 +810,13 @@ export default function GroupCallScreen({ route, navigation }) {
       {busy ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>Preparing your group call…</Text>
+          <Text style={[styles.empty, { color: colors.textSecondary }]}>{directCallId ? ((connection?.callType || callType) === 'video' ? 'Preparing your private video call…' : 'Preparing your private audio call…') : 'Preparing your group call…'}</Text>
         </View>
       ) : errorText ? (
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={40} color={colors.danger} />
           <Text style={[styles.error, typography.bodyStrong, { color: colors.textPrimary }]}>{errorText}</Text>
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>Group media requires a configured LiveKit SFU and server credentials.</Text>
+          <Text style={[styles.empty, { color: colors.textSecondary }]}>{directCallId ? 'Private calling needs a configured LiveKit media service. Please try again when the service is available.' : 'Group media requires a configured LiveKit SFU and server credentials.'}</Text>
           <Pressable onPress={() => navigation.goBack()} style={({ pressed }) => [styles.back, { backgroundColor: colors.primary }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Go back">
             <Text style={[styles.backText, typography.small, { color: colors.onPrimary }]}>Go back</Text>
           </Pressable>
