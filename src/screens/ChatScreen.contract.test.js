@@ -152,7 +152,7 @@ test('chat header collapses call and utility actions before participant names ar
   assert.match(screen, /compactHeader \? \[/);
   assert.match(screen, /key: 'audio-call'/);
   assert.match(screen, /key: 'video-call'/);
-  assert.match(screen, /!ultraCompactHeader && !display\.isGroup/);
+  assert.match(screen, /!compactHeader && !display\.isGroup/);
   assert.match(screen, /!compactHeader && <TouchableOpacity/);
   assert.match(header, /left: \{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0/);
   assert.match(header, /titleContent: \{ flex: 1, minWidth: 0 \}/);
