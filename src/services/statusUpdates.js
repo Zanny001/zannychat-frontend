@@ -163,6 +163,7 @@ export async function listActiveStatuses() {
   // Supabase RLS must still enforce this rule server-side; this filter is not a security boundary.
   const rows = filterVisibleStatusRows(data || [], userId, [...mutedOwners], [...excludedOwners], selectedStatusIds);
   const collaborationPermissions = new Map();
+  const collaborationEnabled = process.env.EXPO_PUBLIC_STATUS_COLLABORATION_ENABLED === 'true';
   if (userId) {
     try {
       const { data: permissionRows, error: permissionError } = await supabase.rpc('list_my_status_collaboration_permissions');
