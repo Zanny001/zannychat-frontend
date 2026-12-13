@@ -80,6 +80,8 @@ import { takePendingAuthRoute } from './pendingAuthRoute';
 import CallRouteErrorBoundary from '../components/CallRouteErrorBoundary';
 import LiveRouteErrorBoundary from '../components/LiveRouteErrorBoundary';
 
+const STATUS_VERIFIED_PUBLISHER_ENABLED = process.env.EXPO_PUBLIC_STATUS_VERIFIED_PUBLISHER_ENABLED === 'true';
+
 // Lets code outside the component tree (the push-notification tap
 // handler in App.js) trigger navigation — the standard React
 // Navigation pattern for exactly that case.
@@ -563,7 +565,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="PinnedMessages" component={PinnedMessagesScreen} />
           <RootStack.Screen name="ChatFolders" component={ChatFoldersScreen} />
           <RootStack.Screen name="StatusUpdates" component={StatusUpdatesScreen} />
-          <RootStack.Screen name="CreatorVerification" component={CreatorVerificationScreen} options={{ animation: 'slide_from_right' }} />
+          {STATUS_VERIFIED_PUBLISHER_ENABLED ? <RootStack.Screen name="CreatorVerification" component={CreatorVerificationScreen} options={{ animation: 'slide_from_right' }} /> : null}
           <RootStack.Screen name="Polls" component={PollsScreen} />
           <RootStack.Screen name="Events" component={EventsScreen} />
           <RootStack.Screen name="ScheduledMessages" component={ScheduledMessagesScreen} />
