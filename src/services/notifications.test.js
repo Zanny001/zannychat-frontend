@@ -100,3 +100,35 @@ test('Status reply and reaction pushes honor independent foreground preferences 
   assert.ok(notifications.includes('statusActivityId'));
   assert.ok(notifications.includes('status:'));
 });
+
+
+test('disabling push revokes only this installation token, not every device on the account', () => {
+  assert.match(notifications, /readExpoPushToken\(\{ storage: AsyncStorage, userId \}\)/);
+  assert.match(notifications, /\.delete\(\)\s*\.eq\('user_id', userId\)\s*\.eq\('expo_push_token', token\)/);
+  assert.doesNotMatch(notifications, /from\('push_tokens'\)\s*\.delete\(\)\s*\.eq\('user_id', authData\.user\.id\)\s*;/);
+  assert.match(notifications, /clearExpoPushToken\(\{ storage: AsyncStorage, userId \}\)/);
+  const start = notifications.indexOf('export async function unregisterPushNotifications()');
+  const end = notifications.indexOf('\n}\n', start) + 2;
+  const implementation = notifications.slice(start, end);
+  assert.ok(implementation.indexOf('if (error) throw error;') < implementation.indexOf('clearExpoPushToken({ storage: AsyncStorage, userId })'));
+});
+
+test('push token remains cached when server revocation fails so the user can retry safely', () => {
+  const start = notifications.indexOf('export async function unregisterPushNotifications()');
+  const end = notifications.indexOf('\n}\n', start) + 2;
+  const implementation = notifications.slice(start, end);
+  assert.match(implementation, /if \(error\) throw error/);
+  assert.match(implementation, /clearExpoPushToken/);
+  assert.ok(implementation.indexOf('if (error) throw error') < implementation.indexOf('clearExpoPushToken'));
+  assert.match(implementation, /return false/);
+});
+
+
+test('local token-cache cleanup failure does not undo a successful server-side push opt-out', () => {
+  const start = notifications.indexOf('export async function unregisterPushNotifications()');
+  const end = notifications.indexOf('\n}\n', start) + 2;
+  const implementation = notifications.slice(start, end);
+  assert.match(implementation, /try \{\s*await clearExpoPushToken/);
+  assert.match(implementation, /Server revocation already succeeded/);
+  assert.match(implementation, /return true;\s*\} catch \(err\)/);
+});

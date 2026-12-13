@@ -16,8 +16,8 @@ const STATUS_COLLABORATION_ENABLED = process.env.EXPO_PUBLIC_STATUS_COLLABORATIO
 
 // The second of the three dead Profile rows from the audit, now real.
 // Every toggle here does something true:
-//   * Push notifications — actually registers/removes this account's
-//     push tokens server-side, not just a visual switch.
+//   * Push notifications — actually registers/removes this installation's
+//     push token server-side, without disabling the user's other devices.
 //   * Banners / sounds — read live by the foreground notification
 //     handler in notifications.js.
 //   * Per-conversation mute is deliberately NOT here — it lives in each
@@ -80,7 +80,7 @@ export default function NotificationsScreen({ navigation }) {
   }
 
   async function handlePushToggle(value) {
-    if (pushActionBusy || !SUPABASE_ENABLED) return;
+    if (pushActionBusy || !SUPABASE_ENABLED || Platform.OS === 'web') return;
     setPushActionBusy(true);
     try {
       if (value) {
@@ -137,10 +137,12 @@ export default function NotificationsScreen({ navigation }) {
     }
   }
 
-  const pushDetail = !SUPABASE_ENABLED
+  const pushDetail = Platform.OS === 'web'
+    ? 'Remote push is available in installed native apps. Browser incoming-call alerts are managed separately.'
+    : !SUPABASE_ENABLED
     ? 'Requires a connected account and backend.'
     : !prefs.pushEnabled
-      ? 'Off — this account has no registered push tokens.'
+      ? 'Off on this device. Other devices keep their own notification settings.'
       : pushRegistrationState === 'registered'
         ? 'Registered on this device; new messages can reach it.'
         : pushRegistrationState === 'not_registered'
@@ -186,7 +188,7 @@ export default function NotificationsScreen({ navigation }) {
             label="Push notifications"
             detail={pushDetail}
             value={prefs.pushEnabled && SUPABASE_ENABLED}
-            disabled={!SUPABASE_ENABLED || pushActionBusy}
+            disabled={!SUPABASE_ENABLED || pushActionBusy || Platform.OS === 'web'}
             onValueChange={handlePushToggle}
           />
           {Platform.OS === 'web' ? (

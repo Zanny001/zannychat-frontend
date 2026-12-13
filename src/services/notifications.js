@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { persistExpoPushToken } from './pushTokenDeviceStorage';
+import { persistExpoPushToken, readExpoPushToken, clearExpoPushToken } from './pushTokenDeviceStorage';
 import { supabase, SUPABASE_ENABLED } from './supabaseClient';
 import { updateCallStatus, getCallParticipantName } from './calls';
 import { getNotificationPrefs, loadNotificationPrefs } from './notificationPrefs';
@@ -237,21 +237,45 @@ export async function registerForPushNotifications(expectedUserId = null) {
   }
 }
 
-// Removes every push token this account has registered (all devices) —
-// the real effect behind the Notifications screen's master toggle.
-// Turning push "off" here means the server genuinely stops having a
-// token to send to, not just a local visual switch.
+// Disable push on this device only. Preferences are device-local, so
+// deleting every token for the account would silently disable notifications
+// on the user's other phones and tablets. Revoke only the token cached for
+// this installation; recover it from Expo when upgrading from an older build.
 export async function unregisterPushNotifications() {
   if (!SUPABASE_ENABLED || !supabase) return false;
   try {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
-    if (!authData?.user) return false;
-    const { error } = await supabase.from('push_tokens').delete().eq('user_id', authData.user.id);
+    const userId = authData?.user?.id;
+    if (!userId) return false;
+
+    let token = await readExpoPushToken({ storage: AsyncStorage, userId });
+    if (!token && Device.isDevice) {
+      const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
+      if (!projectId) return false;
+      const result = await Notifications.getExpoPushTokenAsync({ projectId });
+      token = result?.data || null;
+    }
+    if (typeof token !== 'string' || !token) return false;
+
+    const { error } = await supabase.from('push_tokens')
+      .delete()
+      .eq('user_id', userId)
+      .eq('expo_push_token', token);
     if (error) throw error;
+
+    // Clear the local token only after the server confirms revocation. If
+    // the request fails, the cached token remains available for a safe retry.
+    try {
+      await clearExpoPushToken({ storage: AsyncStorage, userId });
+    } catch (storageError) {
+      // Server revocation already succeeded. A local cleanup failure must
+      // not report the push opt-out as failed; a repeated delete is harmless.
+      console.warn('[push] revoked token could not be cleared from local storage:', storageError?.message || storageError);
+    }
     return true;
   } catch (err) {
-    console.warn('[push] unregister failed:', err.message);
+    console.warn('[push] device token unregister failed:', err.message);
     return false;
   }
 }
