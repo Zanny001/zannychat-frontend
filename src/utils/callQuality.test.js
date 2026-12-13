@@ -62,5 +62,6 @@ test('does not report a connection grade when measured media statistics are insu
   const { getCallQualityGrade } = await import('./callQuality.js');
   assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'connected', rttMs: 40, jitterMs: null, packetLossPct: null }), 'unknown');
   assert.equal(getCallQualityGrade({ connectionState: 'reconnecting', iceState: 'checking', rttMs: 40, jitterMs: 2, packetLossPct: 0 }), 'unknown');
+  assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'unknown', rttMs: 40, jitterMs: 2, packetLossPct: 0 }), 'unknown');
   assert.equal(getCallQualityGrade({ connectionState: 'connected', iceState: 'failed', rttMs: 40, jitterMs: 2, packetLossPct: 0 }), 'unknown');
 });
