@@ -175,3 +175,14 @@ test('native and web group-call UI never falls back to raw participant identity 
     assert.ok(source.includes("return participant?.isLocal ? 'You' : fallback"));
   }
 });
+
+test('group hosts confirm room termination on native and web while participants can leave directly', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes("import { confirmAction } from '../utils/appDialogs'"));
+    assert.ok(source.includes('const requestEndCall = useCallback(async () =>'));
+    assert.ok(source.includes("title: 'End room for everyone?'"));
+    assert.ok(source.includes("confirmText: 'End room'"));
+    assert.ok(source.includes('onEnd={requestEndCall}'));
+  }
+});
