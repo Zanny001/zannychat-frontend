@@ -115,6 +115,18 @@ test('native group video grid adapts columns to narrow phones, standard devices 
 });
 
 
+test('web private audio uses the Crown Aurora identity stage and hides group-only roster UI', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes("directCallId ? (callType === 'video' ? 'Private video call' : 'Private audio call')"));
+  assert.ok(web.includes('!directCallId ? ('));
+  assert.ok(web.includes('PRIVATE AUDIO CALL'));
+  assert.ok(web.includes('privateAvatarAuraOuter'));
+  assert.ok(web.includes('privateAvatarAuraInner'));
+  assert.ok(web.includes('compactCallViewport'));
+  assert.ok(web.includes("status === 'Connected' ? 'Connected' : status"));
+  assert.ok(web.includes('One-to-one call'));
+});
+
 test('web group audio spotlights the LiveKit active speaker and releases the listener on teardown', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
   assert.ok(web.includes('activeSpeakerIdentity'));
