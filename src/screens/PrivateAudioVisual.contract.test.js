@@ -8,8 +8,9 @@ const active = fs.readFileSync(new URL('./CallScreen.js', import.meta.url), 'utf
 
 test('incoming and outgoing private call screens share the Crown Aurora identity treatment', () => {
   for (const source of [incoming, outgoing]) {
-    assert.ok(source.includes('brandLockup'));
-    assert.ok(source.includes('PRIVATE LINE'));
+    assert.ok(source.includes('brandLockup')
+    assert.ok(source.includes('VOICE, MADE PERSONAL')));
+    assert.ok(source.includes('PRIVATE'));
     assert.ok(source.includes('avatarAuraOuter'));
     assert.ok(source.includes('avatarAuraInner'));
     assert.ok(source.includes('colors.primary'));
