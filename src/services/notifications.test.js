@@ -107,7 +107,10 @@ test('disabling push revokes only this installation token, not every device on t
   assert.match(notifications, /\.delete\(\)\s*\.eq\('user_id', userId\)\s*\.eq\('expo_push_token', token\)/);
   assert.doesNotMatch(notifications, /from\('push_tokens'\)\s*\.delete\(\)\s*\.eq\('user_id', authData\.user\.id\)\s*;/);
   assert.match(notifications, /clearExpoPushToken\(\{ storage: AsyncStorage, userId \}\)/);
-  assert.ok(notifications.indexOf('if (error) throw error;') < notifications.indexOf('clearExpoPushToken({ storage: AsyncStorage, userId })'));
+  const start = notifications.indexOf('export async function unregisterPushNotifications()');
+  const end = notifications.indexOf('\n}\n', start) + 2;
+  const implementation = notifications.slice(start, end);
+  assert.ok(implementation.indexOf('if (error) throw error;') < implementation.indexOf('clearExpoPushToken({ storage: AsyncStorage, userId })'));
 });
 
 test('push token remains cached when server revocation fails so the user can retry safely', () => {
