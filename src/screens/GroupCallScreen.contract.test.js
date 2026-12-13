@@ -241,8 +241,8 @@ test('direct private audio displays a measured connection grade and does not aff
 
 test('private call quality indicator is based on collected transport statistics', () => {
   assert.ok(screen.includes('collectLiveKitCallQualitySample(room'));
-  assert.ok(screen.includes("sampleType: 'periodic'"));
-  assert.ok(screen.includes("sampleType: 'initial'"));
+  assert.ok(screen.includes("sendSample('periodic')"));
+  assert.ok(screen.includes("sendSample('initial')"));
 });
 
 
