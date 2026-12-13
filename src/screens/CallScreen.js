@@ -577,7 +577,6 @@ export default function CallScreen({ route, navigation }) {
     return () => {
       active = false;
       clearInterval(interval);
-      setRemoteSpeaking(false);
     };
   }, [phase]);
 
