@@ -475,16 +475,54 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             </Text>
           </View>
           <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone in the room can hear you when your microphone is on.'}</Text>
-          <View style={styles.participantList}>
-            {participants.map((participant) => (
-              <View key={participant.identity} accessibilityRole="text" accessibilityLabel={`${getParticipantDisplayName(participant)}${participant.isSpeaking ? ', speaking' : ''}`} style={[styles.participantChip, { backgroundColor: participant.isSpeaking ? hexToRgba(colors.primary, 0.12) : colors.surfaceAlt, borderColor: participant.isSpeaking ? colors.primary : colors.border || colors.surfaceAlt }]}>
-                <Ionicons name={participant.isSpeaking ? 'volume-high' : 'person-circle-outline'} size={18} color={participant.isSpeaking ? colors.primary : colors.textSecondary} />
-                <Text style={[styles.participantName, typography.small, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {participant.name || participant.identity}
-                  {participant.isLocal ? ' (you)' : ''}
-                </Text>
-              </View>
-            ))}
+          {!directCall ? (
+            <FlatList
+              horizontal
+              data={participants}
+              keyExtractor={(participant) => participant.identity}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.participantConstellation}
+              renderItem={({ item: participant }) => {
+                const roomParticipant = moderationState?.participants?.find((entry) => entry.user_id === participant.identity);
+                const role = roomParticipant?.role;
+                const isRaised = Boolean(roomParticipant?.hand_raised_at);
+                const isHost = role === 'host';
+                const isModerator = role === 'moderator';
+                return (
+                  <Pressable
+                    onPress={() => moderationState && setModerationSheetVisible(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${getParticipantDisplayName(participant)}${isHost ? ', host' : isModerator ? ', moderator' : ''}${isRaised ? ', hand raised' : ''}${participant.isSpeaking ? ', speaking' : ''}`}
+                    style={({ pressed }) => [
+                      styles.participantConstellationCard,
+                      {
+                        backgroundColor: participant.isSpeaking ? hexToRgba(colors.primary, 0.13) : hexToRgba(colors.surfaceAlt, 0.78),
+                        borderColor: participant.isSpeaking ? colors.primary : colors.border,
+                      },
+                      pressed && { opacity: 0.82, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <View style={styles.participantConstellationAvatar}>
+                      <Avatar name={getParticipantDisplayName(participant)} color={colors.primary} size={46} />
+                      {participant.isSpeaking ? <View style={[styles.participantSpeakingDot, { backgroundColor: colors.online }]} /> : null}
+                    </View>
+                    <Text numberOfLines={1} style={[styles.participantConstellationName, typography.small, { color: colors.textPrimary }]}>
+                      {getParticipantDisplayName(participant)}{participant.isLocal ? ' · You' : ''}
+                    </Text>
+                    <View style={styles.participantConstellationMeta}>
+                      {roomParticipant ? (
+                        <Text style={[styles.participantConstellationRole, { color: isHost ? colors.gold || colors.warning : isModerator ? colors.accent || colors.primary : colors.textSecondary }]}>
+                          {isHost ? 'HOST' : isModerator ? 'MOD' : 'MEMBER'}
+                        </Text>
+                      ) : null}
+                      {isRaised ? <Ionicons name="hand-left" size={14} color={colors.accent || colors.primary} /> : null}
+                      <Ionicons name={participant.isMicrophoneEnabled === false ? 'mic-off-outline' : 'mic-outline'} size={14} color={participant.isMicrophoneEnabled === false ? colors.warning || colors.gold : colors.textSecondary} />
+                    </View>
+                  </Pressable>
+                );
+              }}
+            />
+          ) : null}
           </View>
         </View>
       )}
@@ -1147,6 +1185,13 @@ const styles = StyleSheet.create({
   speakerStatusText: { fontSize: 11, fontWeight: '800' },
   audioTitle: { fontSize: 21, fontWeight: '800', marginTop: 20, textAlign: 'center' },
   audioHint: { marginTop: 8, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
+  participantConstellation: { paddingHorizontal: 16, paddingVertical: 8, gap: 10, alignItems: 'center' },
+  participantConstellationCard: { width: 116, minHeight: 126, borderWidth: 1, borderRadius: 18, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  participantConstellationAvatar: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
+  participantSpeakingDot: { position: 'absolute', right: 0, bottom: 1, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: '#0A1020' },
+  participantConstellationName: { maxWidth: 96, fontWeight: '700', textAlign: 'center' },
+  participantConstellationMeta: { minHeight: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  participantConstellationRole: { fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
   participantList: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 22 },
   participantChip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 10 },
   participantName: { fontSize: 12, fontWeight: '600', maxWidth: 180 },
