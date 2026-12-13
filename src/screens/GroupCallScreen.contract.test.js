@@ -251,3 +251,10 @@ test('direct private call refreshes measured quality immediately after transport
   assert.ok(screen.includes('room.on(RoomEvent.Reconnected, onReconnected)'));
   assert.ok(screen.includes('room.off(RoomEvent.Reconnected, onReconnected)'));
 });
+
+
+test('direct private calls are not labelled as group calls in the LiveKit audio experience', () => {
+  assert.ok(screen.includes("directCallId ? ((connection?.callType || callType) === 'video' ? 'Private video call' : 'Private audio call')"));
+  assert.ok(screen.includes("directCall ? 'Private audio call' : 'Voice room'"));
+  assert.ok(screen.includes('Your voice is shared with the person on this call'));
+});
