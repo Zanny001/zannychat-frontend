@@ -826,7 +826,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                 return (
                   <TouchableOpacity
                     key={entry.identity}
-                    onPress={() => moderationState && setModerationSheetVisible(true)}
+                    disabled={!moderationState}
+                    onPress={() => setModerationSheetVisible(true)}
                     accessibilityRole="button"
                     accessibilityLabel={`${name}${isHost ? ', host' : isModerator ? ', moderator' : ''}${isRaised ? ', hand raised' : ''}${participant?.isSpeaking ? ', speaking' : ''}`}
                     style={[
