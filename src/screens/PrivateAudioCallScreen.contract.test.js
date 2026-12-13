@@ -49,3 +49,9 @@ test('outgoing private call reconciles stale accepted, terminal and expired init
   assert.ok(outgoing.includes("const expiresAt = Date.parse(initialCall.expires_at || '')"));
   assert.ok(outgoing.includes("updateCallStatus(initialCall.id, 'missed')"));
 });
+
+
+test('incoming route restores an already-accepted native call into the active call screen', () => {
+  assert.ok(incoming.includes("if (call.status === 'accepted')"));
+  assert.ok(incoming.includes("navigation.replace('Call', { call, callType: call.call_type, isCaller: false, participantName, avatarColor, nativeCallId })"));
+});
