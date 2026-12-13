@@ -54,3 +54,13 @@ test('private audio output selector only offers system-reported routes and refle
   assert.ok(screen.includes('Your current route is unchanged.'));
   assert.ok(screen.includes('setAudioOutputLabel'));
 });
+
+
+test('private WebRTC audio shows speaking feedback only from measured inbound audio levels', () => {
+  assert.ok(screen.includes("stat?.type !== 'inbound-rtp'"));
+  assert.ok(screen.includes("(stat.kind || stat.mediaType) !== 'audio'"));
+  assert.ok(screen.includes('Number.isFinite(stat.audioLevel)'));
+  assert.ok(screen.includes('level > 0.025'));
+  assert.ok(screen.includes('setInterval(sampleRemoteVoiceActivity, 1000)'));
+  assert.ok(screen.includes('Speaking now'));
+});
