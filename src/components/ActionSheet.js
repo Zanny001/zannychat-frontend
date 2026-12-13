@@ -22,7 +22,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
-        style={styles.backdrop}
+        style={[styles.backdrop, Platform.OS === 'web' && styles.webBackdrop]}
         onPress={onClose}
         accessible={false}
       >
@@ -31,7 +31,7 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
             styles.sheet,
             {
               paddingBottom: 12,
-              marginBottom: Math.max(12, insets.bottom + 8),
+              marginBottom: Platform.OS === 'web' ? 0 : Math.max(12, insets.bottom + 8),
               backgroundColor: hexToRgba(colors.surface, 0.82),
               borderColor: hexToRgba(colors.textPrimary, 0.12),
               borderTopLeftRadius: radii.lg,
@@ -39,8 +39,8 @@ export default function ActionSheet({ visible, title, options = [], reactions, o
               borderBottomLeftRadius: radii.lg,
               borderBottomRightRadius: radii.lg,
               maxHeight: '68%',
-              width: '94%',
-              maxWidth: 520,
+              width: Platform.OS === 'web' ? '92%' : '94%',
+              maxWidth: Platform.OS === 'web' ? 420 : 520,
               alignSelf: 'center',
             },
           ]}
@@ -204,6 +204,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
+  webBackdrop: { justifyContent: 'center' },
   sheet: {
     overflow: 'hidden',
     borderWidth: 1,
