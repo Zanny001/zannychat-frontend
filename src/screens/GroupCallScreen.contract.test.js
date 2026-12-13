@@ -225,3 +225,22 @@ test('web compact group-call viewport also constrains gallery media tiles, not o
   assert.ok(web.includes('compact={compactViewport}'));
   assert.ok(web.includes('compactVideoTile: { maxHeight: 250 }'));
 });
+
+
+test('direct private audio displays a measured connection grade and does not affect group calls', () => {
+  assert.ok(screen.includes('getCallQualityGrade(qualitySummary)'));
+  assert.ok(screen.includes('directCall && !isVideo'));
+  assert.ok(screen.includes('Good connection'));
+  assert.ok(screen.includes('Fair connection'));
+  assert.ok(screen.includes('Poor connection'));
+  assert.ok(screen.includes('Measuring connection'));
+  assert.ok(screen.includes('setQualitySummary(sample)'));
+  assert.ok(screen.includes('setQualitySummary(null)'));
+  assert.ok(screen.includes('qualityPill:'));
+});
+
+test('private call quality indicator is based on collected transport statistics', () => {
+  assert.ok(screen.includes('collectLiveKitCallQualitySample(room'));
+  assert.ok(screen.includes("sampleType: 'periodic'"));
+  assert.ok(screen.includes("sampleType: 'initial'"));
+});
