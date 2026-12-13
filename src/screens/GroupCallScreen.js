@@ -74,9 +74,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       setConnectionState('Connected');
       onRoomConnected?.();
     };
-    const onReconnecting = () => setConnectionState('Reconnecting…');
-    const onReconnected = () => setConnectionState('Connected');
-    const onDisconnected = () => setConnectionState('Disconnected');
+    const onReconnecting = () => { setConnectionState('Reconnecting…'); setQualitySummary(null); };
+    const onReconnected = () => { setConnectionState('Connected'); setQualitySummary(null); };
+    const onDisconnected = () => { setConnectionState('Disconnected'); setQualitySummary(null); }
     room.on(RoomEvent.Connected, onConnected);
     if (room.state === 'connected') { setConnectionState('Connected'); onRoomConnected?.(); }
     room.on(RoomEvent.Reconnecting, onReconnecting);
