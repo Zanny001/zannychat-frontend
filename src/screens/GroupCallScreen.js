@@ -276,9 +276,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             style={[styles.pinnedTile, compactViewport && styles.compactPinnedTile, { backgroundColor: colors.surfaceAlt, borderColor: colors.primary }]}
           >
             {pinnedVideoParticipant.track ? (
-              <VideoTrack trackRef={pinnedVideoParticipant.track} style={styles.video} />
+              <VideoTrack trackRef={pinnedVideoParticipant.track} style={compactViewport ? styles.compactVideo : styles.video} />
             ) : (
-              <View style={styles.videoPlaceholder}>
+              <View style={[styles.videoPlaceholder, compactViewport && styles.compactVideoPlaceholder]}>
                 <Avatar name={getParticipantDisplayName(pinnedVideoParticipant.participant)} color={colors.primary} size={76} />
                 <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
                   {pinnedVideoParticipant.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
@@ -308,9 +308,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               style={[styles.tile, compactViewport && styles.compactTile, { backgroundColor: colors.surfaceAlt, borderColor: item.participant.isSpeaking ? colors.accent : colors.border }]}
             >
               {item.track ? (
-                <VideoTrack trackRef={item.track} style={styles.video} />
+                <VideoTrack trackRef={item.track} style={compactViewport ? styles.compactVideo : styles.video} />
               ) : (
-                <View style={styles.videoPlaceholder}>
+                <View style={[styles.videoPlaceholder, compactViewport && styles.compactVideoPlaceholder]}>
                   <Avatar name={getParticipantDisplayName(item.participant)} color={colors.primary} size={68} />
                   <Text style={[typography.small, styles.placeholderLabel, { color: colors.textSecondary }]}>
                     {item.participant.isCameraEnabled === false ? 'Camera off' : 'Video unavailable'}
@@ -858,6 +858,8 @@ const styles = StyleSheet.create({
   pinnedTile: { width: '100%', minHeight: 250, maxHeight: 420, borderRadius: 22, borderWidth: 2, overflow: 'hidden', marginHorizontal: 8, marginTop: 8 },
   compactPinnedTile: { minHeight: 176, maxHeight: 280 },
   compactTile: { minHeight: 136 },
+  compactVideo: { minHeight: 136 },
+  compactVideoPlaceholder: { minHeight: 136 },
   video: { flex: 1, minHeight: 190 },
   videoPlaceholder: { flex: 1, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 10 },
   placeholderLabel: { textAlign: 'center', paddingHorizontal: 8 },
