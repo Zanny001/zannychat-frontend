@@ -3,6 +3,7 @@ import Svg, { Circle } from 'react-native-svg';
 import Animated, {
   useSharedValue,
   useAnimatedProps,
+  cancelAnimation,
   withTiming,
   withDelay,
   Easing,
@@ -29,9 +30,22 @@ export default function Knot({ size = 96, signalColor, threadColor, strokeWidth 
   const progressB = useSharedValue(shouldAnimate ? 0 : 1);
 
   useEffect(() => {
-    if (!shouldAnimate) return;
+    if (!shouldAnimate) {
+      cancelAnimation(progressA);
+      cancelAnimation(progressB);
+      progressA.value = 1;
+      progressB.value = 1;
+      return undefined;
+    }
+
+    progressA.value = 0;
+    progressB.value = 0;
     progressA.value = withTiming(1, { duration: 850, easing: Easing.out(Easing.cubic) });
     progressB.value = withDelay(220, withTiming(1, { duration: 850, easing: Easing.out(Easing.cubic) }));
+    return () => {
+      cancelAnimation(progressA);
+      cancelAnimation(progressB);
+    };
     // progressA/progressB are Reanimated shared values — stable across renders, safe to omit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shouldAnimate]);
