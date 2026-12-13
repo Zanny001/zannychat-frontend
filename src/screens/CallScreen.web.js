@@ -732,7 +732,7 @@ export default function CallScreenWeb({ route, navigation }) {
     }
   };
   const control = (icon, label, action, active = false, danger = false) => (
-    <TouchableOpacity key={label} onPress={action} accessibilityRole="button" accessibilityLabel={label}
+    <TouchableOpacity key={label} onPress={action} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
       style={[styles.control, { backgroundColor: danger ? colors.danger : active ? colors.primary : immersiveVideo ? 'rgba(255,255,255,0.13)' : colors.surfaceAlt, borderColor: immersiveVideo ? 'transparent' : colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}>
       <Ionicons name={icon} size={23} color={danger ? colors.onDanger : active ? colors.onPrimary : foreground} />
       <Text style={[typography.small, styles.controlLabel, { color: danger ? colors.onDanger : active ? colors.onPrimary : foreground }]}>{label}</Text>
