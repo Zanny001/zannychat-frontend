@@ -18,17 +18,21 @@ test('Status render failures are captured and recoverable without replacing app 
   assert.match(boundary, /sector: 'status'/);
   assert.match(boundary, /Return to Chats/);
   assert.match(boundary, /Retry opening Updates/);
-  assert.match(boundary, /navigation\?\.getParent\?\.\(\)/);
+  assert.ok(boundary.includes('navigation?.getParent?.()'));
 });
 
 test('Chats header camera, View All and own story add all use the canonical Updates navigator', () => {
   assert.match(chatList, /import \{ navigateToUpdates \} from '..\/navigation\/updatesNavigation'/);
-  assert.match(chatList, /accessibilityLabel="Open camera and updates"[\s\S]{0,220}navigateToUpdates\(navigation\)/);
-  assert.match(chatList, /accessibilityLabel="See all moments"[\s\S]{0,150}navigateToUpdates\(navigation\)/);
-  assert.match(chatList, /accessibilityLabel="Add or view your story"[\s\S]{0,150}navigateToUpdates\(navigation\)/);
+  for (const label of ['Open camera and updates', 'See all moments', 'Add or view your story']) {
+    const index = chatList.indexOf(`accessibilityLabel="${label}"`);
+    const start = chatList.lastIndexOf('<TouchableOpacity', index);
+    const end = chatList.indexOf('</TouchableOpacity>', index);
+    assert.ok(index >= 0 && start >= 0 && end > index, `Missing ${label} entry point`);
+    assert.match(chatList.slice(start, end), /navigateToUpdates\(navigation\)/);
+  }
   assert.match(chatList, /navigateToUpdates\(navigation, \{ userId: group\.userId \}\)/);
 });
 
 test('Updates tab root does not show a dead back affordance; stack entry retains back navigation', () => {
-  assert.match(statusScreen, /onBack=\{route\?\.name === 'Updates' \? undefined : \(\) => navigation\.goBack\(\)\}/);
+  assert.ok(statusScreen.includes("onBack={route?.name === 'Updates' ? undefined : () => navigation.goBack()}"));
 });
