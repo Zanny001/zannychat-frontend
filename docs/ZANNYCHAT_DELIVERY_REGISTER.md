@@ -984,3 +984,145 @@ No production database, Auth, Storage, backend configuration, or infrastructure 
 - The new production deployment for merge SHA `b4b9eee9eecc98e511d4b939376ce778f782465d` was BUILDING at this checkpoint. Verify READY state and production alias before calling it deployed.
 - Remaining calling nuance: the user confirmed clear two-way audio; a separate forced browser autoplay-denied then gesture-unlock scenario has not been explicitly confirmed by the user.
 - Voice-note playback/speed/seek acceptance and LIVE creator/viewer/guest lifecycle acceptance remain open.
+
+
+## Communication experience milestone — 2026-12-13
+
+**Scope:** Crown Aurora premium Chat, private audio, group audio, private video and group video experience, including their shared lifecycle and navigation.
+
+**Design contract:** `docs/COMMUNICATION_EXPERIENCE_DESIGN_SPEC_20261213.md`. This specification evolves the existing Signal & Thread semantic theme system, Royal Neon/Crown Aurora default mood, nine built-in moods, custom palettes, Manrope/Space Grotesk, Knot mark, accessibility and reduced-motion support. The 390 × 844 frame is a reference, not a device limit.
+
+**Repository checkpoint:** frontend `main` observed at `3036896c6cb0dbae60b4798d3d38421084f140e9`. Working branch: `feat/crown-aurora-communication-experience-20261213`. Design-spec commit: `bee69891c350733d480733fa1cbde679d47d7be5`.
+
+**Existing implementation to preserve:**
+- Chat: `src/screens/ChatScreen.js`, `src/hooks/useChatTimeline.js`, `src/hooks/useMessageOutbox.js`, `src/components/ChatMessageRow.js`, `src/components/InputBar.js`, and service-backed APIs. Existing capabilities include receipts, outbox/retry, attachments, voice notes, reactions, pins, drafts, saved messages, reversible history actions and account isolation.
+- Direct calls: `src/screens/IncomingCallScreen.js`, `src/screens/OutgoingCallScreen.js`, `src/screens/CallScreen.js`, `src/services/calls.js`, native call system and backend notification/reconciliation.
+- Group calls: `src/screens/GroupCallScreen.js`, LiveKit React Native/client integration and backend `/group-calls` contracts.
+- Call history/navigation: `src/screens/CallHistoryScreen.js`, `src/navigation/AppNavigator.js`, `CallRouteErrorBoundary`.
+- Existing call quality telemetry PR #408 and regression fixes #369, #370, #371 are merged and must remain intact.
+- Premium support/messaging PR #410 is merged and must not be duplicated.
+
+**Isolation and safety:** frontend Status PR #416 and paired backend Status PR #347 remain separate draft work. This milestone does not alter, merge or deploy those branches. No production migration, production feature-flag activation or production configuration change is authorized by this checkpoint. Preserve the near-zero budget; do not add paid dependencies without disclosure and approval. Do not claim E2EE unless the independently reviewed E2EE architecture has shipped.
+
+**Current status:** Design specification committed on the milestone branch. Functional source audit is in progress; no communication screen implementation changes or production deployment are claimed yet.
+
+**Next action:** complete source-level audit of ChatScreen and its hooks/components/services; direct-call state lifecycle and native surfaces; GroupCallScreen/LiveKit behavior; backend direct/group call routes, workers and authorization; relevant Supabase schema/RLS; existing workflows and platform tests. Record findings and a file-level change plan before editing shared call/chat source.
+
+
+**Implementation checkpoint — 2026-12-13**
+- Added a speaker spotlight to the native group audio stage: the actual LiveKit active speaker is featured with an avatar, identity and explicit speaking state; when no participant is speaking, the stage falls back to the local participant/first available participant without fabricating activity.
+- Added a source-contract test covering active-speaker selection, speaker identity and the visible state.
+- Source files changed: `src/screens/GroupCallScreen.js`, `src/screens/GroupCallScreen.contract.test.js`.
+- Latest branch head: `05aa41b69dd9c60d86138c70f7d01447827d056c`; branch is four commits ahead of main and zero behind at the recorded comparison.
+- No workflow run was returned for the branch push checkpoint. Exact-head CI and runtime/device verification are still required. No merge or deployment has occurred.
+- **Next:** complete the group audio/video layout and lifecycle audit, then implement the highest-value responsive participant-stage improvements while preserving LiveKit join/leave, host authorization, camera/audio controls, heartbeat, cleanup and quality telemetry.
+
+
+**Responsive group video checkpoint — 2026-12-13**
+- Native group video now selects a one-column layout below 520px, two columns for standard viewports, and three columns at 1000px and above. The FlatList key changes with the column count so orientation/window-size transitions remount the grid safely.
+- Added a source-contract regression assertion for all three viewport bands and the adaptive FlatList configuration.
+- Latest source/test commit: `4be13b207524e326fcb0089770f6120b2ed93c6c`.
+- Branch comparison: seven commits ahead of frontend `main`, zero behind; GitHub currently reports PR #417 mergeable. Vercel is the only reported check and was pending at the last check; no GitHub Actions workflow runs were returned for the inspected head.
+- These are source-level changes only. Native device rendering, screen-reader and orientation acceptance remain outstanding.
+- **Next:** audit and refine private-call video stage and call controls, then inspect group-video camera-off/participant placeholder behavior and align web/native responsive presentation without changing call-session or media transport semantics.
+
+
+**Private video and cross-platform group-call polish — 2026-12-13**
+- Native and web private video now use a viewport-scaled floating self-view with a clear "You" identity label and an intentional camera-off placeholder. The preview remains visible for a video-origin call when the user switches their camera off; the call itself is not ended or misrepresented.
+- Web group audio now subscribes to LiveKit `ActiveSpeakersChanged`, spotlights the actual speaker with identity/avatar and removes the listener during teardown.
+- Web group video tiles now adapt their width to narrow phone, standard and wide viewports, matching the native responsive intent.
+- Chat timeline day separators now use an accessible, theme-aware surface with balanced dividers instead of isolated plain text.
+- Added source-contract coverage for native/web private video self-view, web active-speaker listener lifecycle, responsive web group video and accessible chat date separators.
+- Latest commits include `9d9618c`, `94a2b09`, `d3cadae`, `64845e7`, `31a5ca7` and their contract tests. Full branch head is tracked by PR #417.
+- These are source changes only. No exact-head automated workflow run was returned in the GitHub Actions lookup; the Vercel check was pending at the previous checkpoint. Do not infer that source contracts have passed until CI reports the exact current head.
+- **Next:** finish the chat conversation visual audit (header, composer, message/media cards, search/selection/attachment sheets), inspect group video camera-off participant tiles and direct-call web/native state parity, then run all release checks on the final head.
+
+
+**Group-video participant completeness — 2026-12-13**
+- Native group video now builds the tile list from the complete LiveKit participant roster and joins each participant to their published camera track. Participants remain visible when their camera is off or their video is not yet available, with avatar-based placeholders and truthful camera/connecting labels.
+- Web group video now builds a complete participant tile list from the local participant and remote room participants, matching subscribed video tracks by participant identity. Camera-off/unavailable participants remain visible, and a waiting state appears when the room has no remote participant yet.
+- Added contract assertions for native and web participant completeness and placeholder states.
+- A read-only source-contract inspection matched the newly added implementation anchors across native/web group calls, private video and chat separators. This is not a substitute for executing the Node test suite or device verification.
+- Latest source checkpoint is recorded in PR #417; no production changes or migrations.
+- **Next:** complete chat header/composer/attachment-sheet audit and call mini-player/navigation architecture; then obtain exact-head CI, platform builds, accessibility and two-account/device evidence before merge.
+
+
+**Latest continuation checkpoint — 2026-12-13**
+- Native and web group video now keep every connected participant represented in the video layout, even when a camera is disabled or a video track has not yet become available. Tiles show participant identity/avatar and truthful "Camera off" or "Connecting video…" state; the web layout also shows a waiting state when no remote participant has joined.
+- Added regression-contract assertions for native and web camera-off participant completeness.
+- The current scope remains frontend presentation/lifecycle work using the existing Supabase, native-call and LiveKit services. No backend schema/API change has been made or inferred necessary from this slice.
+- Mini-call overlay/navigation is still a design/architecture item, not implemented: the current direct-call route teardown ends media on route removal, so a persistent mini-player must keep the real call screen/session mounted and coordinate call termination, restore, Android back, OS interruptions and group-room teardown. Do not fake this with a visual overlay.
+- **Next action:** complete chat header/composer/attachment-sheet audit and design the safe persistent-call navigation contract before implementing mini-call behavior; then exact-head CI and platform/device acceptance.
+
+
+**Crown Aurora communication milestone — implementation checkpoint 2026-12-13**
+- Active PR: frontend #417, branch `feat/crown-aurora-communication-experience-20261213`; latest recorded compare is 131 commits ahead of `main`, zero behind, 30 files changed. This is not merged or deployed.
+- Chat: conversation header identity/presence and group-member subtitle refinements; theme-aware message-row polish; responsive attachment/action-sheet layout; contract coverage.
+- Calls: adaptive native group-video grid, active-speaker spotlight, complete participant tiles when camera/video track is absent, privacy-safe names, participant pin controls, private-video self-view/camera-off states and responsive web group-call layout.
+- Persistent call mini-player implemented across native/web private and group calls. The call route remains mounted while minimized; restore returns to the same session; ending a minimized call removes only the call route and preserves the current app navigation state; private-to-group upgrade preserves minimized state. Host room termination requires confirmation; non-host leave is separate.
+- Incoming calls now resolve caller name/avatar through the viewer-scoped `get_conversation_profile_directory` RPC and pass identity through realtime and native-answer flows.
+- Added contract tests for the chat/header/action sheet, responsive group calls, participant completeness, mini-player lifecycle and end semantics, and incoming avatar handoff.
+- Latest exact-head frontend-quality workflow #49044072634 passed on `c6aa4a2e06dfef6a2c63a61fa82831f4ad1c0434`: web and Android Expo exports; unit/contract tests; call-recovery; native call receiver; release, contract and integrity audits.
+- Advanced calling checks #49044072625 were pending at this checkpoint. Android Kotlin compile, iOS prebuild/export and bundle-exposure must pass on the final exact head.
+- Vercel check on the latest head reports `build-rate-limit`. Last READY preview is older commit `230d8a956dc5a95bc2fa07715cf69ba9f4216d7a`; it is not valid final-preview evidence. No merge, production deploy, migration or production config change has occurred.
+- Physical Android/two-account testing and exact-head production verification remain outstanding.
+- **Next action:** finish advanced exact-head CI; wait for a READY Vercel preview of the exact final head; then complete device/two-account checks, review PR #417, merge cleanly to `main`, deploy and verify production. Do not promote the older preview.
+
+
+## Cross-repository open-PR audit — 2026-12-13
+
+**Audit scope:** all open PRs in `zannychat-frontend`, `zannychat-backend` and `zannychat-admin-dashboard`.
+
+- Frontend PR #400 (replay quota production-status documentation) merged cleanly to `main` as `1169f8778a85e47d8a26f3a43332e4d6d3b73394`. It records the READY production rollout while preserving the physical replay acceptance caveat.
+- Frontend PR #405 (Expo fingerprint/minimatch dependency security override) merged cleanly to `main` as `900fb2b931f2c499d4c166307bc04671f26865d7`. The exact branch had green dependency audit, client export/native checks, bundle exposure audit and Vercel check before merge.
+- Admin PRs #29 and #24 were closed as superseded after confirming their one-file blueprint rewrites were older than the current main tracker and would reintroduce stale deployment and capability claims. Explanatory comments were left on both PRs.
+- Frontend PR #402 was closed as superseded after correcting an initial audit error: backend `main` already contains `POST /live/creator-payouts/verification/request`, its service-role-only RPC, authenticated rate limiting, append-only request-event migration and permission-gated admin review route. Frontend main already contains the verification-request UI from merged PR #413. The unique remaining withdrawal guardrails and history details were ported to draft PR #418 on current main.
+- Frontend PR #415 exposed two release defects during CI: an incorrectly escaped HTTPS regex in the new external-link helper and a Node test importing React Native's CommonJS module. Both were corrected; the test now statically verifies the allow-list contract without importing native modules. Its branch also received the already-merged #405 dependency-security override to avoid regressing the locked Expo dependency graph. Exact-head CI is rerunning; Vercel preview creation is constrained by the current build-rate limit.
+- Communication PR #417 exposed invalid adjacent JSX in the web group-call overlay render. Native and web overlay groups are now wrapped in fragments. A second audit found the native group-end callback referenced `endCall` before its declaration during render; it now dispatches through the initialized end-handler ref, with a regression contract. Premium quality passed after the JSX correction; the exact latest head is rerunning both frontend-quality and advanced native/client checks.
+- Status frontend PR #416 and backend PR #347 have clean mergeability and green exact-head repository CI. They remain drafts because the Status milestone and paired production migration/device acceptance are incomplete. Admin PR #56 is clean and CI-green but remains draft pending backend #347's migrations and Status report rollout.
+
+**Current open PR set after housekeeping:** frontend #418, #417, #416 and #415; backend #347; admin #56. #417/#415 exact-head CI and Vercel preview checks remain pending. #402 remains intentionally blocked/draft. #416/#347/#56 remain intentionally draft due their paired milestone and rollout gates.
+
+**Do not merge incomplete work just to clear the PR queue.** Continue to audit exact-head checks, conflict state, backend dependencies, rollout flags, security/privacy contracts and production acceptance before any further merge.
+
+
+### Newly surfaced dependency gate — 2026-12-13
+
+- The exact-head advanced calling workflow on the communication code checkpoint failed its dependency audit because the lockfile resolves `css-what@6.2.2` through `react-native-svg@15.15.4 -> css-select@5.2.2`. The advisory GHSA-4x64-245j-54h4 fixes the parser issue in `css-what@8.1.0`, but the current `css-select@5.2.2` dependency contract is CommonJS and requires the 6.x API; css-what 8.x is ESM-only. Forcing it would risk runtime/build breakage.
+- The upstream package graph has no currently verified compatible fixed release in this repository's dependency chain. Do not use `npm audit fix --force`, suppress moderate findings, lower the audit threshold, or add an incompatible override.
+- Both communication PR #417 and Android links PR #415 are blocked from merge by this same transitive audit finding. #415 also had its malformed HTTPS regex and native-module test import corrected; its frontend-quality run passed before the current security gate was isolated.
+- Required next step: determine whether the dependency can be safely removed/replaced (after verifying no app usage) or obtain a compatible upstream react-native-svg/css-select release; then regenerate the lockfile and run full web/Android/iOS exports, native compile, production bundle exposure and npm audit.
+- Primary advisory: GHSA-4x64-245j-54h4; patched css-what release: 8.1.0. The advisory describes selector escaping/scope-boundary corruption when untrusted selectors are parsed and re-emitted.
+
+
+### Private-call audio output control — 2026-12-13
+
+- Native private audio/video calls now include a dedicated Audio output control alongside the fast Speaker/Earpiece toggle. iOS opens the system route picker; Android enumerates supported speaker/earpiece outputs and surfaces unavailable-route errors without changing the active route.
+- Added a source contract protecting the route picker and platform-specific behavior. Physical iOS/Android Bluetooth, speaker and earpiece acceptance remains outstanding.
+- Latest code checkpoint for this slice: `7b2b4df85d79a302386916001f29da151f6440de`. Premium quality and advanced calling workflows have been queued; the advanced workflow remains blocked at the dependency-audit stage by the css-what advisory described above. The subsequent commit `e9e12ec8a53de156458112e8ef8a6b9af7f1a89c` updates this specification only.
+
+
+### Follow-up correction and PR #418 — 2026-12-13
+
+- Corrected the earlier PR #402 audit finding after inspecting backend main directly: `src/routes/liveCreatorPayouts.js` mounts `POST /verification/request`, calls `request_live_creator_payout_profile_review`, and applies authenticated rate limiting; `src/index.js` mounts it at `/live/creator-payouts`. Migration `20261210150249_live_creator_payout_review_requests.sql` supplies append-only request events, advisory locking and service-role-only execution. The admin review route is permission-gated.
+- Frontend main already includes the verification-request UI/service from merged PR #413. PR #402 was therefore closed as superseded after its stale-base conflict was identified.
+- Ported the unique withdrawal validation/history improvements from #402 onto a new current-main branch and opened draft PR #418. It adds strict two-decimal amount validation, safe available-balance verification, minimum-withdrawal checks, and provider reference/failure/completion details in payout history.
+- PR #418 exact-head quality and advanced workflows are running. Its advanced dependency-audit job reports the same css-what advisory set; no merge until resolved.
+- Current open PRs: frontend #417, #416, #415, #418; backend #347; admin #56. The old admin docs PRs #29/#24 and frontend PR #402 are closed as superseded. Frontend #400 and #405 are merged to main.
+
+
+### Main/production alignment — 2026-12-13
+
+- Frontend `main` is at `900fb2b931f2c499d4c166307bc04671f26865d7` after PRs #400 and #405 merged.
+- Latest Vercel production deployment inspected is READY but still serves `3036896c6cb0dbae60b4798d3d38421084f140e9`, which is two commits behind current `main` and does not include those merged commits. Do not claim those main-branch changes are live.
+- No new production promotion was attempted: the current dependency audit fails on the three moderate css-what advisories and Vercel preview/build checks are returning `build-rate-limit`.
+- PR #417 current exact code head `f6fbf2945666b5737a4beda3d35964b5668acefe`: Premium frontend quality passed; advanced client-quality (Android Kotlin compile, iOS prebuild/export) passed; configured bundle-exposure scan passed; dependency audit failed on css-what. Vercel preview failed with build-rate-limit.
+- PR #418 current exact head `7c9496d1cd6bfa45df392710d64a502e1f0f1dc7`: frontend-quality passed; advanced dependency audit failed on css-what; native compile and production bundle export were still running at the last checkpoint.
+
+
+### Central security issue and final PR inventory — 2026-12-13
+
+- Opened frontend issue #419 to track safe remediation of the three css-what 6.2.2 advisories; PR #417, #415, #418 and the shared frontend main branch are linked to this blocker.
+- All remaining open PRs are conflict-free according to GitHub's mergeability check. #417/#415/#418 show unstable checks (not merge conflicts); #416/#347/#56 are clean but remain drafts for their incomplete paired milestones.
+- PR #402 was closed after confirming the backend route and migration already exist and its unique remaining changes were ported to PR #418. PRs #29/#24 were closed as superseded. PRs #400/#405 are merged.
+- Current production Vercel SHA remains `3036896c6cb0dbae60b4798d3d38421084f140e9`, two commits behind frontend main `900fb2b931f2c499d4c166307bc04671f26865d7`. The merged #400/#405 changes are not yet confirmed live. Do not promote while the current dependency gate and exact-head preview gate are unresolved.
