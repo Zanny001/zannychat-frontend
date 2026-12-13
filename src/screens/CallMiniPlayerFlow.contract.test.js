@@ -14,6 +14,7 @@ test('private audio/video routes keep their existing session mounted while minim
     assert.ok(source.includes("navigation.push('Main')"));
     assert.ok(source.includes("'zannychat:call-mini-player-end'"));
     assert.ok(source.includes('StackActions.pop'));
+    assert.ok(source.includes('CommonActions.reset({ index: nextIndex, routes })'));
     assert.ok(source.includes("disabled={phase !== 'Connected'}"));
     assert.ok(source.includes('wasMinimized: minimizedRef.current'));
   }
@@ -27,6 +28,7 @@ test('group audio/video routes support minimize, restore and host-aware leave/en
     assert.ok(source.includes("'zannychat:call-mini-player-end'"));
     assert.ok(source.includes("endLabel: directCallId ? 'End call' : (canEnd ? 'End room' : 'Leave call')"));
     assert.ok(source.includes('StackActions.pop'));
+    assert.ok(source.includes('CommonActions.reset({ index: nextIndex, routes })'));
     assert.ok(source.includes('useRef(wasMinimized)'));
     assert.ok(source.includes('wasMinimized: minimizedRef.current'));
   }
