@@ -222,6 +222,13 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     : videoParticipants;
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
   const featuredSpeaker = activeSpeaker || participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || participants[0] || null;
+  const privateAudioQualityGrade = directCall && !isVideo ? getCallQualityGrade(qualitySummary) : null;
+  const privateAudioQualityLabel = privateAudioQualityGrade === 'good' ? 'Good connection'
+    : privateAudioQualityGrade === 'fair' ? 'Fair connection'
+      : privateAudioQualityGrade === 'poor' ? 'Poor connection' : 'Measuring connection';
+  const privateAudioQualityColor = privateAudioQualityGrade === 'good' ? colors.success || colors.online
+    : privateAudioQualityGrade === 'fair' ? colors.warning || colors.gold
+      : privateAudioQualityGrade === 'poor' ? colors.danger : colors.textSecondary;
 
   useEffect(() => {
     if (pinnedParticipantId && !participants.some((participant) => participant.identity === pinnedParticipantId)) {
@@ -240,17 +247,12 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         <View style={[styles.connectionDot, { backgroundColor: connectionState === 'Connected' ? colors.online : colors.warning || colors.gold }]} />
         <Text style={[styles.connectionText, typography.small, { color: colors.textSecondary }]}>{connectionState}</Text>
         <Text style={[styles.connectionText, { color: colors.textSecondary }]}>· {participants.length} connected</Text>
-        {directCall && !isVideo ? (() => {
-          const grade = getCallQualityGrade(qualitySummary);
-          const qualityLabel = grade === 'good' ? 'Good connection' : grade === 'fair' ? 'Fair connection' : grade === 'poor' ? 'Poor connection' : 'Measuring connection';
-          const qualityColor = grade === 'good' ? colors.success || colors.online : grade === 'fair' ? colors.warning || colors.gold : grade === 'poor' ? colors.danger : colors.textSecondary;
-          return (
-            <View accessibilityRole="text" accessibilityLabel={qualityLabel} style={[styles.qualityPill, { borderColor: hexToRgba(qualityColor, 0.38), backgroundColor: hexToRgba(qualityColor, 0.12) }]}>
-              <Ionicons name={grade === 'poor' ? 'alert-circle-outline' : 'pulse-outline'} size={12} color={qualityColor} />
-              <Text style={[styles.connectionText, { color: qualityColor }]}>{qualityLabel}</Text>
-            </View>
-          );
-        })() : null}
+        {directCall && !isVideo ? (
+          <View accessibilityRole="text" accessibilityLabel={privateAudioQualityLabel} style={[styles.qualityPill, { borderColor: hexToRgba(privateAudioQualityColor, 0.38), backgroundColor: hexToRgba(privateAudioQualityColor, 0.12) }]}>
+            <Ionicons name={privateAudioQualityGrade === 'poor' ? 'alert-circle-outline' : 'pulse-outline'} size={12} color={privateAudioQualityColor} />
+            <Text style={[styles.connectionText, { color: privateAudioQualityColor }]}>{privateAudioQualityLabel}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.rosterStrip} accessibilityLabel={`Call participants, ${participants.length} connected`}>
@@ -857,7 +859,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', marginTop: 8, maxWidth: '100%', textAlign: 'center' },
   subtitle: { fontSize: 13, marginTop: 4 },
   room: { flex: 1, justifyContent: 'space-between' },
-  connectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, gap: 6 },
+  connectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
   connectionDot: { width: 7, height: 7, borderRadius: 4 },
   connectionText: { fontSize: 12, fontWeight: '600' },
   qualityPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, borderWidth: 1 },
