@@ -142,7 +142,7 @@ export default function NotificationsScreen({ navigation }) {
     : !SUPABASE_ENABLED
     ? 'Requires a connected account and backend.'
     : !prefs.pushEnabled
-      ? 'Off — this account has no registered push tokens.'
+      ? 'Off on this device. Other devices keep their own notification settings.'
       : pushRegistrationState === 'registered'
         ? 'Registered on this device; new messages can reach it.'
         : pushRegistrationState === 'not_registered'
