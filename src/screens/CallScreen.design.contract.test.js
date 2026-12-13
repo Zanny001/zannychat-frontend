@@ -23,5 +23,8 @@ test('native private calls expose a dedicated system audio-route picker in addit
   assert.ok(screen.includes('AudioSession.showAudioRoutePicker()'));
   assert.ok(screen.includes('AudioSession.getAudioOutputs()'));
   assert.ok(screen.includes('AudioSession.selectAudioOutput(output)'));
+  assert.ok(screen.includes("const choices = ['speaker', 'earpiece'].filter((output) => outputs.includes(output))"));
+  assert.ok(screen.includes("Platform.OS === 'ios'"));
+  assert.ok(screen.includes("text: output === 'speaker' ? 'Speaker' : 'Phone earpiece'"));
   assert.ok(screen.includes("iconButton('headset', 'Audio output', chooseAudioOutput)"));
 });
