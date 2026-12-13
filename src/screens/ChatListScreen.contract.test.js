@@ -39,9 +39,10 @@ test('inbox refreshes while focused from realtime message and participant change
 
 test('chat-list story tray reads seen markers for the active account and invalidates stale loads', () => {
   assert.ok(screen.includes('readSeenStatusIds(AsyncStorage, userId)'));
-  assert.ok(screen.includes('}, [ownProfile?.id]);'));
+  assert.ok(screen.includes('}, [ownProfile?.id]));'));
   assert.ok(screen.includes('const userId = ownProfile?.id;'));
-  assert.ok(screen.includes('if (!alive) return;'));
+  assert.ok(screen.includes('currentRequestId !== requestId'));
+  assert.ok(screen.includes('activeUserIdRef.current !== userId'));
   assert.equal(screen.includes('readSeenStatusIds(AsyncStorage)'), false);
 });
 
@@ -107,13 +108,14 @@ test('Crown Aurora inbox keeps the header compact and its primary actions touch-
 });
 
 
-test('Crown Access pending invitations proactively open a private chat-home prompt', () => {
+test('staff invitations use a dismissible non-blocking banner instead of an interrupting modal', () => {
   assert.match(screen, /listMyStaffInvitations/);
   assert.match(screen, /setInterval\(checkInvitations, 45000\)/);
-  assert.match(screen, /You have a staff invitation/);
-  assert.match(screen, /Review staff invitation/);
-  assert.match(screen, /navigation\.navigate\('Notifications'\)/);
+  assert.match(screen, /Staff invitation received/);
+  assert.match(screen, /Review staff invitation in Notifications/);
+  assert.match(screen, /setCrownInviteDismissed\(true\)/);
   assert.match(screen, /lastCrownPromptIdRef/);
+  assert.equal(screen.includes('crownPromptVisible'), false);
 });
 
 
@@ -124,4 +126,37 @@ test('Crown Access pending invitations proactively open a private chat-home prom
   assert.match(screen, /Review staff invitation/);
   assert.match(screen, /navigation\.navigate\('Notifications'\)/);
   assert.match(screen, /lastCrownPromptIdRef/);
+});
+
+
+test('account changes clear staff invitation state and dismissal memory', () => {
+  assert.match(screen, /setCrownAccessInvite\(null\)/);
+  assert.match(screen, /setCrownInviteDismissed\(false\)/);
+  assert.match(screen, /lastCrownPromptIdRef\.current = ''/);
+});
+
+test('inbox search describes its loaded-chat and latest-preview scope honestly', () => {
+  assert.match(screen, /placeholder="Search loaded chats"/);
+  assert.match(screen, /Inbox search is limited to loaded conversations and their latest preview/);
+  assert.equal(screen.includes('Find a person, group or message'), false);
+});
+
+test('story tray refreshes on screen focus, app resume and realtime status changes', () => {
+  assert.match(screen, /subscribeToStatusChanges/);
+  assert.match(screen, /useFocusEffect\(useCallback\(\(\) => \{/);
+  assert.match(screen, /AppState\.addEventListener\('change'/);
+  assert.match(screen, /const unsubscribe = subscribeToStatusChanges\(scheduleRefresh\)/);
+  assert.match(screen, /unsubscribe\(\)/);
+});
+
+test('chat deletion uses the same in-app confirmation and error presentation on web and native', () => {
+  assert.equal(screen.includes('window.confirm'), false);
+  assert.equal(screen.includes('window.alert'), false);
+  assert.match(screen, /setDeleteTarget\(conversation\)/);
+  assert.match(screen, /Could not delete chat:/);
+});
+
+test('short-height layouts reduce decorative vertical space without reducing touch targets below 44 points', () => {
+  assert.match(screen, /compactVerticalLayout = viewportHeight < 720/);
+  assert.match(screen, /compactVerticalLayout && \{ minHeight: 44 \}/);
 });
