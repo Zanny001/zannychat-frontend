@@ -728,13 +728,8 @@ export default function ChatListScreen({ navigation }) {
                   destructive: true,
                   onPress: () => {
                     const conversation = sheetFor;
-                    if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
-                      setSheetFor(null);
-                      confirmDeleteConversation(conversation);
-                    } else {
-                      setSheetFor(null);
-                      setTimeout(() => confirmDeleteConversation(conversation), 350);
-                    }
+                    setSheetFor(null);
+                    setTimeout(() => confirmDeleteConversation(conversation), 250);
                   },
                 },
               ]
