@@ -132,7 +132,7 @@ export default function OutgoingCallScreen({ route, navigation }) {
         </View>
         <Text style={[typography.small, styles.countdown, { color: colors.textSecondary }]}>{remaining > 0 ? `Invitation expires in ${remaining}s` : 'Invitation expired'}</Text>
       </View>
-      <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border }]}>
+      <View style={[styles.actions, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.62), borderColor: colors.border, shadowColor: colors.shadow }]}>
         <TouchableOpacity onPress={cancel} disabled={busy} accessibilityRole="button" accessibilityLabel="Cancel outgoing call" style={[styles.cancelButton, compactLayout && styles.compactCancelButton, { backgroundColor: colors.danger, borderColor: hexToRgba(colors.onDanger, 0.24), shadowColor: colors.danger }]}>
           {busy ? <ActivityIndicator color={colors.onDanger} /> : <Ionicons name="call" size={27} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />}
         </TouchableOpacity>
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   signalDot: { width: 8, height: 8, borderRadius: 4 },
   status: {},
   countdown: { marginTop: 10 },
-  actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 300, paddingHorizontal: 24, paddingVertical: 18, paddingBottom: 20, borderWidth: 1, borderRadius: 32, shadowColor: '#000000', shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
+  actions: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 300, paddingHorizontal: 24, paddingVertical: 18, paddingBottom: 20, borderWidth: 1, borderRadius: 32, shadowOpacity: 0.10, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   cancelButton: { width: 92, height: 92, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.32, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 7 },
   compactCancelButton: { width: 84, height: 84, borderRadius: 28 },
   cancelLabel: { marginTop: 10 },
