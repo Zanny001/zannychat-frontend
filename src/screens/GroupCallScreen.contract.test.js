@@ -55,10 +55,14 @@ test('native and web group calls renew participant leases and recover stale disc
 });
 
 
-test('native group calls expose speaker and earpiece output selection', () => {
+test('native group calls expose only system-reported audio outputs and confirm successful selection', () => {
   assert.ok(screen.includes('AudioSession.showAudioRoutePicker()'));
   assert.ok(screen.includes('AudioSession.getAudioOutputs()'));
   assert.ok(screen.includes('AudioSession.selectAudioOutput(output)'));
+  assert.ok(screen.includes('Array.isArray(outputs)'));
+  assert.ok(screen.includes("bluetooth: 'Bluetooth'"));
+  assert.ok(screen.includes("wired_headset: 'Wired headset'"));
+  assert.ok(screen.includes('Your current audio route is unchanged.'));
   assert.ok(screen.includes('Choose audio output'));
 });
 
