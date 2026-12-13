@@ -232,7 +232,8 @@ export default function NotificationsScreen({ navigation }) {
             detail="Know when someone reacts to one of your Status updates"
             value={prefs.statusReactionsEnabled !== false}
             onValueChange={(v) => update({ statusReactionsEnabled: v })}
-          />          </>
+          />
+          </>
         ) : null}
 {STATUS_COLLABORATION_ENABLED ? (
           <PrefRow
@@ -241,7 +242,8 @@ export default function NotificationsScreen({ navigation }) {
             detail="Know when someone invites you to co-author a Status"
             value={prefs.statusCollaborationInvitesEnabled !== false}
             onValueChange={(v) => update({ statusCollaborationInvitesEnabled: v })}
-          />          ) : null}
+          />
+        ) : null}
 
           <PrefRow
             icon="volume-high-outline"
