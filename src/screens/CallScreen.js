@@ -37,6 +37,7 @@ export default function CallScreen({ route, navigation }) {
   const [cameraOff, setCameraOff] = useState((initialCall?.call_type || callType) !== 'video');
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
+  const [remoteSpeaking, setRemoteSpeaking] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const connectedAtRef = useRef(null);
   const [errorText, setErrorText] = useState('');
@@ -547,6 +548,40 @@ export default function CallScreen({ route, navigation }) {
   }, [phase]);
 
   useEffect(() => {
+    if (phase !== 'Connected') {
+      setRemoteSpeaking(false);
+      return undefined;
+    }
+    let active = true;
+    const sampleRemoteVoiceActivity = async () => {
+      const peer = pcRef.current;
+      if (!peer || typeof peer.getStats !== 'function') return;
+      try {
+        const report = await peer.getStats();
+        let level = null;
+        const inspect = (stat) => {
+          if (stat?.type !== 'inbound-rtp' || (stat.kind || stat.mediaType) !== 'audio') return;
+          if (Number.isFinite(stat.audioLevel)) level = Math.max(level || 0, stat.audioLevel);
+        };
+        if (report && typeof report.forEach === 'function') report.forEach(inspect);
+        else if (report && typeof report.values === 'function') {
+          for (const stat of report.values()) inspect(stat);
+        }
+        if (active) setRemoteSpeaking(Number.isFinite(level) && level > 0.025);
+      } catch (_) {
+        if (active) setRemoteSpeaking(false);
+      }
+    };
+    sampleRemoteVoiceActivity();
+    const interval = setInterval(sampleRemoteVoiceActivity, 1000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      setRemoteSpeaking(false);
+    };
+  }, [phase]);
+
+  useEffect(() => {
     if (!call?.id || call.status !== 'accepted' || !supabase) return undefined;
     let stopped = false;
     const renew = async () => {
@@ -786,6 +821,7 @@ export default function CallScreen({ route, navigation }) {
         {!remoteVideoActive ? <Avatar name={participantName} color={avatarColor || colors.primary} size={108} /> : null}
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: foreground, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.phase, { color: secondaryForeground }]}>{phase === 'Connected' ? formatTime(seconds) : phase}</Text>
+        {remoteSpeaking ? <View accessibilityLiveRegion="polite" style={[styles.voiceActivity, { backgroundColor: hexToRgba(colors.accent || colors.primary, 0.14), borderColor: hexToRgba(colors.accent || colors.primary, 0.38) }]}><Ionicons name="audio-lines" size={14} color={colors.accent || colors.primary} /><Text style={[typography.small, { color: foreground }]}>Speaking now</Text></View> : null}
         {networkNotice ? <Text style={[typography.small, styles.networkNotice, { color: immersiveVideo ? '#F2D28B' : colors.warning }]}>{networkNotice}</Text> : null}
         {errorText ? <Text style={[typography.small, styles.error, { color: immersiveVideo ? '#FFB8C0' : colors.danger }]}>{errorText}</Text> : null}
         {phase === 'Unavailable' ? <TouchableOpacity onPress={() => Alert.alert('Call unavailable', errorText || 'Please try again.')} accessibilityRole="button" accessibilityLabel="Show call connection details" style={[styles.retry, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.primary, borderRadius: 12 }]}><Text style={[typography.small, styles.retryText, { color: immersiveVideo ? '#FFFFFF' : colors.onPrimary }]}>Call details</Text></TouchableOpacity> : null}
@@ -836,6 +872,7 @@ const styles = StyleSheet.create({
   identity: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
   name: { marginTop: 24, textAlign: 'center', flexShrink: 1 },
   phase: { marginTop: 9 },
+  voiceActivity: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 10, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: 1 },
   networkNotice: { textAlign: 'center', marginTop: 12, maxWidth: 320 },
   error: { textAlign: 'center', marginTop: 16, maxWidth: 290 },
   retry: { padding: 10, marginTop: 8 },
