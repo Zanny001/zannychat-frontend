@@ -187,3 +187,42 @@ This defect is present in the Screen 03 branch that Screen 05 depends on. Fix it
 - Fixed the shared native and web group-call camera-toggle behavior so disabling the local camera no longer changes the room's video-mode state.
 - Added `src/screens/GroupVideoCameraIsolation.contract.test.js` to guard native and web behavior and prevent a local camera toggle from switching the entire room into audio presentation.
 - Exact-head CI, runtime/browser reproduction, real multi-participant verification and screenshot review are still pending. This is an initial correctness fix, not Screen 05 completion.
+
+
+## 12. Expanded flexible layouts and live sharing — user-approved addition
+
+The Screen 05 scope now explicitly includes the flexible self-view controls previously defined for Private Video, expanded for group calls.
+
+### 12.1 Layout options
+- **Auto Stage:** the current active speaker receives the primary stage with an adaptive participant rail. A short stability window prevents speaker flicker. A local pin overrides this only for the current viewer.
+- **Gallery:** equal-weight participant tiles, with stable order and active-speaker indication.
+- **Sidebar:** a large stage plus a vertical participant rail on wide viewports only; on narrow viewports it is not offered.
+- **Self Focus:** the local user's camera becomes the primary view; the current active remote speaker is shown in a movable, animated corner window. If no remote speaker is active, show a neutral remote participant selection.
+- **Split Horizontal:** local self-view and the selected remote participant share equal left/right space.
+- **Split Vertical:** local self-view and the selected remote participant share equal top/bottom space.
+- **Floating self-view:** optional picture-in-picture self-view on supported layouts, movable between safe corners and never obscuring essential controls or accessibility targets.
+- **Swap views:** on split layouts, swap which participant occupies each side without leaving or interrupting the call.
+- Layout changes are local, immediate and non-disruptive. No layout selection changes room membership, published tracks, host permissions or another participant's view.
+
+### 12.2 Live screen sharing
+- Add a first-class **Share screen** action for group video. On web, use the browser's native screen/window/tab chooser. On Android, use the LiveKit MediaProjection capture path with the required foreground-service permission. On iOS, enable the in-app capture path first so participants can present content while it is open in ZannyChat.
+- The screen-share track is published as a LiveKit video track and subscribed to by every room participant, including the sharer. The sharer's local screen-share track must also render in their own stage; never hide it as a remote-only presentation.
+- When a screen-share track becomes active, Auto Stage gives it primary focus while retaining camera participants in a filmstrip/rail. The user can switch back to a people-first layout without stopping the share.
+- Show a persistent, unmistakable “You are sharing” state and a one-tap Stop sharing action. Also respond to browser/system stop controls and unpublish/track-ended events.
+- Camera and microphone remain independent from screen-share publication. A screen-share permission or capture failure must not end a healthy call.
+- On iOS, in-app capture shares the ZannyChat app only. Full-device/other-app capture requires a ReplayKit Broadcast Upload Extension, app-group entitlements and signing configuration; do not claim that mode until the extension is configured and built on a real iOS device.
+- Do not capture or publish a screen before explicit user action and system consent. Surface a privacy reminder before the OS/browser picker.
+
+### 12.3 In-call file sharing and presentation
+- Add **Share file** alongside Share screen. Use the system document picker and LiveKit byte streams to transfer the selected file to all currently connected room participants.
+- The sharer receives the same local presentation entry as everyone else. Show the shared file in the in-call presentation area for the sender and all recipients, with sender identity, file name/type/size and transfer progress.
+- Support image previews in the shared presentation surface. For other file types, show a safe document/file preview card with an explicit open/download action; do not execute or auto-open received content.
+- Bound file size (initial implementation target 25 MB), validate MIME/extension, sanitize filenames, handle cancellation and partial/failed transfer, and keep received content in app cache only. Do not persist files to chat history or remote storage unless a separate retention policy is approved.
+- LiveKit byte streams are session-scoped: participants who join after a transfer do not automatically receive an earlier file. The UI must identify this limitation and allow the presenter to resend.
+- Never treat the file's name, MIME type or extension as proof of safety. No macros, scripts, installers or executable content should run.
+
+### 12.4 Required verification additions
+- Verify local and remote screen-share track publication, subscription, local self-render, system/browser stop, reconnect and simultaneous camera/microphone behavior.
+- Verify screen sharing on Android physical hardware, iOS physical hardware for in-app capture, and supported desktop browsers. iOS full-device broadcast remains a separate gate until extension setup and signing are available.
+- Verify file transfers with image, PDF and office/document files; 0-byte/oversize/unsupported files; cancellation; progress; concurrent sends; participant join during transfer; sender sees the same presentation entry; receiver open/download behavior.
+- Verify each layout option, split swap, self-focus PiP movement, reduced motion, keyboard/touch operation and small-height safe areas.
