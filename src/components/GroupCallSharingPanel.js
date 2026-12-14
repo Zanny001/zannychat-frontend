@@ -78,7 +78,7 @@ export function useGroupCallFileSharing(room, onError) {
             mimeType: info.mimeType || 'application/octet-stream',
             size: totalBytes,
             uri: cacheFile.uri,
-            sharedBy: participantInfo?.name || participantInfo?.identity || 'Participant',
+            sharedBy: participantInfo?.name || 'Participant',
             isLocal: false,
           }, ...current];
         });
