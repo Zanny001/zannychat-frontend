@@ -33,7 +33,7 @@ test('group call surfaces participant presence and live connection recovery stat
 test('group call actions use accessible Pressable controls with selected and pressed feedback', () => {
   assert.ok(screen.includes('Pressable'));
   assert.equal(screen.includes('TouchableOpacity'), false);
-  assert.ok(screen.includes('accessibilityState={{ selected: muted }}'));
+  assert.ok(screen.includes('accessibilityState={{ selected: muted, disabled: !localCanSpeak }}'));
   assert.ok(screen.includes('accessibilityState={{ selected: cameraOff }}'));
   assert.ok(screen.includes('pressed && { opacity: 0.76'));
 });
@@ -390,7 +390,7 @@ test('native and web moderation sheets expose a retry action for pending LiveKit
 test('native and web participant microphones accurately reflect enforced listener permissions', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
   for (const source of [screen, web]) {
-    assert.ok(source.includes('const localCanSpeak = moderationState?.participants?.find'));
+    assert.ok(source.includes('const localSpeakingPermission = moderationState?.participants?.find'));
     assert.ok(source.includes('You are in listener mode.'));
     assert.ok(source.includes('disabled={!localCanSpeak}'));
   }
@@ -419,8 +419,8 @@ test('participant sheets announce speaker access as a permission state, not as l
 
 test('group-call media controls fail closed until authoritative room speaking permission is loaded', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
-  assert.ok(screen.includes('const localCanSpeak = directCall || (moderationState?.participants?.find'));
-  assert.ok(web.includes('const localCanSpeak = Boolean(directCallId) || (moderationState?.participants?.find'));
+  assert.ok(screen.includes('const localSpeakingPermission = moderationState?.participants?.find'));
+  assert.ok(web.includes('const localSpeakingPermission = moderationState?.participants?.find'));
 });
 
 
