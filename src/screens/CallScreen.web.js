@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CommonActions, StackActions } from '@react-navigation/native';
-import { ActivityIndicator, Animated, DeviceEventEmitter, PanResponder, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, DeviceEventEmitter, PanResponder, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../components/Avatar';
@@ -11,6 +11,7 @@ import { backendFetch } from '../services/backendClient';
 import { supabase } from '../services/supabaseClient';
 import { formatCallDuration, getCallEndStatus, isTerminalCallStatus } from '../utils/callPolicy';
 import { getIceNetworkNotice } from '../utils/callNetworkStatus';
+import { describePeerConnectionQuality, summarizePeerConnectionQuality } from '../utils/peerConnectionQuality.js';
 
 const FALLBACK_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 
@@ -32,6 +33,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const [errorText, setErrorText] = useState('');
   const [mediaNotice, setMediaNotice] = useState('');
   const [networkNotice, setNetworkNotice] = useState('');
+  const [qualitySnapshot, setQualitySnapshot] = useState(null);
   const [videoControlsVisible, setVideoControlsVisible] = useState(true);
   const videoControlsTimerRef = useRef(null);
   const selfViewPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -624,6 +626,22 @@ export default function CallScreenWeb({ route, navigation }) {
   }, [call?.id, call?.status]);
 
   useEffect(() => {
+    if (phase !== 'Connected') { setQualitySnapshot(null); return undefined; }
+    let active = true;
+    const sampleConnectionQuality = async () => {
+      const peer = pcRef.current;
+      if (!peer || typeof peer.getStats !== 'function') return;
+      try {
+        const report = await peer.getStats();
+        if (active) setQualitySnapshot(summarizePeerConnectionQuality(report));
+      } catch (_) { if (active) setQualitySnapshot(null); }
+    };
+    sampleConnectionQuality();
+    const interval = setInterval(sampleConnectionQuality, 5000);
+    return () => { active = false; clearInterval(interval); };
+  }, [phase]);
+
+  useEffect(() => {
     if (phase !== 'Connected') return undefined;
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - (connectedAtRef.current || Date.now())) / 1000)), 1000);
     return () => clearInterval(timer);
@@ -762,6 +780,9 @@ export default function CallScreenWeb({ route, navigation }) {
       cameraSwitchInProgressRef.current = false;
     }
   };
+  const qualityGrade = qualitySnapshot?.grade || 'unknown';
+  const showConnectionQuality = () => Alert.alert('Connection quality', describePeerConnectionQuality(qualitySnapshot));
+  const qualityColor = qualityGrade === 'good' ? '#55D6A5' : qualityGrade === 'fair' ? '#F2C66D' : qualityGrade === 'poor' ? '#FF7D8B' : '#A5A2B4';
   const control = (icon, label, action, active = false, danger = false) => (
     <TouchableOpacity key={label} onPress={action} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
       style={[styles.control, { backgroundColor: danger ? colors.danger : active ? colors.primary : immersiveVideo ? 'rgba(255,255,255,0.13)' : colors.surfaceAlt, borderColor: immersiveVideo ? 'transparent' : colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}>
@@ -817,6 +838,7 @@ export default function CallScreenWeb({ route, navigation }) {
           <Ionicons name="chevron-down" size={26} color={foreground} />
         </TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : colors.surface, borderColor: colors.border, borderWidth: 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
+        <TouchableOpacity onPress={showConnectionQuality} accessibilityRole="button" accessibilityLabel={`Connection quality: ${qualityGrade}`} accessibilityHint="Opens live measured network details." style={styles.qualityAction}><Ionicons name="speedometer-outline" size={19} color={foreground} /><View style={[styles.qualityDot, { backgroundColor: qualityColor }]} /></TouchableOpacity>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
           : <View style={{ width: 26 }} />}
@@ -867,6 +889,8 @@ export default function CallScreenWeb({ route, navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#11101A' },
   videoStageTapTarget: { zIndex: 1 },
+  qualityAction: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
+  qualityDot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, right: 3, top: 3, borderWidth: 1, borderColor: '#11101A' },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addPeopleButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   localVideoFrame: { position: 'absolute', right: 16, top: 76, borderRadius: 20, overflow: 'hidden', borderWidth: 1, zIndex: 2, elevation: 5, shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
