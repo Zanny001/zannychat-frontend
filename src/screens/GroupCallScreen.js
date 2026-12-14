@@ -764,7 +764,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                     {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.role !== 'host' && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
                       <>
                         <Pressable
-                          disabled={moderationBusy}
+                          disabled={moderationBusy || item.can_speak === false}
                           onPress={() => muteParticipant(item.user_id)}
                           accessibilityRole="button"
                           accessibilityLabel={`Mute ${displayName} in the room`}
