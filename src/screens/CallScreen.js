@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CommonActions, StackActions } from '@react-navigation/native';
-import { DeviceEventEmitter, ActivityIndicator, Alert, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Animated, DeviceEventEmitter, ActivityIndicator, Alert, PanResponder, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RTCView, mediaDevices, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, MediaStream } from '@livekit/react-native-webrtc';
@@ -44,6 +44,11 @@ export default function CallScreen({ route, navigation }) {
   const connectedAtRef = useRef(null);
   const [errorText, setErrorText] = useState('');
   const [networkNotice, setNetworkNotice] = useState('');
+  const [cameraNotice, setCameraNotice] = useState('');
+  const [videoControlsVisible, setVideoControlsVisible] = useState(true);
+  const videoControlsTimerRef = useRef(null);
+  const selfViewPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const selfViewOffsetRef = useRef({ x: 0, y: 0 });
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
   const pcRef = useRef(null);
   const cameraSwitchInProgressRef = useRef(false);
@@ -65,6 +70,45 @@ export default function CallScreen({ route, navigation }) {
   const callIdRef = useRef(initialCall?.id || callId);
   const callRef = useRef(initialCall || { id: callId, conversation_id: conversationId, call_type: callType, status: isCaller ? 'ringing' : 'accepted' });
   const callTypeRef = useRef(initialCall?.call_type || callType);
+  const revealVideoControls = useCallback(() => {
+    setVideoControlsVisible(true);
+    if (videoControlsTimerRef.current) clearTimeout(videoControlsTimerRef.current);
+    videoControlsTimerRef.current = null;
+    if (immersiveVideo && phase === 'Connected') videoControlsTimerRef.current = setTimeout(() => setVideoControlsVisible(false), 4800);
+  }, [immersiveVideo, phase]);
+  const selfViewPanResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
+    onPanResponderGrant: () => {
+      selfViewPosition.setOffset(selfViewOffsetRef.current);
+      selfViewPosition.setValue({ x: 0, y: 0 });
+    },
+    onPanResponderMove: (_, gesture) => selfViewPosition.setValue({ x: gesture.dx, y: gesture.dy }),
+    onPanResponderRelease: (_, gesture) => {
+      const maxLeft = -Math.max(0, viewportWidth - selfViewWidth - 32);
+      const maxDown = Math.max(0, viewportHeight - selfViewHeight - 250 - 76);
+      const next = {
+        x: selfViewOffsetRef.current.x + gesture.dx < maxLeft / 2 ? maxLeft : 0,
+        y: selfViewOffsetRef.current.y + gesture.dy > maxDown / 2 ? maxDown : 0,
+      };
+      selfViewOffsetRef.current = next;
+      selfViewPosition.setOffset({ x: 0, y: 0 });
+      Animated.spring(selfViewPosition, { toValue: next, useNativeDriver: true, stiffness: 220, damping: 24, mass: 0.8 }).start();
+    },
+    onPanResponderTerminate: () => {
+      selfViewPosition.setOffset({ x: 0, y: 0 });
+      selfViewPosition.setValue(selfViewOffsetRef.current);
+    },
+    onPanResponderTerminationRequest: () => false,
+  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
+
+  useEffect(() => {
+    revealVideoControls();
+    return () => {
+      if (videoControlsTimerRef.current) clearTimeout(videoControlsTimerRef.current);
+      videoControlsTimerRef.current = null;
+    };
+  }, [revealVideoControls]);
 
   const navigateToConference = useCallback(async (room, connectionResult = null) => {
     if (!room?.id || upgradeNavigatedRef.current) return;
@@ -301,7 +345,18 @@ export default function CallScreen({ route, navigation }) {
           }
         }
       }
-      const stream = await mediaDevices.getUserMedia({ audio: true, video: callTypeRef.current === 'video' ? { facingMode: 'user', width: 960, height: 540, frameRate: 24 } : false });
+      let stream;
+      try {
+        stream = await mediaDevices.getUserMedia({ audio: true, video: callTypeRef.current === 'video' ? { facingMode: 'user', width: 960, height: 540, frameRate: 24 } : false });
+      } catch (mediaError) {
+        if (callTypeRef.current !== 'video') throw mediaError;
+        // Preserve a usable private audio call when camera acquisition fails.
+        stream = await mediaDevices.getUserMedia({ audio: true, video: false });
+        if (!activeRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
+        setCameraOff(true);
+        setCameraNotice('Camera unavailable. Your audio call can continue; check camera permission or try again.');
+        setRTCAudioSessionConfiguration(false);
+      }
       mountedStream = stream;
       localRef.current = stream;
       if (activeRef.current) setLocalStream(stream);
@@ -784,10 +839,14 @@ export default function CallScreen({ route, navigation }) {
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: immersiveVideo ? '#11101A' : colors.background }]}>
       <StatusBar barStyle={!immersiveVideo && resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
       {remoteVideoActive && remoteStream ? <RTCView streamURL={remoteStream.toURL()} objectFit="cover" style={StyleSheet.absoluteFill} /> : null}
+      {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
       {(activeCallType === 'video' || call?.call_type === 'video') ? (
-        <View
+        <Animated.View
+          {...selfViewPanResponder.panHandlers}
           accessible
-          accessibilityLabel={cameraOff ? 'Your video preview, camera off' : 'Your video preview'}
+          accessibilityRole="adjustable"
+          accessibilityLabel={cameraOff ? 'Your movable video preview, camera off' : 'Your movable video preview'}
+          accessibilityHint="Drag to move your video preview. It snaps to a safe screen corner."
           style={[
             styles.localVideoFrame,
             {
@@ -795,6 +854,7 @@ export default function CallScreen({ route, navigation }) {
               height: selfViewHeight,
               borderColor: hexToRgba(colors.textPrimary, 0.22),
               backgroundColor: colors.surface,
+              transform: selfViewPosition.getTranslateTransform(),
             },
           ]}
         >
@@ -809,15 +869,15 @@ export default function CallScreen({ route, navigation }) {
           <View style={styles.localVideoLabel}>
             <Text style={styles.localVideoLabelText}>You</Text>
           </View>
-        </View>
+        </Animated.View>
       ) : null}
-      <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
+      {(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? <View style={[styles.topBar, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
         <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityHint="Keep this call active while you return to ZannyChat." accessibilityState={{ disabled: phase !== 'Connected' }} style={styles.topBarAction}><Ionicons name="chevron-down" size={26} color={foreground} /></TouchableOpacity>
         <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : hexToRgba(colors.surface, 0.78), borderColor: colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
           : <View style={{ width: 26 }} />}
-      </View>
+      </View> : null}
       <View style={[styles.identity, compactCallViewport && styles.identityCompact, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
         {!remoteVideoActive ? (
           <>
@@ -838,18 +898,19 @@ export default function CallScreen({ route, navigation }) {
         </View>
         {remoteSpeaking ? <View accessibilityLiveRegion="polite" style={[styles.voiceActivity, { backgroundColor: hexToRgba(colors.accent || colors.primary, 0.14), borderColor: hexToRgba(colors.accent || colors.primary, 0.38) }]}><Ionicons name="audio-lines" size={14} color={colors.accent || colors.primary} /><Text style={[typography.small, { color: foreground }]}>Speaking now</Text></View> : null}
         {networkNotice ? <Text style={[typography.small, styles.networkNotice, { color: immersiveVideo ? '#F2D28B' : colors.warning }]}>{networkNotice}</Text> : null}
+        {cameraNotice ? <Text accessibilityLiveRegion="polite" style={[typography.small, styles.cameraNotice]}>{cameraNotice}</Text> : null}
         {errorText ? <Text style={[typography.small, styles.error, { color: immersiveVideo ? '#FFB8C0' : colors.danger }]}>{errorText}</Text> : null}
         {phase === 'Unavailable' ? <TouchableOpacity onPress={() => Alert.alert('Call unavailable', errorText || 'Please try again.')} accessibilityRole="button" accessibilityLabel="Show call connection details" style={[styles.retry, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.primary, borderRadius: 12 }]}><Text style={[typography.small, styles.retryText, { color: immersiveVideo ? '#FFFFFF' : colors.onPrimary }]}>Call details</Text></TouchableOpacity> : null}
         {phase !== 'Connected' && phase !== 'Unavailable' ? <ActivityIndicator style={{ marginTop: 18 }} color={foreground} /> : null}
       </View>
       <View style={[styles.bottom, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }]}>
-        <View style={[styles.controlsRow, { backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : hexToRgba(colors.surface, 0.82), borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
+        {(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? <View style={[styles.controlsRow, { backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : hexToRgba(colors.surface, 0.82), borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
           {iconButton(speakerOn ? 'volume-high' : 'volume-low', audioOutputLabel, toggleSpeaker, speakerOn)}
           {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
           {activeCallType === 'video' ? iconButton('camera-reverse', 'Flip', switchCamera) : null}
-        </View>
+        </View> : null}
         <TouchableOpacity onPress={() => endCall(isCaller && call?.status === 'ringing' ? 'cancelled' : 'ended')} accessibilityRole="button" accessibilityLabel="End call" style={[styles.endButton, { backgroundColor: colors.danger, shadowColor: colors.danger }]}>
           <Ionicons name="call" size={27} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
         </TouchableOpacity>
@@ -879,6 +940,8 @@ export default function CallScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  videoStageTapTarget: { zIndex: 1 },
+  cameraNotice: { color: '#F4D18B', textAlign: 'center', marginTop: 10, maxWidth: 320 },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topBarAction: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   addPeopleButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
