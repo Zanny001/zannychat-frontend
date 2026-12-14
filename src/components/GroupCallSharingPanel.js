@@ -31,6 +31,14 @@ export function useGroupCallFileSharing(room, onError) {
   const [transfer, setTransfer] = useState(null);
   const [presentedFileId, setPresentedFileId] = useState(null);
   const activeRef = useRef(true);
+  const objectUrlsRef = useRef(new Set());
+
+  useEffect(() => () => {
+    if (Platform.OS === 'web' && typeof URL !== 'undefined') {
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current.clear();
+    }
+  }, []);
 
   useEffect(() => {
     activeRef.current = true;
@@ -67,9 +75,17 @@ export function useGroupCallFileSharing(room, onError) {
           offset += chunk.byteLength;
         }
         const name = safeFileName(info.name);
-        const cacheFile = new ExpoFile(Paths.cache, `zannychat-${safeFileName(info.id)}-${name}`);
-        cacheFile.create({ overwrite: true });
-        cacheFile.write(bytes);
+        let fileUri;
+        if (Platform.OS === 'web') {
+          const objectUrl = URL.createObjectURL(new Blob([bytes], { type: info.mimeType || 'application/octet-stream' }));
+          objectUrlsRef.current.add(objectUrl);
+          fileUri = objectUrl;
+        } else {
+          const cacheFile = new ExpoFile(Paths.cache, `zannychat-${safeFileName(info.id)}-${name}`);
+          cacheFile.create({ overwrite: true });
+          cacheFile.write(bytes);
+          fileUri = cacheFile.uri;
+        }
         if (!activeRef.current) return;
         setSharedFiles((current) => {
           if (current.some((entry) => entry.id === info.id)) return current;
@@ -78,7 +94,7 @@ export function useGroupCallFileSharing(room, onError) {
             name,
             mimeType: info.mimeType || 'application/octet-stream',
             size: totalBytes,
-            uri: cacheFile.uri,
+            uri: fileUri,
             sharedBy: participantInfo?.name || 'Participant',
             isLocal: false,
           }, ...current];
@@ -122,8 +138,9 @@ export function useGroupCallFileSharing(room, onError) {
       });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      const file = new ExpoFile(asset.uri);
-      const size = Number(asset.size) || file.size;
+      const file = Platform.OS === 'web' && asset.file ? asset.file : new ExpoFile(asset.uri);
+      const fileUri = asset.uri || file.uri;
+      const size = Number(asset.size) || Number(file.size) || 0;
       if (!size) {
         onError?.('This file is empty or its size could not be read.');
         return;
@@ -135,7 +152,9 @@ export function useGroupCallFileSharing(room, onError) {
       const name = safeFileName(asset.name || file.name);
       const mimeType = asset.mimeType || file.type || 'application/octet-stream';
       setTransfer({ direction: 'send', name, progress: 0 });
-      const bytes = await file.bytes();
+      const bytes = Platform.OS === 'web'
+        ? new Uint8Array(await file.arrayBuffer())
+        : await file.bytes();
       const info = await room.localParticipant.sendBytes(bytes, {
         topic: GROUP_CALL_FILE_TOPIC,
         name,
@@ -150,7 +169,7 @@ export function useGroupCallFileSharing(room, onError) {
         name,
         mimeType,
         size: bytes.byteLength,
-        uri: file.uri,
+        uri: fileUri,
         sharedBy: 'You',
         isLocal: true,
       }, ...current]);
