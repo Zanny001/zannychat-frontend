@@ -473,9 +473,6 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           ) : null}
           <View
             style={[
-              styles.speakerAvatarRing,        <View style={styles.audioStage}>
-          <View
-            style={[
               styles.speakerAvatarRing,
               {
                 borderColor: activeSpeaker ? colors.primary : colors.border,
