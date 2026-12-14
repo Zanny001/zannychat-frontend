@@ -226,3 +226,20 @@ The Screen 05 scope now explicitly includes the flexible self-view controls prev
 - Verify screen sharing on Android physical hardware, iOS physical hardware for in-app capture, and supported desktop browsers. iOS full-device broadcast remains a separate gate until extension setup and signing are available.
 - Verify file transfers with image, PDF and office/document files; 0-byte/oversize/unsupported files; cancellation; progress; concurrent sends; participant join during transfer; sender sees the same presentation entry; receiver open/download behavior.
 - Verify each layout option, split swap, self-focus PiP movement, reduced motion, keyboard/touch operation and small-height safe areas.
+
+
+### Implementation status update — live sharing and flexible layouts
+
+The Screen 05 branch now contains an initial implementation of:
+- Native and web layout selection for Auto Stage, Gallery, Sidebar on wide viewports, Self Focus with a movable corner remote window, Split L/R, and Split T/B.
+- Floating self-view that can be moved between four safe corners; split views can be swapped.
+- LiveKit screen-share publication and local/remote screen-share rendering. The local share is rendered on the sharer's own call screen; remote shares are rendered for other participants.
+- Android MediaProjection foreground-service configuration and permission declaration through the existing LiveKit Expo config plugin.
+- LiveKit byte-stream file transfer (25 MB initial cap), sender echo into the shared-files rail, image thumbnails, and synchronized “Now presenting” state so the sharer and connected participants see the same selected file/presentation card.
+- Safe preview allowlist and bounded receive-stream handling.
+
+**Platform boundary:** iOS is configured for LiveKit in-app capture only. It shares the ZannyChat app while it is foregrounded. Full-device/other-app sharing on iOS still needs a ReplayKit Broadcast Upload Extension, App Group entitlements and a correctly signed native target; this branch does not claim that capability is finished.
+
+**File presentation boundary:** all participants currently connected to the room receive the file over LiveKit byte streams and see the synchronized presentation surface. Images render inline. PDF and office files show a synchronized document card and can be opened individually through the platform's safe preview flow; page-by-page synchronized rendering is not yet implemented. A participant joining after a transfer must have the file resent.
+
+These changes are implementation progress only. Exact-head CI is not yet running for this stacked draft because the current calling workflow does not include the Screen 03 feature branch as a pull-request base. Browser and physical-device acceptance, screenshots and visual critique remain outstanding.
