@@ -928,7 +928,7 @@ export default function CallScreen({ route, navigation }) {
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
           : <View style={{ width: 26 }} />}
       </View> : null}
-      <View style={[styles.identity, compactCallViewport && styles.identityCompact, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
+      <View pointerEvents="box-none" style={[styles.identity, compactCallViewport && styles.identityCompact, { width: '100%', maxWidth: layout.formMaxWidth, alignSelf: 'center' }]}>
         {!remoteVideoActive ? (
           <>
             <Text style={[typography.caption, styles.activeEyebrow, compactCallViewport && styles.activeEyebrowCompact, { color: colors.accent || colors.primary }]}>{activeCallType === 'video' ? 'PRIVATE VIDEO CALL' : 'PRIVATE AUDIO CALL'}</Text>
