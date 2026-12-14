@@ -91,7 +91,7 @@ export default function CallScreenWeb({ route, navigation }) {
     },
     onPanResponderTerminate: () => { selfViewPosition.setOffset({ x: 0, y: 0 }); selfViewPosition.setValue(selfViewOffsetRef.current); },
     onPanResponderTerminationRequest: () => false,
-  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
+  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight, reduceMotionEnabled]);
 
   useEffect(() => {
     let active = true;
