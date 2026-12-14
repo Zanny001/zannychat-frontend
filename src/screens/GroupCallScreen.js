@@ -736,7 +736,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                       <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{displayName}</Text>
                       <Text style={[typography.small, { color: item.hand_raised_at ? colors.accent || colors.primary : colors.textSecondary }]}>
-                        {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.hand_raised_at ? ' · Hand raised' : ''}
+                        {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.can_speak === false ? ' · Listener' : ''}{item.hand_raised_at ? ' · Hand raised' : ''}
                       </Text>
                     </View>
                     {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
@@ -764,7 +764,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                     {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.role !== 'host' && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
                       <>
                         <Pressable
-                          disabled={moderationBusy || item.can_speak === false}
+                          disabled={moderationBusy}
                           onPress={() => muteParticipant(item.user_id)}
                           accessibilityRole="button"
                           accessibilityLabel={`Mute ${displayName} in the room`}
