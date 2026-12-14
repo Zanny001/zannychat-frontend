@@ -36,6 +36,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [screenShareBusy, setScreenShareBusy] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
   const [videoLayout, setVideoLayout] = useState('auto');
+  const [stableActiveSpeakerIdentity, setStableActiveSpeakerIdentity] = useState(null);
   const [floatingSelfView, setFloatingSelfView] = useState(true);
   const [splitSwapped, setSplitSwapped] = useState(false);
   const [selfViewCorner, setSelfViewCorner] = useState(0);
@@ -429,6 +430,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     ? videoParticipants.filter((entry) => entry.participant.identity !== pinnedParticipantId)
     : videoParticipants;
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
+  const activeSpeakerCandidateIdentity = activeSpeaker?.identity || null;
+  useEffect(() => {
+    const timer = setTimeout(() => setStableActiveSpeakerIdentity(activeSpeakerCandidateIdentity), activeSpeakerCandidateIdentity ? 240 : 900);
+    return () => clearTimeout(timer);
+  }, [activeSpeakerCandidateIdentity]);
   const featuredSpeaker = activeSpeaker || (directCall ? participants.find((participant) => !participant.isLocal) || participants.find((participant) => participant.isLocal) || null : null);
   const privateAudioQualityGrade = directCall && !isVideo ? getCallQualityGrade(qualitySummary) : null;
   const privateAudioQualityLabel = privateAudioQualityGrade === 'good' ? 'Good connection'
@@ -491,7 +497,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       </View>
       ) : null}
 
-      {isVideo ? (
+      {isVideo && !directCall ? (
         <GroupCallSharingPanel
           colors={colors}
           typography={typography}
@@ -509,7 +515,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         />
       ) : null}
 
-      {isVideo ? (
+      {isVideo && !directCall ? (
         <GroupVideoLayoutPicker
           value={videoLayout}
           onChange={setVideoLayout}
@@ -535,7 +541,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       {(isVideo || tracks.length > 0) ? (
         <>
         <View style={{ flex: 1, width: '100%', position: 'relative' }}>
-        {videoLayout === 'gallery' && pinnedVideoParticipant ? (
+        {(directCall || videoLayout === 'gallery') && pinnedVideoParticipant ? (
           <Pressable
             onPress={() => setPinnedParticipantId(null)}
             accessibilityRole="button"
@@ -560,7 +566,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             </View>
           </Pressable>
         ) : null}
-        {videoLayout === 'gallery' ? (
+        {(directCall || videoLayout === 'gallery') ? (
         <FlatList
           key={`group-video-grid-${videoColumns}`}
           style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1, maxHeight: activeScreenShareTrack ? 154 : undefined }}
@@ -604,10 +610,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           }
         />
         ) : null}
-        <GroupVideoLayoutSurface
+        {!directCall ? <GroupVideoLayoutSurface
           mode={videoLayout}
           entries={layoutEntries}
-          activeSpeakerIdentity={activeSpeaker?.identity || null}
+          activeSpeakerIdentity={stableActiveSpeakerIdentity}
           pinnedParticipantId={pinnedParticipantId}
           floatingSelfView={floatingSelfView}
           splitSwapped={splitSwapped}
@@ -618,7 +624,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           typography={typography}
           width={viewportWidth}
           compact={compactViewport}
-        />
+        /> : null}
         </View>
         </>
       ) : (
