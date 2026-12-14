@@ -3,8 +3,10 @@ import { Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'rea
 import * as DocumentPicker from 'expo-document-picker';
 import { File as ExpoFile, Paths } from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
+import { RoomEvent } from 'livekit-client';
 
 const GROUP_CALL_FILE_TOPIC = 'zannychat.group-video.files.v1';
+const GROUP_CALL_PRESENTATION_TOPIC = 'zannychat.group-video.presentation.v1';
 const MAX_GROUP_CALL_FILE_BYTES = 25 * 1024 * 1024;
 
 function safeFileName(value) {
@@ -26,6 +28,7 @@ function isImage(mimeType) {
 export function useGroupCallFileSharing(room, onError) {
   const [sharedFiles, setSharedFiles] = useState([]);
   const [transfer, setTransfer] = useState(null);
+  const [presentedFileId, setPresentedFileId] = useState(null);
   const activeRef = useRef(true);
 
   useEffect(() => {
@@ -88,10 +91,20 @@ export function useGroupCallFileSharing(room, onError) {
       }
     };
 
+    const receivePresentationState = (payload, _participant, _kind, topic) => {
+      if (topic !== GROUP_CALL_PRESENTATION_TOPIC) return;
+      try {
+        const message = JSON.parse(new TextDecoder().decode(payload));
+        if (message.action === 'present' && typeof message.fileId === 'string') setPresentedFileId(message.fileId);
+        if (message.action === 'close') setPresentedFileId(null);
+      } catch (_) {}
+    };
     room.registerByteStreamHandler(GROUP_CALL_FILE_TOPIC, receiveFile);
+    room.on(RoomEvent.DataReceived, receivePresentationState);
     return () => {
       activeRef.current = false;
       room.unregisterByteStreamHandler?.(GROUP_CALL_FILE_TOPIC);
+      room.off(RoomEvent.DataReceived, receivePresentationState);
     };
   }, [room, onError]);
 
@@ -171,7 +184,32 @@ export function useGroupCallFileSharing(room, onError) {
     }
   }, [onError]);
 
-  return { sharedFiles, transfer, shareFile, openSharedFile };
+  const publishPresentationState = useCallback(async (message) => {
+    if (!room?.localParticipant || room.state !== 'connected') return;
+    const payload = new TextEncoder().encode(JSON.stringify(message));
+    await room.localParticipant.publishData(payload, { reliable: true, topic: GROUP_CALL_PRESENTATION_TOPIC });
+  }, [room]);
+
+  const presentFile = useCallback(async (entry) => {
+    setPresentedFileId(entry.id);
+    try {
+      await publishPresentationState({ action: 'present', fileId: entry.id });
+    } catch (error) {
+      onError?.(error?.message || 'The shared presentation could not be synchronized.');
+    }
+  }, [onError, publishPresentationState]);
+
+  const closePresentation = useCallback(async () => {
+    setPresentedFileId(null);
+    try {
+      await publishPresentationState({ action: 'close' });
+    } catch (error) {
+      onError?.(error?.message || 'The presentation could not be closed for everyone.');
+    }
+  }, [onError, publishPresentationState]);
+
+  const presentedFile = sharedFiles.find((entry) => entry.id === presentedFileId) || null;
+  return { sharedFiles, transfer, shareFile, openSharedFile, presentFile, closePresentation, presentedFile, presentedFileId };
 }
 
 export function GroupCallSharingPanel({
@@ -181,6 +219,10 @@ export function GroupCallSharingPanel({
   transfer = null,
   onShareFile,
   onOpenFile,
+  onPresentFile,
+  onClosePresentation,
+  presentedFile = null,
+  presentationPending = false,
   screenSharing = false,
   screenShareBusy = false,
   onToggleScreenShare,
@@ -234,6 +276,40 @@ export function GroupCallSharingPanel({
           <Text style={[typography?.small, { color: colors.onPrimary, fontWeight: '800', flex: 1 }]}>You are sharing your screen with everyone in this call.</Text>
         </View>
       ) : null}
+      {presentationPending || presentedFile ? (
+        <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.accent || colors.primary, backgroundColor: colors.surfaceAlt, padding: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
+              <Ionicons name="easel-outline" size={17} color={colors.accent || colors.primary} />
+              <Text style={[typography?.small, { color: colors.textPrimary, fontWeight: '900' }]}>NOW PRESENTING</Text>
+            </View>
+            <Pressable onPress={onClosePresentation} accessibilityRole="button" accessibilityLabel="Stop presenting this file to everyone" style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={[typography?.caption, { color: colors.textPrimary, fontWeight: '800' }]}>Stop</Text>
+            </Pressable>
+          </View>
+          {presentedFile ? (
+            <>
+              {isImage(presentedFile.mimeType) ? (
+                <Image source={{ uri: presentedFile.uri }} style={{ width: '100%', height: 190, borderRadius: 12, backgroundColor: colors.surface }} resizeMode="contain" />
+              ) : (
+                <View style={{ minHeight: 118, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 12 }}>
+                  <Ionicons name="document-text-outline" size={34} color={colors.accent || colors.primary} />
+                  <Text numberOfLines={2} style={[typography?.bodyStrong, { color: colors.textPrimary, textAlign: 'center' }]}>{presentedFile.name}</Text>
+                  <Text style={[typography?.caption, { color: colors.textSecondary }]}>Shared with everyone · {formatBytes(presentedFile.size)}</Text>
+                </View>
+              )}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Text numberOfLines={1} style={[typography?.caption, { color: colors.textSecondary, flex: 1 }]}>Presented by {presentedFile.sharedBy}</Text>
+                <Pressable onPress={() => onOpenFile?.(presentedFile)} accessibilityRole="button" accessibilityLabel={`Open presented file ${presentedFile.name}`} style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={[typography?.small, { color: colors.onPrimary, fontWeight: '800' }]}>Open file</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <Text style={[typography?.small, { color: colors.textSecondary }]}>Receiving the presentation file from the room…</Text>
+          )}
+        </View>
+      ) : null}
       {transfer ? (
         <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -250,9 +326,9 @@ export function GroupCallSharingPanel({
           {sharedFiles.map((entry) => (
             <Pressable
               key={entry.id}
-              onPress={() => onOpenFile && onOpenFile(entry)}
+              onPress={() => onPresentFile && onPresentFile(entry)}
               accessibilityRole="button"
-              accessibilityLabel={`Open shared file ${entry.name}, shared by ${entry.sharedBy}`}
+              accessibilityLabel={`Present ${entry.name} to everyone, shared by ${entry.sharedBy}`}
               style={({ pressed }) => ({
                 width: 172, minHeight: 76, borderRadius: 14, borderWidth: 1,
                 borderColor: colors.border, backgroundColor: colors.surfaceAlt,
