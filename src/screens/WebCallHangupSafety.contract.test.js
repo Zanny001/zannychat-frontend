@@ -29,11 +29,10 @@ test('web group call disconnects and stops published local tracks before immedia
   assert.ok(handler.includes('Promise.resolve(persistLeave).catch('));
 });
 
-test('web video-call camera startup failure falls back to microphone-only calling', () => {
-  assert.match(direct, /recoverableCameraErrors = \['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'\]/);
-  assert.match(direct, /getUserMedia\(\{ audio: true, video: false \}\)/);
-  assert.match(direct, /setCameraOff\(true\)/);
-  assert.match(direct, /setActiveCallType\('audio'\)/);
-  assert.match(direct, /call continues with audio/);
-  assert.match(direct, /setMediaNotice\(''\)/);
+test('web call media permission failures preserve accepted sessions with independent camera fallback', () => {
+  assert.match(direct, /recoverableMediaErrors = \['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'\]/);
+  assert.match(direct, /getUserMedia\(\{\s*audio: false,\s*video: \{/);
+  assert.match(direct, /new window\.MediaStream\(\)/);
+  assert.match(direct, /setMuted\(true\)/);
+  assert.match(direct, /call stays connected in listen-only mode/);
 });
