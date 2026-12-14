@@ -290,7 +290,7 @@ test('direct private-call loading and error states use private-call language', (
 
 test('web group call defines the color conversion helper used by its audio-stage render', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
-  assert.match(web, /function hexToRgba\\s*\\(/);
+  assert.ok(web.includes('function hexToRgba('));
   assert.equal((web.match(/hexToRgba\\(/g) || []).length > 1, true);
 });
 
