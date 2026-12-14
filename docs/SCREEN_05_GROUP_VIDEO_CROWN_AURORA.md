@@ -210,7 +210,7 @@ The Screen 05 scope now explicitly includes the flexible self-view controls prev
 - When a screen-share track becomes active, Auto Stage gives it primary focus while retaining camera participants in a filmstrip/rail. The user can switch back to a people-first layout without stopping the share.
 - Show a persistent, unmistakable “You are sharing” state and a one-tap Stop sharing action. Also respond to browser/system stop controls and unpublish/track-ended events.
 - Camera and microphone remain independent from screen-share publication. A screen-share permission or capture failure must not end a healthy call.
-- On iOS, in-app capture shares the ZannyChat app only. Full-device/other-app capture requires a ReplayKit Broadcast Upload Extension, app-group entitlements and signing configuration; do not claim that mode until the extension is configured and built on a real iOS device.
+- **iOS screen sharing is intentionally unavailable in this build.** The official LiveKit React Native integration requires a ReplayKit Broadcast Upload Extension and native signing/configuration. The UI must disable the action and explain the blocker until that extension is implemented and verified on a physical iPhone/iPad.
 - Do not capture or publish a screen before explicit user action and system consent. Surface a privacy reminder before the OS/browser picker.
 
 ### 12.3 In-call file sharing and presentation
@@ -223,7 +223,7 @@ The Screen 05 scope now explicitly includes the flexible self-view controls prev
 
 ### 12.4 Required verification additions
 - Verify local and remote screen-share track publication, subscription, local self-render, system/browser stop, reconnect and simultaneous camera/microphone behavior.
-- Verify screen sharing on Android physical hardware, iOS physical hardware for in-app capture, and supported desktop browsers. iOS full-device broadcast remains a separate gate until extension setup and signing are available.
+- Verify screen sharing on Android physical hardware and supported desktop browsers. iOS screen sharing remains disabled until ReplayKit extension setup, App Group configuration, signing and physical-device acceptance are complete.
 - Verify file transfers with image, PDF and office/document files; 0-byte/oversize/unsupported files; cancellation; progress; concurrent sends; participant join during transfer; sender sees the same presentation entry; receiver open/download behavior.
 - Verify each layout option, split swap, self-focus PiP movement, reduced motion, keyboard/touch operation and small-height safe areas.
 
@@ -238,11 +238,11 @@ The Screen 05 branch now contains an initial implementation of:
 - LiveKit byte-stream file transfer (25 MB initial cap), sender echo into the shared-files rail, image thumbnails, and synchronized “Now presenting” state so the sharer and connected participants see the same selected file/presentation card.
 - Safe preview allowlist and bounded receive-stream handling.
 
-**Platform boundary:** iOS is configured for LiveKit in-app capture only. It shares the ZannyChat app while it is foregrounded. Full-device/other-app sharing on iOS still needs a ReplayKit Broadcast Upload Extension, App Group entitlements and a correctly signed native target; this branch does not claim that capability is finished.
+**Platform boundary:** Android and supported desktop browsers have an implemented screen-share path pending real-device/browser acceptance. iOS screen sharing is disabled in this build: LiveKit's React Native integration requires a ReplayKit Broadcast Upload Extension and native signing/configuration. No in-app-only iOS capture claim is made.
 
 **File presentation boundary:** all participants currently connected to the room receive the file over LiveKit byte streams and see the synchronized presentation surface. Images render inline. PDF and office files show a synchronized document card and can be handed to each participant's native system share/open sheet; page-by-page synchronized rendering is not yet implemented. A participant joining after a transfer must have the file resent.
 
-These changes are implementation progress only. The Screen 03 base branch's calling workflow filter has now been extended to include this stacked PR target, so exact-head CI can run on the next PR synchronization. Browser and physical-device acceptance, screenshots and visual critique remain outstanding.
+These changes are implementation progress only. The Screen 03 base branch's calling workflow filter has now been extended to include this stacked PR target. Browser and physical-device acceptance, screenshots and visual critique remain outstanding.
 
 
 ### Final implementation refinements in this pass
