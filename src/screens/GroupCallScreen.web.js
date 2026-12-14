@@ -821,7 +821,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                 <View style={[styles.groupAudioAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.22) }]} />
               </View>
               <View style={styles.groupAudioEyebrow}>
-                <View style={[styles.groupAudioLiveDot, { backgroundColor: colors.online }]} />
+                <View style={[styles.groupAudioLiveDot, { backgroundColor: status === 'Connected' ? colors.online : status.startsWith('Reconnecting') ? colors.warning || colors.gold : colors.textSecondary }]} />
                 <Text style={[styles.groupAudioEyebrowText, { color: colors.accent || colors.primary }]}>CROWN AURORA · GROUP AUDIO</Text>
               </View>
             </>
