@@ -13,6 +13,8 @@ import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 import { GroupCallSharingPanel, useGroupCallFileSharing } from '../components/GroupCallSharingPanel';
+import GroupVideoLayoutPicker from '../components/GroupVideoLayoutPicker';
+import GroupVideoLayoutSurface from '../components/GroupVideoLayoutSurface';
 import { collectLiveKitCallQualitySample, getCallQualityGrade } from '../utils/callQuality';
 import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, reportNativeOutgoingConnected, setNativeMuted } from '../services/nativeCallSystem';
 
@@ -33,6 +35,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
   const [screenShareBusy, setScreenShareBusy] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
+  const [videoLayout, setVideoLayout] = useState('auto');
+  const [floatingSelfView, setFloatingSelfView] = useState(true);
+  const [splitSwapped, setSplitSwapped] = useState(false);
+  const [selfViewCorner, setSelfViewCorner] = useState(0);
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [isVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
@@ -409,6 +415,15 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const tracks = cameraTracks.filter(isTrackReference);
   const tracksByIdentity = new Map(tracks.map((track) => [track.participant.identity, track]));
   const videoParticipants = participants.map((participant) => ({ participant, track: tracksByIdentity.get(participant.identity) || null }));
+  const layoutEntries = videoParticipants.map(({ participant, track }) => ({
+    identity: participant.identity,
+    participant,
+    track,
+    name: getParticipantDisplayName(participant),
+    isLocal: Boolean(participant.isLocal),
+    cameraOff: participant.isCameraEnabled === false || !track,
+    isSpeaking: Boolean(participant.isSpeaking),
+  }));
   const pinnedVideoParticipant = videoParticipants.find((entry) => entry.participant.identity === pinnedParticipantId) || null;
   const galleryVideoParticipants = pinnedVideoParticipant
     ? videoParticipants.filter((entry) => entry.participant.identity !== pinnedParticipantId)
@@ -490,6 +505,19 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         />
       ) : null}
 
+      {isVideo ? (
+        <GroupVideoLayoutPicker
+          value={videoLayout}
+          onChange={setVideoLayout}
+          width={viewportWidth}
+          colors={colors}
+          typography={typography}
+          floatingSelfView={floatingSelfView}
+          onToggleFloatingSelfView={() => setFloatingSelfView((value) => !value)}
+          onSwap={() => setSplitSwapped((value) => !value)}
+        />
+      ) : null}
+
       {activeScreenShareTrack ? (
         <View style={[styles.screenShareStage, { borderColor: colors.accent || colors.primary, backgroundColor: colors.surfaceAlt }]}>
           <VideoTrack trackRef={activeScreenShareTrack} style={styles.screenShareVideo} />
@@ -502,7 +530,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
 
       {(isVideo || tracks.length > 0) ? (
         <>
-        {pinnedVideoParticipant ? (
+        <View style={{ flex: 1, width: '100%', position: 'relative' }}>
+        {videoLayout === 'gallery' && pinnedVideoParticipant ? (
           <Pressable
             onPress={() => setPinnedParticipantId(null)}
             accessibilityRole="button"
@@ -527,6 +556,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             </View>
           </Pressable>
         ) : null}
+        {videoLayout === 'gallery' ? (
         <FlatList
           key={`group-video-grid-${videoColumns}`}
           style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1, maxHeight: activeScreenShareTrack ? 154 : undefined }}
@@ -569,6 +599,23 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             )
           }
         />
+        ) : null}
+        <GroupVideoLayoutSurface
+          mode={videoLayout}
+          entries={layoutEntries}
+          activeSpeakerIdentity={activeSpeaker?.identity || null}
+          pinnedParticipantId={pinnedParticipantId}
+          floatingSelfView={floatingSelfView}
+          splitSwapped={splitSwapped}
+          selfViewCorner={selfViewCorner}
+          onPin={(identity) => setPinnedParticipantId((current) => current === identity ? null : identity)}
+          onMovePip={() => setSelfViewCorner((current) => (current + 1) % 4)}
+          colors={colors}
+          typography={typography}
+          width={viewportWidth}
+          compact={compactViewport}
+        />
+        </View>
         </>
       ) : (
         <View style={styles.audioStage}>
