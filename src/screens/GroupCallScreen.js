@@ -266,6 +266,18 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     }
   };
 
+  const retryParticipantRemoval = async (userId) => {
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/remove`, { method: 'POST' });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Disconnect still pending', 'LiveKit has not confirmed the disconnect. You can retry again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
   const removeParticipant = (userId, displayName) => {
     Alert.alert('Remove participant?', `${displayName} will be disconnected and blocked from rejoining this room.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -807,6 +819,19 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                 );
               }}
             />
+            {(moderationState.pendingRemovalParticipants || []).map((item) => (
+              <View key={item.user_id} style={[styles.modalParticipantRow, { borderBottomColor: colors.border }]}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Removal disconnect pending</Text>
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>Room access is revoked. Retry the LiveKit disconnect.</Text>
+                </View>
+                <Pressable disabled={moderationBusy} onPress={() => retryParticipantRemoval(item.user_id)}
+                  accessibilityRole="button" accessibilityLabel="Retry participant disconnect"
+                  style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}>
+                  <Ionicons name="refresh" size={19} color={colors.accent || colors.primary} />
+                </Pressable>
+              </View>
+            ))}
             <Pressable onPress={() => setModerationSheetVisible(false)} style={styles.audioPickerCancel} accessibilityRole="button" accessibilityLabel="Close participants list">
               <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>Done</Text>
             </Pressable>
