@@ -132,7 +132,9 @@ export default function CallScreen({ route, navigation }) {
   }, [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
 
   useEffect(() => {
-    Animated.timing(videoControlsOpacity, { toValue: videoControlsVisible ? 1 : 0, duration: 220, useNativeDriver: true }).start();
+    const animation = Animated.timing(videoControlsOpacity, { toValue: videoControlsVisible ? 1 : 0, duration: 220, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
   }, [videoControlsOpacity, videoControlsVisible]);
 
   useEffect(() => {
