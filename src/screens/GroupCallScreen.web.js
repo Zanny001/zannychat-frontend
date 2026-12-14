@@ -876,6 +876,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           presentationPending={Boolean(presentedFileId && !presentedFile)}
           screenSharing={screenSharing}
           screenShareBusy={screenShareBusy}
+          screenShareUnavailable={Boolean(activeScreenShareTrack && !screenSharing)}
           onToggleScreenShare={toggleScreenShare}
         />
       ) : null}
