@@ -39,6 +39,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const videoControlsTimerRef = useRef(null);
+  const videoControlsOpacity = useRef(new Animated.Value(1)).current;
   const selfViewPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const selfViewOffsetRef = useRef({ x: 0, y: 0 });
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
@@ -111,6 +112,10 @@ export default function CallScreenWeb({ route, navigation }) {
     selfViewPosition.setOffset({ x: 0, y: 0 });
     selfViewPosition.setValue(next);
   }, [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
+
+  useEffect(() => {
+    Animated.timing(videoControlsOpacity, { toValue: videoControlsVisible ? 1 : 0, duration: 220, useNativeDriver: false }).start();
+  }, [videoControlsOpacity, videoControlsVisible]);
 
   useEffect(() => {
     revealVideoControls();
@@ -856,7 +861,7 @@ export default function CallScreenWeb({ route, navigation }) {
           <View style={styles.localVideoLabel}><Text style={styles.localVideoLabelText}>You</Text></View>
         </Animated.View>
       ) : null}
-      {(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? <View style={styles.topBar}>
+      <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.topBar, { opacity: videoControlsOpacity }]}>
         <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityState={{ disabled: phase !== 'Connected' }}>
           <Ionicons name="chevron-down" size={26} color={foreground} />
         </TouchableOpacity>
@@ -865,7 +870,7 @@ export default function CallScreenWeb({ route, navigation }) {
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
           : <View style={{ width: 26 }} />}
-      </View> : null}
+      </Animated.View>
       <View pointerEvents="box-none" style={styles.identity}>
         {!remoteVideoActive ? <Avatar name={participantName} color={avatarColor || colors.primary} size={108} /> : null}
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: foreground, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
@@ -877,12 +882,12 @@ export default function CallScreenWeb({ route, navigation }) {
         {phase !== 'Connected' && phase !== 'Unavailable' && !isTerminalCallStatus(call?.status) ? <ActivityIndicator style={{ marginTop: 18 }} color={immersiveVideo ? '#FFFFFF' : colors.primary} /> : null}
       </View>
       <View style={styles.bottom}>
-        {(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? <View style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
+        <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border, opacity: videoControlsOpacity }]}>
           {control(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {control(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
           {activeCallType === 'video' ? control('camera-reverse', 'Flip camera', switchCamera) : null}
-        </View> : null}
-        <TouchableOpacity onPress={() => endCall('ended')} accessibilityRole="button" accessibilityLabel="End call" style={[styles.endButton, { backgroundColor: colors.danger }]}>
+        </Animated.View>
+        <TouchableOpacity onPress={() => endCall('ended') accessibilityRole="button" accessibilityLabel="End call" style={[styles.endButton, { backgroundColor: colors.danger }]}>
           <Ionicons name="call" size={27} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
         </TouchableOpacity>
       </View>
