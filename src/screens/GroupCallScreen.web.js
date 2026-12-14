@@ -1051,7 +1051,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                       <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{displayName}{isLocal ? ' · You' : ''}</Text>
                       <Text style={[typography.small, { color: item.hand_raised_at ? colors.accent || colors.primary : colors.textSecondary }]}>
-                        {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.can_speak === false ? ' · Listener' : ''}{item.hand_raised_at ? ' · Hand raised' : ''}
+                        {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.can_speak === false ? ' · Listener' : ' · Speaker access'}{item.hand_raised_at ? ' · Hand raised' : ''}
                       </Text>
                     </View>
                     {moderationState.viewerRole === 'host' && !isLocal && !isHost ? (
@@ -1092,6 +1092,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                           onPress={() => updateParticipantSpeakingPermission(item.user_id, true)}
                           accessibilityRole="button"
                           accessibilityLabel={`Allow ${displayName} to choose to speak`}
+                          accessibilityState={{ selected: item.can_speak === true, disabled: moderationBusy || item.can_speak === true }}
                           style={styles.modalClose}
                         >
                           <Ionicons name="mic-outline" size={19} color={item.can_speak === false ? colors.accent || colors.primary : colors.textSecondary} />
