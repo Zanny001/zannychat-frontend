@@ -286,3 +286,10 @@ test('direct private-call loading and error states use private-call language', (
   assert.ok(screen.includes('Preparing your group call…'));
   assert.ok(screen.includes('Group media requires a configured LiveKit SFU and server credentials.'));
 });
+
+
+test('web group call defines the color conversion helper used by its audio-stage render', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.match(web, /function hexToRgba\\s*\\(/);
+  assert.equal((web.match(/hexToRgba\\(/g) || []).length > 1, true);
+});
