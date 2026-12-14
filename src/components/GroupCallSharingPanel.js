@@ -248,6 +248,7 @@ export function GroupCallSharingPanel({
   screenShareBusy = false,
   onToggleScreenShare,
   screenShareUnavailable = false,
+  screenShareUnavailableReason = '',
 }) {
   const [confirmScreenShare, setConfirmScreenShare] = useState(false);
   const requestScreenShare = () => {
@@ -281,7 +282,7 @@ export function GroupCallSharingPanel({
             onPress={requestScreenShare}
             disabled={screenShareBusy || screenShareUnavailable}
             accessibilityRole="button"
-            accessibilityLabel={screenSharing ? 'Stop sharing your screen' : screenShareUnavailable ? 'Another participant is already sharing their screen' : 'Share your screen with everyone'}
+            accessibilityLabel={screenSharing ? 'Stop sharing your screen' : screenShareUnavailable ? (screenShareUnavailableReason || 'Screen sharing is unavailable') : 'Share your screen with everyone'}
             accessibilityState={{ selected: screenSharing, disabled: screenShareBusy || screenShareUnavailable }}
             style={({ pressed }) => ({
               minHeight: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1,
@@ -293,11 +294,14 @@ export function GroupCallSharingPanel({
           >
             <Ionicons name={screenSharing ? 'stop-circle-outline' : 'desktop-outline'} size={18} color={screenSharing ? colors.onPrimary : colors.textPrimary} />
             <Text style={[typography?.small, { color: screenSharing ? colors.onPrimary : colors.textPrimary, fontWeight: '700' }]}>
-              {screenShareBusy ? 'Starting…' : screenSharing ? 'Stop' : screenShareUnavailable ? 'In use' : 'Screen'}
+              {screenShareBusy ? 'Starting…' : screenSharing ? 'Stop' : screenShareUnavailable ? 'Unavailable' : 'Screen'}
             </Text>
           </Pressable>
         </View>
       </View>
+      {screenShareUnavailable && screenShareUnavailableReason ? (
+        <Text accessibilityLiveRegion="polite" style={[typography?.caption, { color: colors.textSecondary }]}>{screenShareUnavailableReason}</Text>
+      ) : null}
       {screenSharing ? (
         <View accessibilityLiveRegion="polite" style={{ borderRadius: 14, padding: 10, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="radio-button-on" size={13} color={colors.onPrimary} />
