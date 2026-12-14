@@ -332,6 +332,16 @@ test('native and web group audio use one responsive participant constellation in
   assert.ok(web.includes('{!directCallId && isVideoMode ? ('));
 });
 
+test('native and web group audio surfaces expose Crown Aurora room identity and truthful capacity', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(screen.includes('CROWN AURORA · GROUP AUDIO'));
+  assert.ok(web.includes('CROWN AURORA · GROUP AUDIO'));
+  assert.ok(screen.includes('{participants.length} of {moderationState?.capacity || 16} in this room'));
+  assert.ok(web.includes('{participantIds.length || 1} of {moderationState?.capacity || 16} in this room'));
+  assert.ok(screen.includes('groupAudioAuraOuter'));
+  assert.ok(web.includes('groupAudioAuraOuter'));
+});
+
 test('camera upgrade remains a secondary neutral action during audio-only calls', () => {
   const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
   assert.ok(screen.includes('controlStyle(pressed, isVideo && cameraOff)'));
