@@ -74,6 +74,7 @@ export function useGroupCallFileSharing(room, onError) {
           bytes.set(chunk, offset);
           offset += chunk.byteLength;
         }
+        if (!activeRef.current) return;
         const name = safeFileName(info.name);
         let fileUri;
         if (Platform.OS === 'web') {
@@ -138,9 +139,9 @@ export function useGroupCallFileSharing(room, onError) {
       });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      const file = Platform.OS === 'web' && asset.file ? asset.file : new ExpoFile(asset.uri);
-      const fileUri = asset.uri || file.uri;
-      const size = Number(asset.size) || Number(file.size) || 0;
+      const file = Platform.OS === 'web' ? asset.file : new ExpoFile(asset.uri);
+      const fileUri = asset.uri || file?.uri;
+      const size = Number(asset.size) || Number(file?.size) || 0;
       if (!size) {
         onError?.('This file is empty or its size could not be read.');
         return;
@@ -150,10 +151,10 @@ export function useGroupCallFileSharing(room, onError) {
         return;
       }
       const name = safeFileName(asset.name || file.name);
-      const mimeType = asset.mimeType || file.type || 'application/octet-stream';
+      const mimeType = asset.mimeType || file?.type || 'application/octet-stream';
       setTransfer({ direction: 'send', name, progress: 0 });
       const bytes = Platform.OS === 'web'
-        ? new Uint8Array(await file.arrayBuffer())
+        ? new Uint8Array(await (file?.arrayBuffer ? file.arrayBuffer() : (await fetch(asset.uri)).arrayBuffer()))
         : await file.bytes();
       const info = await room.localParticipant.sendBytes(bytes, {
         topic: GROUP_CALL_FILE_TOPIC,
