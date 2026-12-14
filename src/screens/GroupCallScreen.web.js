@@ -12,6 +12,8 @@ import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
 import { GroupCallSharingPanel, useGroupCallFileSharing } from '../components/GroupCallSharingPanel';
+import GroupVideoLayoutPicker from '../components/GroupVideoLayoutPicker';
+import GroupVideoLayoutSurface from '../components/GroupVideoLayoutSurface';
 
 function getParticipantDisplayName(participant, fallback = 'Participant') {
   const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
@@ -58,6 +60,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
   const [screenShareBusy, setScreenShareBusy] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
+  const [videoLayout, setVideoLayout] = useState('auto');
+  const [floatingSelfView, setFloatingSelfView] = useState(true);
+  const [splitSwapped, setSplitSwapped] = useState(false);
+  const [selfViewCorner, setSelfViewCorner] = useState(0);
   const [isVideo, setIsVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const [moderationState, setModerationState] = useState(null);
@@ -779,6 +785,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const galleryVideoParticipantEntries = pinnedVideoParticipant
     ? videoParticipantEntries.filter((entry) => entry.identity !== pinnedParticipantId)
     : videoParticipantEntries;
+  const layoutEntries = videoParticipantEntries.map((entry) => ({
+    ...entry,
+    name: getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant'),
+    isSpeaking: Boolean(entry.participant?.isSpeaking || entry.identity === activeSpeakerIdentity),
+  }));
 
   useEffect(() => {
     if (pinnedParticipantId && !participantIds.includes(pinnedParticipantId)) {
@@ -856,6 +867,19 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         />
       ) : null}
 
+      {isVideoMode && !directCallId ? (
+        <GroupVideoLayoutPicker
+          value={videoLayout}
+          onChange={setVideoLayout}
+          width={viewportWidth}
+          colors={colors}
+          typography={typography}
+          floatingSelfView={floatingSelfView}
+          onToggleFloatingSelfView={() => setFloatingSelfView((value) => !value)}
+          onSwap={() => setSplitSwapped((value) => !value)}
+        />
+      ) : null}
+
       {activeScreenShareTrack ? (
         <View style={[styles.screenShareStage, { borderColor: colors.accent || colors.primary, backgroundColor: colors.surface }]}>
           <MediaTile
@@ -873,7 +897,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
 
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
         <>
-          {pinnedVideoParticipant ? (
+          <View style={{ flex: 1, width: '100%', position: 'relative' }}>
+          {videoLayout === 'gallery' && pinnedVideoParticipant ? (
             <TouchableOpacity
               onPress={() => setPinnedParticipantId(null)}
               accessibilityRole="button"
@@ -900,6 +925,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               <View style={styles.pinLabel}><Text style={styles.pinLabelText}>PINNED · TAP TO UNPIN</Text></View>
             </TouchableOpacity>
           ) : null}
+          {videoLayout === 'gallery' ? (
           <ScrollView contentContainerStyle={styles.videoGrid}>
             {galleryVideoParticipantEntries.map((entry) => (
               <TouchableOpacity
@@ -935,6 +961,23 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               </View>
             ) : null}
           </ScrollView>
+          ) : null}
+          <GroupVideoLayoutSurface
+            mode={videoLayout}
+            entries={layoutEntries}
+            activeSpeakerIdentity={activeSpeakerIdentity}
+            pinnedParticipantId={pinnedParticipantId}
+            floatingSelfView={floatingSelfView}
+            splitSwapped={splitSwapped}
+            selfViewCorner={selfViewCorner}
+            onPin={(identity) => setPinnedParticipantId((current) => current === identity ? null : identity)}
+            onMovePip={() => setSelfViewCorner((current) => (current + 1) % 4)}
+            colors={colors}
+            typography={typography}
+            width={viewportWidth}
+            compact={compactViewport}
+          />
+          </View>
         </>
       ) : (
         <View style={styles.audioStage}>
