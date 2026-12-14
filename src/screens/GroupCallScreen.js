@@ -56,7 +56,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const localSpeakingPermission = moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak;
   const localCanSpeak = directCall || localSpeakingPermission === true;
   const handleSharingError = useCallback((message) => Alert.alert('Group sharing', message), []);
-  const { sharedFiles, transfer, shareFile, openSharedFile } = useGroupCallFileSharing(room, handleSharingError);
+  const { sharedFiles, transfer, shareFile, openSharedFile, presentFile, closePresentation, presentedFile, presentedFileId } = useGroupCallFileSharing(room, handleSharingError);
   const activeScreenShareTrack = screenShareTracks.find(isTrackReference) || null;
 
   useEffect(() => {
@@ -499,6 +499,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           transfer={transfer}
           onShareFile={shareFile}
           onOpenFile={openSharedFile}
+          onPresentFile={presentFile}
+          onClosePresentation={closePresentation}
+          presentedFile={presentedFile}
+          presentationPending={Boolean(presentedFileId && !presentedFile)}
           screenSharing={screenSharing}
           screenShareBusy={screenShareBusy}
           onToggleScreenShare={toggleScreenShare}
