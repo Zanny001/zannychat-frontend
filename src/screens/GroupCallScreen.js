@@ -346,6 +346,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     if (!isVideo || screenShareBusy || room.state !== 'connected') return;
     setScreenShareBusy(true);
     try {
+      if (!screenSharing && screenShareTracks.some((entry) => isTrackReference(entry) && entry.participant?.identity !== room.localParticipant.identity)) {
+        Alert.alert('Another participant is presenting', 'Wait until the current screen share ends before starting yours.');
+        return;
+      }
       await room.localParticipant.setScreenShareEnabled(!screenSharing);
     } catch (error) {
       Alert.alert('Screen sharing unavailable', Platform.OS === 'ios'
@@ -534,7 +538,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
 
       {activeScreenShareTrack ? (
         <View style={[styles.screenShareStage, { borderColor: colors.accent || colors.primary, backgroundColor: colors.surfaceAlt }]}>
-          <VideoTrack trackRef={activeScreenShareTrack} style={styles.screenShareVideo} />
+          <VideoTrack trackRef={activeScreenShareTrack} style={styles.screenShareVideo} objectFit="contain" />
           <View style={styles.screenShareCaption}>
             <Ionicons name="desktop-outline" size={14} color={colors.onPrimary} />
             <Text style={[typography.small, { color: colors.onPrimary, fontWeight: '800' }]}>LIVE SCREEN · {activeScreenShareTrack.participant?.isLocal ? 'YOU ARE SHARING' : getParticipantDisplayName(activeScreenShareTrack.participant)}</Text>
