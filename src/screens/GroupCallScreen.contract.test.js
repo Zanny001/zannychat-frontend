@@ -405,3 +405,13 @@ test('listener mode cannot publish audio or video from either native or web call
     assert.ok(source.includes('You are in listener mode.'));
   }
 });
+
+
+test('participant sheets announce speaker access as a permission state, not as live speaking activity', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes("' · Speaker access'"));
+    assert.ok(source.includes("' · Listener'"));
+    assert.ok(source.includes('accessibilityState={{ selected: item.can_speak === true'));
+  }
+});
