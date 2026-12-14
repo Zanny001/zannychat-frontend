@@ -964,11 +964,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       ) : null}
 
       <View style={[styles.controls, { backgroundColor: hexToRgba(colors.surface, 0.86), borderColor: colors.border }]}>
-        <TouchableOpacity onPress={toggleMute} disabled={!localCanSpeak} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'} style={[styles.control, { backgroundColor: muted ? colors.primary : colors.surface, borderColor: colors.border }, !localCanSpeak && { opacity: 0.45 }]}>
+        <TouchableOpacity onPress={toggleMute} disabled={!localCanSpeak} accessibilityRole="button" accessibilityLabel={!localCanSpeak ? (localSpeakingPermission === false ? 'Microphone disabled by host' : 'Checking microphone permission') : muted ? 'Unmute microphone' : 'Mute microphone'} style={[styles.control, { backgroundColor: muted ? colors.primary : colors.surface, borderColor: colors.border }, !localCanSpeak && { opacity: 0.45 }]}>
           <Ionicons name={muted ? 'mic-off' : 'mic'} size={21} color={muted ? colors.onPrimary : colors.textPrimary} />
           <Text style={[typography.small, { color: muted ? colors.onPrimary : colors.textPrimary }]}>{muted ? 'Unmute' : 'Mute'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={toggleCamera} disabled={!localCanSpeak} accessibilityRole="button" accessibilityLabel={cameraOff ? 'Turn camera on' : 'Turn camera off'} style={[styles.control, { backgroundColor: isVideo && cameraOff ? colors.primary : colors.surface, borderColor: colors.border }, !localCanSpeak && { opacity: 0.45 }]}>
+        <TouchableOpacity onPress={toggleCamera} disabled={!localCanSpeak} accessibilityRole="button" accessibilityLabel={!localCanSpeak ? 'Camera unavailable while microphone publishing is restricted' : cameraOff ? 'Turn camera on' : 'Turn camera off'} style={[styles.control, { backgroundColor: isVideo && cameraOff ? colors.primary : colors.surface, borderColor: colors.border }, !localCanSpeak && { opacity: 0.45 }]}>
             <Ionicons name={cameraOff ? 'videocam-off' : 'videocam'} size={21} color={isVideo && cameraOff ? colors.onPrimary : colors.textPrimary} />
             <Text style={[typography.small, { color: isVideo && cameraOff ? colors.onPrimary : colors.textPrimary }]}>{cameraOff ? 'Switch to video' : 'Switch to audio'}</Text>
         </TouchableOpacity>
