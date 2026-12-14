@@ -325,7 +325,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   };
 
   const switchCamera = async () => {
-    if (cameraSwitchInProgressRef.current || cameraOff || !isVideo || room.state !== 'connected') return;
+    if (!localCanSpeak || cameraSwitchInProgressRef.current || cameraOff || !isVideo || room.state !== 'connected') return;
     const publication = room.localParticipant.getTrackPublication(Track.Source.Camera);
     const videoTrack = publication?.videoTrack;
     if (!videoTrack || typeof videoTrack.restartTrack !== 'function') {
