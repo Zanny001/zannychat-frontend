@@ -122,6 +122,8 @@ Do not copy a competitor's screen. Combine proven interaction patterns with Zann
 - The client refreshes moderation state every 15 seconds while connected. This is a temporary durable-state resynchronization mechanism; a server-originated LiveKit invalidation event can replace polling after RoomService host compatibility is verified.
 - Participant SFU mute/removal, removal retry/outbox, fully moderated speaker/listener permissions, final Crown Aurora stage polish, participant SFU mute/removal, removal retry/outbox, fully moderated speaker/listener permissions, runtime screenshots, and two-device verification remain outstanding. Do not imply that hand raising disables microphone publishing.
 
+- The group-audio stage now has a distinctive Crown Aurora room identity, layered restrained violet/cyan halo, live-room indicator, and truthful current/capacity count on native and web; this is a first visual polish pass, not screenshot sign-off.
+
 ### Audit completion and implementation gates
 
 - [x] Audit native and web group-audio screens and their shared room state.
