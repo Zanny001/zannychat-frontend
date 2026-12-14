@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const screen = fs.readFileSync(new URL('./CallScreen.web.js', import.meta.url), 'utf8');
 
 test('web private video self-view scales with the viewport and retains the same identity treatment as native', () => {
-  assert.ok(screen.includes('const { width: viewportWidth } = useWindowDimensions()'));
+  assert.ok(screen.includes('const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()'));
   assert.ok(screen.includes('Math.min(156, Math.max(104, viewportWidth * 0.29))'));
   assert.ok(screen.includes("call?.call_type === 'video'"));
   assert.ok(screen.includes('Your video preview, camera off'));
