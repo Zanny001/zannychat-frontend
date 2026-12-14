@@ -242,4 +242,4 @@ The Screen 05 branch now contains an initial implementation of:
 
 **File presentation boundary:** all participants currently connected to the room receive the file over LiveKit byte streams and see the synchronized presentation surface. Images render inline. PDF and office files show a synchronized document card and can be opened individually through the platform's safe preview flow; page-by-page synchronized rendering is not yet implemented. A participant joining after a transfer must have the file resent.
 
-These changes are implementation progress only. Exact-head CI is not yet running for this stacked draft because the current calling workflow does not include the Screen 03 feature branch as a pull-request base. Browser and physical-device acceptance, screenshots and visual critique remain outstanding.
+These changes are implementation progress only. The Screen 03 base branch's calling workflow filter has now been extended to include this stacked PR target, so exact-head CI can run on the next PR synchronization. Browser and physical-device acceptance, screenshots and visual critique remain outstanding.
