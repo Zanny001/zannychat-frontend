@@ -771,7 +771,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       cameraOff: cameraOff || localParticipant.isCameraEnabled === false,
     }] : []),
     ...remoteParticipants.map((participant) => {
-      const publication = remoteVideoTracksView.find((entry) => entry.participant?.identity === participant.identity);
+      const publication = remoteVideoTracksView.find((entry) => entry.participant?.identity === participant.identity && entry.track?.source === Track.Source.Camera);
       return {
         identity: participant.identity,
         participant,
