@@ -344,21 +344,31 @@ export default function CallScreenWeb({ route, navigation }) {
           video: liveCall.call_type === 'video' ? { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } } : false,
         });
       } catch (mediaError) {
-        const recoverableCameraErrors = ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'];
-        if (liveCall.call_type !== 'video' || !recoverableCameraErrors.includes(mediaError?.name)) throw mediaError;
-        // A camera failure must not take down an otherwise usable microphone
-        // on the WebRTC fallback path. Retry audio-only, then allow camera retry.
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        startupMediaNotice = mediaError.name === 'NotAllowedError'
-          ? 'Chrome blocked camera access. The call continues with audio; allow camera access in site settings, then switch video on.'
-          : mediaError.name === 'NotFoundError'
-            ? 'No usable camera was found. The call continues with audio; connect a camera to enable video.'
-            : mediaError.name === 'NotReadableError'
-              ? 'The camera is busy in another app. The call continues with audio; close the other app and retry video.'
-              : 'The camera could not start with the requested settings. The call continues with audio; retry video when ready.';
+        const recoverableMediaErrors = ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'];
+        if (!recoverableMediaErrors.includes(mediaError?.name)) throw mediaError;
+
+        // Keep an accepted call alive if microphone permission is unavailable.
+        // For video calls, independently try the camera; for audio calls, use an
+        // empty local stream so remote audio/signalling can still connect.
+        if (liveCall.call_type === 'video') {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } },
+            });
+            startupMediaNotice = 'Microphone access is blocked. You can see video, but others cannot hear you. Allow microphone access in browser site settings, then retry the microphone.';
+          } catch (cameraError) {
+            if (!recoverableMediaErrors.includes(cameraError?.name)) throw cameraError;
+            stream = new window.MediaStream();
+            startupMediaNotice = 'Microphone and camera access are unavailable. The call stays connected in listen-only mode. Allow access in browser site settings, then retry.';
+            if (activeRef.current) setCameraOff(true);
+          }
+        } else {
+          stream = new window.MediaStream();
+          startupMediaNotice = 'Microphone access is unavailable. The call stays connected in listen-only mode. Allow microphone access in browser site settings, then retry the microphone.';
+        }
         if (activeRef.current) {
-          setCameraOff(true);
-          setActiveCallType('audio');
+          setMuted(true);
           setMediaNotice(startupMediaNotice);
         }
       }
