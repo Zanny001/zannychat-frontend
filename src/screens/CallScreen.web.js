@@ -903,7 +903,7 @@ export default function CallScreenWeb({ route, navigation }) {
         <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border, opacity: videoControlsOpacity }]}>
           {control(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {control(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
-          {control('grid', `Layout: ${videoLayoutNames[videoLayout]}`, cycleVideoLayout, videoLayout !== 'floating-self')}
+          {control('grid-outline', 'Layout', cycleVideoLayout, videoLayout !== 'floating-self')}
           {videoLayout.startsWith('split-') ? control('swap-horizontal', 'Swap views', () => setVideoFeedsSwapped((value) => !value), videoFeedsSwapped) : null}
           {activeCallType === 'video' ? control('camera-reverse', 'Flip camera', switchCamera) : null}
         </Animated.View>
