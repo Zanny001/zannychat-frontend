@@ -82,7 +82,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
-  const localCanSpeak = Boolean(directCallId) || (moderationState?.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.can_speak === true);
+  const localSpeakingPermission = moderationState?.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.can_speak;
+  const localCanSpeak = Boolean(directCallId) || localSpeakingPermission === true;
 
   const refreshModerationState = useCallback(async () => {
     if (directCallId || !connection?.roomId || roomRef.current?.state !== 'connected') return null;
@@ -905,7 +906,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1}${moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} participants connected`}</Text>
           {!directCallId ? (
             <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', maxWidth: 340 }]}>
-              {localCanSpeak ? 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.' : 'You are in listener mode. You can hear the room, but your microphone is currently disabled by the room host.'}
+              {localCanSpeak ? 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.' : localSpeakingPermission === false ? 'You are in listener mode. You can hear the room, but your microphone is currently disabled by the room host.' : 'Checking room permissions before enabling your microphone.'}
             </Text>
           ) : null}
           {!directCallId ? (
