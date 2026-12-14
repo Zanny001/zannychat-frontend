@@ -61,6 +61,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [screenShareBusy, setScreenShareBusy] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
   const [videoLayout, setVideoLayout] = useState('auto');
+  const [stableActiveSpeakerIdentity, setStableActiveSpeakerIdentity] = useState(null);
   const [floatingSelfView, setFloatingSelfView] = useState(true);
   const [splitSwapped, setSplitSwapped] = useState(false);
   const [selfViewCorner, setSelfViewCorner] = useState(0);
@@ -749,6 +750,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
 
   const localCameraTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
   const localScreenShareTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.videoTrack;
+  useEffect(() => {
+    const timer = setTimeout(() => setStableActiveSpeakerIdentity(activeSpeakerIdentity), activeSpeakerIdentity ? 240 : 900);
+    return () => clearTimeout(timer);
+  }, [activeSpeakerIdentity]);
+
   const activeSpeaker = activeSpeakerIdentity
     ? (activeSpeakerIdentity === roomRef.current?.localParticipant?.identity
       ? roomRef.current?.localParticipant
@@ -929,7 +935,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               <View style={styles.pinLabel}><Text style={styles.pinLabelText}>PINNED · TAP TO UNPIN</Text></View>
             </TouchableOpacity>
           ) : null}
-          {videoLayout === 'gallery' ? (
+          {(directCallId || videoLayout === 'gallery') ? (
           <ScrollView contentContainerStyle={styles.videoGrid}>
             {galleryVideoParticipantEntries.map((entry) => (
               <TouchableOpacity
@@ -966,10 +972,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             ) : null}
           </ScrollView>
           ) : null}
-          <GroupVideoLayoutSurface
+          {!directCallId ? <GroupVideoLayoutSurface
             mode={videoLayout}
             entries={layoutEntries}
-            activeSpeakerIdentity={activeSpeakerIdentity}
+            activeSpeakerIdentity={stableActiveSpeakerIdentity}
             pinnedParticipantId={pinnedParticipantId}
             floatingSelfView={floatingSelfView}
             splitSwapped={splitSwapped}
@@ -980,7 +986,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             typography={typography}
             width={viewportWidth}
             compact={compactViewport}
-          />
+          /> : null}
           </View>
         </>
       ) : (
