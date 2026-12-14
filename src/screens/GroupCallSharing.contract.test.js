@@ -35,6 +35,8 @@ test('native group video publishes and renders local and remote screen-share tra
   assert.match(native, /useTracks\(\[Track\.Source\.ScreenShare\]\)/);
   assert.match(native, /setScreenShareEnabled\(!screenSharing\)/);
   assert.match(native, /activeScreenShareTrack/);
+  assert.match(native, /objectFit=\"contain\"/);
+  assert.match(native, /240 : 900/);
   assert.match(native, /trackRef=\{activeScreenShareTrack\}/);
   assert.match(native, /GroupCallSharingPanel/);
   assert.match(native, /GroupVideoLayoutPicker/);
@@ -47,6 +49,8 @@ test('web group video publishes screen share, renders the local share and tracks
   assert.match(web, /RoomEvent\.LocalTrackUnpublished/);
   assert.match(web, /localScreenShareTrack/);
   assert.match(web, /remoteScreenShareEntry/);
+  assert.match(web, /screenShare \? 'contain' : 'cover'/);
+  assert.match(web, /240 : 900/);
   assert.match(web, /GroupCallSharingPanel/);
   assert.match(web, /GroupVideoLayoutSurface/);
 });
