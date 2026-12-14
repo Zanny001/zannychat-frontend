@@ -835,7 +835,7 @@ export default function CallScreenWeb({ route, navigation }) {
         style: { display: 'none' },
       })}
       {remoteVideoActive && remoteStream ? (videoLayout === 'floating-other' ? (
-        <Animated.View {...selfViewPanResponder.panHandlers} style={{ position: 'absolute', left: 16, top: 76, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3, transform: selfViewPosition.getTranslateTransform() }}>
+        <Animated.View {...selfViewPanResponder.panHandlers} style={{ position: 'absolute', right: 16, top: 76, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3, transform: selfViewPosition.getTranslateTransform() }}>
           {React.createElement('video', { ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true, style: { width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' } })}
         </Animated.View>
       ) : React.createElement('video', {
