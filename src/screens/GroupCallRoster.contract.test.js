@@ -34,11 +34,17 @@ test('web group calls render the roster from current LiveKit local and remote pa
   assert.match(web, /refreshParticipants\(\)/);
 });
 
-test('participant roster remains a read-only presentation and does not bypass server permissions', () => {
-  assert.doesNotMatch(native, /\/group-calls\/.*\/mute/);
-  assert.doesNotMatch(native, /\/group-calls\/.*\/remove/);
-  assert.doesNotMatch(web, /\/group-calls\/.*\/mute/);
-  assert.doesNotMatch(web, /\/group-calls\/.*\/remove/);
+test('stage participant roster stays presentational while moderation actions live in the manager sheet', () => {
+  const nativeRoster = native.slice(native.indexOf('IN THE ROOM'), native.indexOf('accessibilityLabel={`Mute'));
+  const webRoster = web.slice(web.indexOf('IN THE ROOM'), web.indexOf('accessibilityLabel={`Mute'));
+  assert.doesNotMatch(nativeRoster, /\/group-calls\/.*\/(?:mute|remove)/);
+  assert.doesNotMatch(webRoster, /\/group-calls\/.*\/(?:mute|remove)/);
+  assert.match(native, /\/group-calls\/.*\/mute/);
+  assert.match(native, /\/group-calls\/.*\/remove/);
+  assert.match(web, /\/group-calls\/.*\/mute/);
+  assert.match(web, /\/group-calls\/.*\/remove/);
+  assert.match(native, /moderationSheetVisible/);
+  assert.match(web, /moderationSheetVisible/);
 });
 
 
