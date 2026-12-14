@@ -489,7 +489,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
 
   const switchCamera = useCallback(async () => {
     const room = roomRef.current;
-    if (cameraSwitchInProgressRef.current || cameraOff || !isVideo || !activeRef.current || !room || room.state !== 'connected') return;
+    if (!localCanSpeak || cameraSwitchInProgressRef.current || cameraOff || !isVideo || !activeRef.current || !room || room.state !== 'connected') return;
     const videoTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
     if (!videoTrack || typeof videoTrack.restartTrack !== 'function') {
       setErrorText('Camera switching is unavailable on this device. Your call can continue.');
@@ -506,7 +506,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     } finally {
       cameraSwitchInProgressRef.current = false;
     }
-  }, [cameraFacingMode, cameraOff, isVideo]);
+  }, [cameraFacingMode, cameraOff, isVideo, localCanSpeak]);
 
   const enableAudio = useCallback(async () => {
     const room = roomRef.current;
