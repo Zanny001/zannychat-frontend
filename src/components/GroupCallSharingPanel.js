@@ -40,11 +40,9 @@ export function useGroupCallFileSharing(room, onError) {
           for await (const _chunk of reader) { /* Drain rejected stream to release transport resources. */ }
           return;
         }
-        if (typeof reader.onProgress !== 'undefined') {
-          reader.onProgress = (progress) => {
-            if (activeRef.current) setTransfer({ direction: 'receive', name: safeFileName(info.name), progress: Math.max(0, Math.min(1, Number(progress) || 0)) });
-          };
-        }
+        reader.onProgress = (progress) => {
+          if (activeRef.current) setTransfer({ direction: 'receive', name: safeFileName(info.name), progress: Math.max(0, Math.min(1, Number(progress) || 0)) });
+        };
         const chunks = await reader.readAll();
         const totalBytes = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
         if (!totalBytes || totalBytes > MAX_GROUP_CALL_FILE_BYTES) return;
@@ -160,6 +158,7 @@ export function GroupCallSharingPanel({
   sharedFiles = [],
   transfer = null,
   onShareFile,
+  onOpenFile,
   screenSharing = false,
   screenShareBusy = false,
   onToggleScreenShare,
@@ -229,7 +228,7 @@ export function GroupCallSharingPanel({
           {sharedFiles.map((entry) => (
             <Pressable
               key={entry.id}
-              onPress={() => onShareFile && onShareFile(entry)}
+              onPress={() => onOpenFile && onOpenFile(entry)}
               accessibilityRole="button"
               accessibilityLabel={`Open shared file ${entry.name}, shared by ${entry.sharedBy}`}
               style={({ pressed }) => ({
