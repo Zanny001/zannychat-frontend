@@ -28,8 +28,8 @@ test('file sharing enforces size bounds, safe filenames, progress, and non-execu
   assert.match(sharing, /onProgress/);
   assert.match(sharing, /application\/pdf/);
   assert.match(sharing, /has not been opened/);
-  assert.match(sharing, /Sharing\\.shareAsync/);
-  assert.match(sharing, /Share your screen\\?/);
+  assert.match(sharing, /Sharing\.shareAsync/);
+  assert.match(sharing, /Share your screen\?/);
   assert.match(sharing, /Everyone in this call, including you/);
   assert.match(sharing, /copyToCacheDirectory: true/);
 });
