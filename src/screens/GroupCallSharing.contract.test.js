@@ -32,6 +32,9 @@ test('file sharing enforces size bounds, safe filenames, progress, and non-execu
   assert.match(sharing, /Share your screen\?/);
   assert.match(sharing, /Everyone in this call, including you/);
   assert.match(sharing, /copyToCacheDirectory: true/);
+  assert.match(sharing, /asset\.file/);
+  assert.match(sharing, /URL\.createObjectURL/);
+  assert.match(sharing, /URL\.revokeObjectURL/);
 });
 
 test('native group video publishes and renders local and remote screen-share tracks', () => {
