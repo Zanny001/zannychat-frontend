@@ -450,3 +450,13 @@ test('listener mode visually disables media controls and guards camera switching
     assert.ok(source.includes('if (!localCanSpeak || cameraSwitchInProgressRef.current'));
   }
 });
+
+
+test('screen readers receive truthful disabled-media labels for listener and permission-loading states', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('Microphone disabled by host'));
+    assert.ok(source.includes('Checking microphone permission'));
+    assert.ok(source.includes('Camera unavailable while microphone publishing is restricted'));
+  }
+});
