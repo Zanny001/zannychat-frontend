@@ -12,8 +12,9 @@ function finiteMetric(value) {
 
 export function summarizePeerConnectionQuality(report) {
   const stats = reportEntries(report).filter((entry) => entry && typeof entry === 'object');
+  const selectedPairIds = new Set(stats.filter((entry) => entry.type === 'transport' && entry.selectedCandidatePairId).map((entry) => entry.selectedCandidatePairId));
   const selectedPair = stats.find((entry) => entry.type === 'candidate-pair'
-    && entry.state === 'succeeded' && (entry.selected === true || entry.nominated === true));
+    && entry.state === 'succeeded' && (entry.selected === true || entry.nominated === true || selectedPairIds.has(entry.id)));
   const inbound = stats.filter((entry) => entry.type === 'inbound-rtp'
     && (entry.kind === 'audio' || entry.kind === 'video' || entry.mediaType === 'audio' || entry.mediaType === 'video'));
   const remoteInbound = stats.filter((entry) => entry.type === 'remote-inbound-rtp');
@@ -23,7 +24,7 @@ export function summarizePeerConnectionQuality(report) {
   const packetsLost = inbound.reduce((sum, entry) => sum + Math.max(0, Number(entry.packetsLost) || 0), 0);
   const packetsReceived = inbound.reduce((sum, entry) => sum + Math.max(0, Number(entry.packetsReceived) || 0), 0);
   const packetTotal = packetsLost + packetsReceived;
-  const rttMs = rttSeconds.length ? finiteMetric(Math.min(...rttSeconds) * 1000) : null;
+  const rttMs = rttSeconds.length ? finiteMetric(Math.max(...rttSeconds) * 1000) : null;
   const jitterMs = jitterSeconds.length ? finiteMetric(Math.max(...jitterSeconds) * 1000) : null;
   const packetLossPct = packetTotal > 0 ? finiteMetric((packetsLost / packetTotal) * 100) : null;
   const measured = [rttMs, jitterMs, packetLossPct].filter((value) => value !== null).length;
