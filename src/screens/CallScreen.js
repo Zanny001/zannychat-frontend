@@ -921,6 +921,8 @@ export default function CallScreen({ route, navigation }) {
               right: videoLayout === 'floating-other' ? 0 : undefined,
               bottom: videoLayout === 'floating-other' ? 0 : undefined,
               borderRadius: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? 0 : 20,
+              zIndex: videoLayout === 'floating-other' ? 0 : 2,
+              elevation: videoLayout === 'floating-other' ? 0 : 5,
               borderColor: hexToRgba(colors.textPrimary, 0.22),
               backgroundColor: colors.surface,
               transform: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? [] : selfViewPosition.getTranslateTransform(),
@@ -980,7 +982,7 @@ export default function CallScreen({ route, navigation }) {
           {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
-          {iconButton('grid', `Layout: ${videoLayoutNames[videoLayout]}`, cycleVideoLayout, videoLayout !== 'floating-self')}
+          {iconButton('grid-outline', 'Layout', cycleVideoLayout, videoLayout !== 'floating-self')}
           {videoLayout.startsWith('split-') ? iconButton('swap-horizontal', 'Swap views', () => setVideoFeedsSwapped((value) => !value), videoFeedsSwapped) : null}
           {activeCallType === 'video' ? iconButton('camera-reverse', 'Flip', switchCamera) : null}
         </Animated.View>
