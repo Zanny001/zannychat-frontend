@@ -1,6 +1,6 @@
 # Screen 05 — Group Video | Crown Aurora
 
-**Status:** Deep source/design audit completed; implementation and visual acceptance remain open.  
+**Status:** Deep source/design audit completed; first critical camera-mode regression fix and contract test implemented; full UI implementation and visual acceptance remain open.  
 **Audit baseline:** frontend Screen 03 branch `feat/screen-03-group-audio-crown-aurora` at `1a54aee172c76b2a4ea0bbb2ecda4b2c150e819e`; current `main` at `6bb1d3fd4670f5bcedeb107e838788ea52275473`.  
 **Target:** Native iOS/Android and web group video using the existing LiveKit group-call engine.  
 **Design identity:** Crown Aurora / Royal Neon; preserve Signal & Thread semantics, Knot, Manrope + Space Grotesk, all built-in moods, custom palettes, semantic theme tokens, high contrast, text scaling and reduced motion.
@@ -180,3 +180,10 @@ The screen uses that video-mode state to decide whether to render the group-vide
 **Required correction:** make call media mode immutable for the lifetime of the room (derived from the authoritative room/call type), and keep local camera publication state separate. A local camera toggle must only enable/disable the local camera track and update the local self-view; remote video, the participant rail, layout mode, pinned participant and room media type must remain intact. Add native and web regression tests for: video call with local camera off while remote cameras remain visible; camera retry/re-enable restoring only the local tile; audio-only call never showing video layout; and repeated toggles during reconnect.
 
 This defect is present in the Screen 03 branch that Screen 05 depends on. Fix it in the shared call-screen foundation before layering Screen 05's new stage/gallery layouts, so the new design is not built on incorrect mode semantics.
+
+
+### Initial remediation progress — 2026-12-14
+
+- Fixed the shared native and web group-call camera-toggle behavior so disabling the local camera no longer changes the room's video-mode state.
+- Added `src/screens/GroupVideoCameraIsolation.contract.test.js` to guard native and web behavior and prevent a local camera toggle from switching the entire room into audio presentation.
+- Exact-head CI, runtime/browser reproduction, real multi-participant verification and screenshot review are still pending. This is an initial correctness fix, not Screen 05 completion.
