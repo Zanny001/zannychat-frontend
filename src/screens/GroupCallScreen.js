@@ -12,6 +12,7 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
+import { GroupCallSharingPanel, useGroupCallFileSharing } from '../components/GroupCallSharingPanel';
 import { collectLiveKitCallQualitySample, getCallQualityGrade } from '../utils/callQuality';
 import { endNativeCall, fulfillNativeIncomingConnected, reportNativeCallEnded, reportNativeOutgoingConnected, setNativeMuted } from '../services/nativeCallSystem';
 
@@ -22,6 +23,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const compactViewport = viewportHeight < 760;
   const videoColumns = viewportWidth < 360 ? 1 : viewportWidth >= 1000 ? 3 : 2;
   const cameraTracks = useTracks([Track.Source.Camera]);
+  const screenShareTracks = useTracks([Track.Source.ScreenShare]);
   const participants = useParticipants();
   const [, setParticipantMediaRevision] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -29,6 +31,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [audioOutputOptions, setAudioOutputOptions] = useState([]);
   const [audioOutputPickerVisible, setAudioOutputPickerVisible] = useState(false);
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
+  const [screenShareBusy, setScreenShareBusy] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
   const [isVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
@@ -45,6 +49,13 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const canInviteNow = canInvite && connectionState === 'Connected';
   const localSpeakingPermission = moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak;
   const localCanSpeak = directCall || localSpeakingPermission === true;
+  const handleSharingError = useCallback((message) => Alert.alert('Group sharing', message), []);
+  const { sharedFiles, transfer, shareFile, openSharedFile } = useGroupCallFileSharing(room, handleSharingError);
+  const activeScreenShareTrack = screenShareTracks.find(isTrackReference) || null;
+
+  useEffect(() => {
+    setScreenSharing(Boolean(activeScreenShareTrack));
+  }, [activeScreenShareTrack]);
 
   useEffect(() => {
     const refreshMediaState = () => setParticipantMediaRevision((revision) => revision + 1);
@@ -324,6 +335,20 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     }
   };
 
+  const toggleScreenShare = async () => {
+    if (!isVideo || screenShareBusy || room.state !== 'connected') return;
+    setScreenShareBusy(true);
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenSharing);
+    } catch (error) {
+      Alert.alert('Screen sharing unavailable', Platform.OS === 'ios'
+        ? 'ZannyChat could not start in-app screen capture. Check screen-recording permission and try again.'
+        : 'ZannyChat could not start screen capture. Check the system screen-sharing prompt and try again.');
+    } finally {
+      setScreenShareBusy(false);
+    }
+  };
+
   const switchCamera = async () => {
     if (!localCanSpeak || cameraSwitchInProgressRef.current || cameraOff || !isVideo || room.state !== 'connected') return;
     const publication = room.localParticipant.getTrackPublication(Track.Source.Camera);
@@ -451,6 +476,30 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       </View>
       ) : null}
 
+      {isVideo ? (
+        <GroupCallSharingPanel
+          colors={colors}
+          typography={typography}
+          sharedFiles={sharedFiles}
+          transfer={transfer}
+          onShareFile={shareFile}
+          onOpenFile={openSharedFile}
+          screenSharing={screenSharing}
+          screenShareBusy={screenShareBusy}
+          onToggleScreenShare={toggleScreenShare}
+        />
+      ) : null}
+
+      {activeScreenShareTrack ? (
+        <View style={[styles.screenShareStage, { borderColor: colors.accent || colors.primary, backgroundColor: colors.surfaceAlt }]}>
+          <VideoTrack trackRef={activeScreenShareTrack} style={styles.screenShareVideo} />
+          <View style={styles.screenShareCaption}>
+            <Ionicons name="desktop-outline" size={14} color={colors.onPrimary} />
+            <Text style={[typography.small, { color: colors.onPrimary, fontWeight: '800' }]}>LIVE SCREEN · {activeScreenShareTrack.participant?.isLocal ? 'YOU ARE SHARING' : getParticipantDisplayName(activeScreenShareTrack.participant)}</Text>
+          </View>
+        </View>
+      ) : null}
+
       {(isVideo || tracks.length > 0) ? (
         <>
         {pinnedVideoParticipant ? (
@@ -480,7 +529,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         ) : null}
         <FlatList
           key={`group-video-grid-${videoColumns}`}
-          style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1 }}
+          style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1, maxHeight: activeScreenShareTrack ? 154 : undefined }}
           data={galleryVideoParticipants}
           keyExtractor={(item) => item.participant.identity}
           numColumns={videoColumns}
