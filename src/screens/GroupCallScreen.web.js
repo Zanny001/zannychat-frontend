@@ -11,6 +11,7 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
+import { GroupCallSharingPanel, useGroupCallFileSharing } from '../components/GroupCallSharingPanel';
 
 function getParticipantDisplayName(participant, fallback = 'Participant') {
   const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
@@ -55,6 +56,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const [errorText, setErrorText] = useState('');
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
+  const [screenShareBusy, setScreenShareBusy] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
   const [isVideo, setIsVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const [moderationState, setModerationState] = useState(null);
@@ -83,6 +86,8 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
   const localSpeakingPermission = moderationState?.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.can_speak;
+  const handleSharingError = useCallback((message) => setErrorText(message), []);
+  const { sharedFiles, transfer, shareFile, openSharedFile } = useGroupCallFileSharing(roomRef.current, handleSharingError);
   const localCanSpeak = Boolean(directCallId) || localSpeakingPermission === true;
 
   const refreshModerationState = useCallback(async () => {
@@ -178,6 +183,12 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       if (track.kind === Track.Kind.Video) setRemoteVideoTracks((current) => current.filter((entry) => entry.track.sid !== track.sid));
       refreshParticipants();
     };
+    const syncScreenShareState = () => {
+      if (!active) return;
+      setScreenSharing(Boolean(room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track));
+    };
+    room.on(RoomEvent.LocalTrackPublished, syncScreenShareState);
+    room.on(RoomEvent.LocalTrackUnpublished, syncScreenShareState);
     room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
     room.on(RoomEvent.TrackMuted, onTrackMuted);
     room.on(RoomEvent.TrackUnmuted, onTrackUnmuted);
@@ -487,6 +498,23 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     } catch (error) { setErrorText(error?.message || 'Could not change camera state.'); }
   }, [cameraOff, localCanSpeak]);
 
+  const toggleScreenShare = useCallback(async () => {
+    const room = roomRef.current;
+    if (!isVideoMode || screenShareBusy || !room || room.state !== 'connected') return;
+    setScreenShareBusy(true);
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenSharing, { audio: true, contentHint: 'detail' });
+      setScreenSharing(!screenSharing);
+      setErrorText('');
+    } catch (error) {
+      setErrorText(error?.name === 'NotAllowedError'
+        ? 'Screen sharing was cancelled or denied. Your call is still active; choose Share screen and allow browser capture when ready.'
+        : error?.message || 'Could not start screen sharing. Your call is still active.');
+    } finally {
+      setScreenShareBusy(false);
+    }
+  }, [isVideoMode, screenShareBusy, screenSharing]);
+
   const switchCamera = useCallback(async () => {
     const room = roomRef.current;
     if (!localCanSpeak || cameraSwitchInProgressRef.current || cameraOff || !isVideo || !activeRef.current || !room || room.state !== 'connected') return;
@@ -714,6 +742,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   }, [callType, conversationId, directCallId, navigation, returnFromCall]);
 
   const localCameraTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+  const localScreenShareTrack = roomRef.current?.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.videoTrack;
   const activeSpeaker = activeSpeakerIdentity
     ? (activeSpeakerIdentity === roomRef.current?.localParticipant?.identity
       ? roomRef.current?.localParticipant
@@ -721,8 +750,12 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     : null;
   const featuredSpeaker = activeSpeaker || (directCallId ? roomRef.current?.remoteParticipants?.values?.().next?.().value || roomRef.current?.localParticipant || null : null);
   const remoteVideoTracksView = remoteVideoTracks;
+  const remoteScreenShareEntry = remoteVideoTracksView.find((entry) => entry.track?.source === Track.Source.ScreenShare && !entry.isMuted) || null;
   const localParticipant = roomRef.current?.localParticipant || null;
   const remoteParticipants = roomRef.current ? Array.from(roomRef.current.remoteParticipants.values()) : [];
+  const activeScreenShareTrack = localScreenShareTrack
+    ? { track: localScreenShareTrack, participant: localParticipant, isLocal: true }
+    : remoteScreenShareEntry ? { ...remoteScreenShareEntry, isLocal: false } : null;
   const videoParticipantEntries = [
     ...(localParticipant ? [{
       identity: localParticipant.identity,
@@ -808,6 +841,34 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       ) : null}
 
       {errorText ? <Text style={[typography.small, styles.error, { color: colors.danger }]}>{errorText}</Text> : null}
+
+      {isVideoMode && !directCallId ? (
+        <GroupCallSharingPanel
+          colors={colors}
+          typography={typography}
+          sharedFiles={sharedFiles}
+          transfer={transfer}
+          onShareFile={shareFile}
+          onOpenFile={openSharedFile}
+          screenSharing={screenSharing}
+          screenShareBusy={screenShareBusy}
+          onToggleScreenShare={toggleScreenShare}
+        />
+      ) : null}
+
+      {activeScreenShareTrack ? (
+        <View style={[styles.screenShareStage, { borderColor: colors.accent || colors.primary, backgroundColor: colors.surface }]}>
+          <MediaTile
+            track={activeScreenShareTrack.track}
+            name={activeScreenShareTrack.isLocal ? 'You are sharing your screen' : `${getParticipantDisplayName(activeScreenShareTrack.participant)} is sharing`}
+            local={activeScreenShareTrack.isLocal}
+            colors={colors}
+            tileWidth="100%"
+            compact={compactViewport}
+          />
+          <View style={styles.screenShareCaption}><Ionicons name="desktop-outline" size={14} color={colors.onPrimary} /><Text style={[typography.small, { color: colors.onPrimary, fontWeight: '800' }]}>LIVE SCREEN · {activeScreenShareTrack.isLocal ? 'YOU ARE SHARING' : getParticipantDisplayName(activeScreenShareTrack.participant)}</Text></View>
+        </View>
+      ) : null}
 
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
         <>
