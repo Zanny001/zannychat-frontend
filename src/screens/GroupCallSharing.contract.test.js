@@ -13,6 +13,10 @@ test('group-call file sharing uses room byte streams for all connected participa
   assert.match(sharing, /registerByteStreamHandler\(GROUP_CALL_FILE_TOPIC/);
   assert.match(sharing, /sendBytes\(bytes/);
   assert.match(sharing, /unregisterByteStreamHandler/);
+  assert.match(sharing, /RoomEvent\.DataReceived/);
+  assert.match(sharing, /publishData\(payload, \{ reliable: true, topic: GROUP_CALL_PRESENTATION_TOPIC \}\)/);
+  assert.match(sharing, /NOW PRESENTING/);
+  assert.match(sharing, /presentationPending/);
   assert.match(sharing, /sharedBy: 'You'/);
   assert.match(sharing, /setSharedFiles\(\(current\) => \[/);
   assert.match(sharing, /MAX_GROUP_CALL_FILE_BYTES = 25 \* 1024 \* 1024/);
