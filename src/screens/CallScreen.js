@@ -48,6 +48,8 @@ export default function CallScreen({ route, navigation }) {
   const [cameraNotice, setCameraNotice] = useState('');
   const [qualitySnapshot, setQualitySnapshot] = useState(null);
   const [videoControlsVisible, setVideoControlsVisible] = useState(true);
+  const [videoLayout, setVideoLayout] = useState('floating-self');
+  const [videoFeedsSwapped, setVideoFeedsSwapped] = useState(false);
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const videoControlsTimerRef = useRef(null);
@@ -881,6 +883,11 @@ export default function CallScreen({ route, navigation }) {
     }
   };
   const formatTime = formatCallDuration;
+  const videoLayoutNames = { 'floating-self': 'Floating self-view', 'floating-other': 'Full-screen self-view', 'split-horizontal': 'Side-by-side split', 'split-vertical': 'Top-and-bottom split' };
+  const cycleVideoLayout = () => setVideoLayout((current) => {
+    const layouts = ['floating-self', 'floating-other', 'split-horizontal', 'split-vertical'];
+    return layouts[(layouts.indexOf(current) + 1) % layouts.length];
+  });
   const qualityGrade = qualitySnapshot?.grade || 'unknown';
   const showConnectionQuality = () => Alert.alert('Connection quality', describePeerConnectionQuality(qualitySnapshot));
   const qualityColor = qualityGrade === 'good' ? '#55D6A5' : qualityGrade === 'fair' ? '#F2C66D' : qualityGrade === 'poor' ? '#FF7D8B' : '#A5A2B4';
@@ -894,12 +901,12 @@ export default function CallScreen({ route, navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: immersiveVideo ? '#11101A' : colors.background }]}>
       <StatusBar barStyle={!immersiveVideo && resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
-      {remoteVideoActive && remoteStream ? <RTCView streamURL={remoteStream.toURL()} objectFit="cover" style={StyleSheet.absoluteFill} /> : null}
+      {remoteVideoActive && remoteStream ? <RTCView {...(videoLayout === 'floating-other' ? selfViewPanResponder.panHandlers : {})} streamURL={remoteStream.toURL()} objectFit="cover" style={[{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: '100%', height: '100%' }, videoLayout === 'split-horizontal' ? { left: videoFeedsSwapped ? '50%' : 0, top: 0, right: undefined, bottom: undefined, width: '50%', height: '100%' } : videoLayout === 'split-vertical' ? { left: 0, top: videoFeedsSwapped ? '50%' : 0, right: undefined, bottom: undefined, width: '100%', height: '50%' } : videoLayout === 'floating-other' ? { left: 16, top: 76, right: undefined, bottom: undefined, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3, transform: selfViewPosition.getTranslateTransform() } : null]} /> : null}
       {immersiveVideo ? <><View pointerEvents="none" style={styles.videoTopScrim} /><View pointerEvents="none" style={styles.videoBottomScrim} /></> : null}
       {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
       {(activeCallType === 'video' || call?.call_type === 'video') ? (
         <Animated.View
-          {...selfViewPanResponder.panHandlers}
+          {...(videoLayout === 'floating-self' ? selfViewPanResponder.panHandlers : {})}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={cameraOff ? 'Your movable video preview, camera off' : 'Your movable video preview'}
@@ -907,11 +914,16 @@ export default function CallScreen({ route, navigation }) {
           style={[
             styles.localVideoFrame,
             {
-              width: selfViewWidth,
-              height: selfViewHeight,
+              width: videoLayout === 'floating-other' ? '100%' : videoLayout === 'split-horizontal' ? '50%' : videoLayout === 'split-vertical' ? '100%' : selfViewWidth,
+              height: videoLayout === 'floating-other' ? '100%' : videoLayout === 'split-horizontal' ? '100%' : videoLayout === 'split-vertical' ? '50%' : selfViewHeight,
+              left: videoLayout === 'floating-other' ? 0 : videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? 0 : '50%') : 0,
+              top: videoLayout === 'floating-other' ? 0 : videoLayout === 'split-vertical' ? (videoFeedsSwapped ? 0 : '50%') : 0,
+              right: videoLayout === 'floating-other' ? 0 : undefined,
+              bottom: videoLayout === 'floating-other' ? 0 : undefined,
+              borderRadius: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? 0 : 20,
               borderColor: hexToRgba(colors.textPrimary, 0.22),
               backgroundColor: colors.surface,
-              transform: selfViewPosition.getTranslateTransform(),
+              transform: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? [] : selfViewPosition.getTranslateTransform(),
             },
           ]}
         >
@@ -968,6 +980,8 @@ export default function CallScreen({ route, navigation }) {
           {iconButton('headset', 'Audio output', chooseAudioOutput)}
           {iconButton(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {iconButton(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
+          {iconButton('grid', `Layout: ${videoLayoutNames[videoLayout]}`, cycleVideoLayout, videoLayout !== 'floating-self')}
+          {videoLayout.startsWith('split-') ? iconButton('swap-horizontal', 'Swap views', () => setVideoFeedsSwapped((value) => !value), videoFeedsSwapped) : null}
           {activeCallType === 'video' ? iconButton('camera-reverse', 'Flip', switchCamera) : null}
         </Animated.View>
         <TouchableOpacity onPress={() => endCall(isCaller && call?.status === 'ringing' ? 'cancelled' : 'ended')} accessibilityRole="button" accessibilityLabel="End call" style={[styles.endButton, { backgroundColor: colors.danger, shadowColor: colors.danger }]}>
