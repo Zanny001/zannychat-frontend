@@ -484,7 +484,6 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     try {
       await roomRef.current?.localParticipant.setCameraEnabled(!next);
       setCameraOff(next);
-      setIsVideo(!next);
     } catch (error) { setErrorText(error?.message || 'Could not change camera state.'); }
   }, [cameraOff, localCanSpeak]);
 
