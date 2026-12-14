@@ -40,7 +40,7 @@ test('group call actions use accessible Pressable controls with selected and pre
 
 test('group call UI avoids claiming end-to-end or secure-room guarantees', () => {
   assert.equal(screen.includes('secure call room'), false);
-  assert.ok(screen.includes('Everyone in the room can hear you'));
+  assert.ok(screen.includes('Everyone can hear you while your microphone is on.'), 'group audio must clearly explain who can hear the local microphone');
 });
 
 
