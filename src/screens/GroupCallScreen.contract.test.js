@@ -422,3 +422,13 @@ test('group-call media controls fail closed until authoritative room speaking pe
   assert.ok(screen.includes('const localCanSpeak = directCall || (moderationState?.participants?.find'));
   assert.ok(web.includes('const localCanSpeak = Boolean(directCallId) || (moderationState?.participants?.find'));
 });
+
+
+test('permission-loading copy is distinct from enforced listener-mode copy', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('const localSpeakingPermission = moderationState?.participants?.find'));
+    assert.ok(source.includes('Checking room permissions before enabling your microphone.'));
+    assert.ok(source.includes('You are in listener mode.'));
+  }
+});
