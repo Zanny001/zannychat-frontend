@@ -80,7 +80,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const selfViewPanResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
-    onPanResponderGrant: () => { revealVideoControls(); selfViewPosition.setOffset(selfViewOffsetRef.current); selfViewPosition.setValue({ x: 0, y: 0 }); },
+    onPanResponderGrant: () => { revealVideoControls(); selfViewPosition.stopAnimation(); selfViewPosition.setOffset(selfViewOffsetRef.current); selfViewPosition.setValue({ x: 0, y: 0 }); },
     onPanResponderMove: (_, gesture) => selfViewPosition.setValue({ x: gesture.dx, y: gesture.dy }),
     onPanResponderRelease: (_, gesture) => {
       const maxLeft = -Math.max(0, viewportWidth - selfViewWidth - 32);
@@ -883,7 +883,7 @@ export default function CallScreenWeb({ route, navigation }) {
         {mediaNotice ? <Text style={[typography.small, styles.error, { color: immersiveVideo ? '#F2D28B' : colors.warning }]}>{mediaNotice}</Text> : null}
         {phase !== 'Connected' && phase !== 'Unavailable' && !isTerminalCallStatus(call?.status) ? <ActivityIndicator style={{ marginTop: 18 }} color={immersiveVideo ? '#FFFFFF' : colors.primary} /> : null}
       </View>
-      <View style={styles.bottom}>
+      <View pointerEvents="box-none" style={styles.bottom}>
         <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border, opacity: videoControlsOpacity }]}>
           {control(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {control(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
