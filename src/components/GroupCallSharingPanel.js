@@ -367,7 +367,6 @@ export function GroupCallSharingPanel({
             <Text style={[typography?.bodyStrong, { color: colors.textPrimary, fontSize: 18 }]}>Share your screen?</Text>
             <Text style={[typography?.small, { color: colors.textSecondary, lineHeight: 21 }]}>
               Everyone in this call, including you, will see the shared screen. Hide private notifications and sensitive information first. You can stop sharing at any time.
-              {Platform.OS === 'ios' ? ' iPhone in-app sharing captures ZannyChat while it is open.' : ''}
             </Text>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 4 }}>
               <Pressable onPress={() => setConfirmScreenShare(false)} accessibilityRole="button" style={{ minHeight: 46, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
