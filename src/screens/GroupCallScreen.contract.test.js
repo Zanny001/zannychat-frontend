@@ -358,3 +358,19 @@ test('native and web group-call dismiss and sheet controls meet the 48-point tar
   assert.ok(web.includes("rosterChip: { maxWidth: '48%', minHeight: 48"));
   assert.ok(web.includes('modalDone: { minHeight: 48'));
 });
+
+
+test('native and web group-audio participant sheets expose server-backed mute, speaker permission and removal actions', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('/speaking-permission'));
+    assert.ok(source.includes('/moderation/participants/'));
+    assert.ok(source.includes('/mute'));
+    assert.ok(source.includes('/remove'));
+    assert.ok(source.includes('updateParticipantSpeakingPermission'));
+    assert.ok(source.includes('muteParticipant'));
+    assert.ok(source.includes('removeParticipant'));
+    assert.ok(source.includes('item.can_speak'));
+    assert.ok(source.includes('accessibilityLabel={`Remove'));
+  }
+});
