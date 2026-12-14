@@ -791,6 +791,9 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const galleryVideoParticipantEntries = pinnedVideoParticipant
     ? videoParticipantEntries.filter((entry) => entry.identity !== pinnedParticipantId)
     : videoParticipantEntries;
+  const localParticipantIdentity = localParticipant?.identity;
+  const shouldFloatSelfView = floatingSelfView && pinnedParticipantId !== localParticipantIdentity;
+  const galleryDisplayVideoParticipantEntries = galleryVideoParticipantEntries.filter((entry) => !(shouldFloatSelfView && entry.isLocal));
   const layoutEntries = videoParticipantEntries.map((entry) => ({
     ...entry,
     name: getParticipantDisplayName(entry.participant, entry.isLocal ? 'You' : 'Participant'),
@@ -884,7 +887,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           width={viewportWidth}
           colors={colors}
           typography={typography}
-          floatingSelfView={floatingSelfView}
+          floatingSelfView={shouldFloatSelfView}
           onToggleFloatingSelfView={() => setFloatingSelfView((value) => !value)}
           onSwap={() => setSplitSwapped((value) => !value)}
         />
@@ -908,7 +911,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       {(isVideoMode || localCameraTrack || remoteVideoTracksView.length > 0) ? (
         <>
           <View style={{ flex: 1, width: '100%', position: 'relative' }}>
-          {videoLayout === 'gallery' && pinnedVideoParticipant ? (
+          {(directCallId || videoLayout === 'gallery') && pinnedVideoParticipant ? (
             <TouchableOpacity
               onPress={() => setPinnedParticipantId(null)}
               accessibilityRole="button"
@@ -937,7 +940,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           ) : null}
           {(directCallId || videoLayout === 'gallery') ? (
           <ScrollView contentContainerStyle={styles.videoGrid}>
-            {galleryVideoParticipantEntries.map((entry) => (
+            {galleryDisplayVideoParticipantEntries.map((entry) => (
               <TouchableOpacity
                 key={entry.identity}
                 onPress={() => setPinnedParticipantId(entry.identity)}
@@ -964,7 +967,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                 )}
               </TouchableOpacity>
             ))}
-            {galleryVideoParticipantEntries.length <= 1 && !pinnedVideoParticipant ? (
+            {galleryDisplayVideoParticipantEntries.length <= 1 && !pinnedVideoParticipant ? (
               <View style={[styles.placeholderTile, { width: videoTileWidth, backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Ionicons name="people" size={28} color={colors.textSecondary} />
                 <Text style={[typography.small, { color: colors.textSecondary }]}>Waiting for other participants…</Text>
