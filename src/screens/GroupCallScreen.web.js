@@ -31,7 +31,7 @@ function MediaTile({ track, name, local, colors, tileWidth, compact = false, scr
     element.muted = Boolean(local);
     element.style.width = '100%';
     element.style.height = '100%';
-    element.style.objectFit = 'cover';
+    element.style.objectFit = screenShare ? 'contain' : 'cover';
     elementRef.current.replaceChildren(element);
     return () => {
       track.detach(element);
@@ -510,6 +510,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     if (!isVideoMode || screenShareBusy || !room || room.state !== 'connected') return;
     setScreenShareBusy(true);
     try {
+      const anotherParticipantSharing = remoteVideoTracks.some((entry) => entry.track?.source === Track.Source.ScreenShare && entry.participant?.identity !== room.localParticipant.identity);
+      if (!screenSharing && anotherParticipantSharing) {
+        setErrorText('Another participant is already sharing. Wait until their presentation ends.');
+        return;
+      }
       await room.localParticipant.setScreenShareEnabled(!screenSharing, { audio: true, contentHint: 'detail' });
       setScreenSharing(!screenSharing);
       setErrorText('');
@@ -520,7 +525,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     } finally {
       setScreenShareBusy(false);
     }
-  }, [isVideoMode, screenShareBusy, screenSharing]);
+  }, [isVideoMode, screenShareBusy, screenSharing, remoteVideoTracks]);
 
   const switchCamera = useCallback(async () => {
     const room = roomRef.current;
