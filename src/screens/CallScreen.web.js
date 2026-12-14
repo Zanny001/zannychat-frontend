@@ -820,7 +820,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const showConnectionQuality = () => Alert.alert('Connection quality', describePeerConnectionQuality(qualitySnapshot));
   const qualityColor = qualityGrade === 'good' ? '#55D6A5' : qualityGrade === 'fair' ? '#F2C66D' : qualityGrade === 'poor' ? '#FF7D8B' : '#A5A2B4';
   const control = (icon, label, action, active = false, danger = false) => (
-    <TouchableOpacity key={label} onPress={() => { revealVideoControls(); action(); }} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
+    <TouchableOpacity key={label} onPress={() => { revealVideoControls(); action(); }} accessibilityRole="button" accessibilityLabel={label === 'Layout' ? `Video layout: ${videoLayoutNames[videoLayout]}` : label} accessibilityHint={label === 'Layout' ? 'Activate to cycle through floating, full-screen self-view, side-by-side, and top-and-bottom layouts.' : undefined} accessibilityState={{ selected: active }}
       style={[styles.control, { backgroundColor: danger ? colors.danger : active ? colors.primary : immersiveVideo ? 'rgba(255,255,255,0.13)' : colors.surfaceAlt, borderColor: immersiveVideo ? 'transparent' : colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}>
       <Ionicons name={icon} size={23} color={danger ? colors.onDanger : active ? colors.onPrimary : foreground} />
       <Text style={[typography.small, styles.controlLabel, { color: danger ? colors.onDanger : active ? colors.onPrimary : foreground }]}>{label}</Text>
