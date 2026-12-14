@@ -629,7 +629,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           accessibilityRole="button"
           accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}
           accessibilityState={{ selected: muted, disabled: !localCanSpeak }}
-          style={({ pressed }) => controlStyle(pressed, muted)}
+          style={({ pressed }) => [controlStyle(pressed, muted), !localCanSpeak && { opacity: 0.45 }]}
         >
           <Ionicons name={muted ? 'mic-off' : 'mic'} size={23} color={muted ? colors.onPrimary : colors.textPrimary} />
           <Text style={[styles.controlLabel, typography.small, { color: muted ? colors.onPrimary : colors.textPrimary }]}>{muted ? 'Unmute' : 'Mute'}</Text>
@@ -645,10 +645,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         </Pressable>
         <Pressable
             onPress={toggleCamera}
+            disabled={!localCanSpeak}
             accessibilityRole="button"
             accessibilityLabel={cameraOff ? 'Turn camera on' : 'Turn camera off'}
-            accessibilityState={{ selected: cameraOff }}
-            style={({ pressed }) => controlStyle(pressed, isVideo && cameraOff)}
+            accessibilityState={{ selected: cameraOff, disabled: !localCanSpeak }}
+            style={({ pressed }) => [controlStyle(pressed, isVideo && cameraOff), !localCanSpeak && { opacity: 0.45 }]}
           >
             <Ionicons name={cameraOff ? 'videocam-off' : 'videocam'} size={23} color={isVideo && cameraOff ? colors.onPrimary : colors.textPrimary} />
             <Text style={[styles.controlLabel, typography.small, { color: isVideo && cameraOff ? colors.onPrimary : colors.textPrimary }]}>{cameraOff ? 'Switch to video' : 'Switch to audio'}</Text>
@@ -656,6 +657,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         {isVideo && !cameraOff && (
           <Pressable
             onPress={switchCamera}
+            disabled={!localCanSpeak}
             accessibilityRole="button"
             accessibilityLabel={cameraFacingMode === 'user' ? 'Switch to rear camera' : 'Switch to front camera'}
             style={({ pressed }) => controlStyle(pressed)}
