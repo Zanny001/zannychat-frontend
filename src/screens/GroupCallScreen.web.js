@@ -465,6 +465,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   };
 
   const toggleMute = useCallback(async () => {
+    if (!localCanSpeak) return;
     const next = !muted;
     try {
       await roomRef.current?.localParticipant.setMicrophoneEnabled(!next);
@@ -902,7 +903,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           <Text style={[typography.small, { color: colors.textSecondary }]}>{directCallId ? 'One-to-one call' : `${participantIds.length || 1}${moderationState?.capacity ? ` of ${moderationState.capacity}` : ''} participants connected`}</Text>
           {!directCallId ? (
             <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', maxWidth: 340 }]}>
-              Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.
+              {localCanSpeak ? 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.' : 'You are in listener mode. You can hear the room, but your microphone is currently disabled by the room host.'}
             </Text>
           ) : null}
           {!directCallId ? (
@@ -958,7 +959,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       ) : null}
 
       <View style={[styles.controls, { backgroundColor: hexToRgba(colors.surface, 0.86), borderColor: colors.border }]}>
-        <TouchableOpacity onPress={toggleMute} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'} style={[styles.control, { backgroundColor: muted ? colors.primary : colors.surface, borderColor: colors.border }]}>
+        <TouchableOpacity onPress={toggleMute} disabled={!localCanSpeak} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'} style={[styles.control, { backgroundColor: muted ? colors.primary : colors.surface, borderColor: colors.border }]}>
           <Ionicons name={muted ? 'mic-off' : 'mic'} size={21} color={muted ? colors.onPrimary : colors.textPrimary} />
           <Text style={[typography.small, { color: muted ? colors.onPrimary : colors.textPrimary }]}>{muted ? 'Unmute' : 'Mute'}</Text>
         </TouchableOpacity>
