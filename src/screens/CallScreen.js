@@ -766,6 +766,7 @@ export default function CallScreen({ route, navigation }) {
       if (removedTrack) removedTrack.stop();
       setLocalStream(stream);
       setCameraOff(next);
+      if (!next) setCameraNotice('');
       setActiveCallType(next ? 'audio' : 'video');
       callTypeRef.current = next ? 'audio' : 'video';
       let audioRouteFailed = false;
