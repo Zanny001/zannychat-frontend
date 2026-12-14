@@ -82,7 +82,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const requestedVideo = callType === 'video';
   const isVideoMode = isVideo;
   const canInviteNow = canInvite && status === 'Connected';
-  const localCanSpeak = moderationState?.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.can_speak !== false;
+  const localCanSpeak = Boolean(directCallId) || (moderationState?.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.can_speak === true);
 
   const refreshModerationState = useCallback(async () => {
     if (directCallId || !connection?.roomId || roomRef.current?.state !== 'connected') return null;
