@@ -814,6 +814,19 @@ export default function GroupCallScreenWeb({ route, navigation }) {
         </>
       ) : (
         <View style={styles.audioStage}>
+          {directCallId ? <Text style={[typography.caption, styles.privateCallEyebrow, { color: colors.accent || colors.primary }]}>PRIVATE AUDIO CALL</Text> : (
+            <>
+              <View style={styles.groupAudioAura} pointerEvents="none">
+                <View style={[styles.groupAudioAuraOuter, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.025) }]} />
+                <View style={[styles.groupAudioAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.22) }]} />
+              </View>
+              <View style={styles.groupAudioEyebrow}>
+                <View style={[styles.groupAudioLiveDot, { backgroundColor: colors.online }]} />
+                <Text style={[styles.groupAudioEyebrowText, { color: colors.accent || colors.primary }]}>CROWN AURORA · GROUP AUDIO</Text>
+              </View>
+            </>
+          )}
+          <View style={directCallId ? [styles.privateAvatarStage, compactCallViewport && styles.privateAvatarStageCompact] : null}>        <View style={styles.audioStage}>
           {directCallId ? <Text style={[typography.caption, styles.privateCallEyebrow, { color: colors.accent || colors.primary }]}>PRIVATE AUDIO CALL</Text> : null}
           <View style={directCallId ? [styles.privateAvatarStage, compactCallViewport && styles.privateAvatarStageCompact] : null}>
             {directCallId ? <View style={[styles.privateAvatarAuraOuter, compactCallViewport && styles.privateAvatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.035) }]} /> : null}
@@ -823,6 +836,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
             </View>
           </View>
           <Text numberOfLines={2} style={[typography.title, styles.featuredSpeakerName, { color: colors.textPrimary }]}>{featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCallId ? 'Contact' : 'Participant') : (directCallId ? 'Private call' : 'Voice conference')}</Text>
+          {!directCallId ? (
+            <Text style={[typography.caption, styles.groupAudioCount, { color: colors.textSecondary }]}>
+              {participantIds.length || 1} of {moderationState?.capacity || 16} in this room
+            </Text>
+          ) : null}
           <View accessibilityLiveRegion="polite" style={[styles.speakerStatus, directCallId && styles.privateSpeakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>{activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCallId ? (status === 'Connected' ? 'Connected' : status) : 'The room is listening')}</Text>
@@ -1106,6 +1124,13 @@ const styles = StyleSheet.create({
   privateSpeakerAvatarRing: { width: 124, height: 124, borderRadius: 62, borderWidth: 1 },
   featuredSpeakerName: { maxWidth: '88%', textAlign: 'center' },
   privateSpeakerStatus: { paddingHorizontal: 15, paddingVertical: 9 },
+  groupAudioAura: { position: 'absolute', width: 194, height: 194, top: '50%', marginTop: -112, alignItems: 'center', justifyContent: 'center' },
+  groupAudioAuraOuter: { position: 'absolute', width: 190, height: 190, borderRadius: 95, borderWidth: 1 },
+  groupAudioAuraInner: { position: 'absolute', width: 158, height: 158, borderRadius: 79, borderWidth: 1, borderStyle: 'dashed' },
+  groupAudioEyebrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 18, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(139, 118, 255, 0.22)', backgroundColor: 'rgba(139, 118, 255, 0.07)' },
+  groupAudioLiveDot: { width: 7, height: 7, borderRadius: 4, shadowColor: '#36D6A0', shadowOpacity: 0.55, shadowRadius: 7, elevation: 2 },
+  groupAudioEyebrowText: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
+  groupAudioCount: { marginTop: 7, fontSize: 11, letterSpacing: 0.3, textAlign: 'center' },
   speakerAvatarRing: { width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   speakerStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   hiddenAudio: { width: 0, height: 0, overflow: 'hidden' },
