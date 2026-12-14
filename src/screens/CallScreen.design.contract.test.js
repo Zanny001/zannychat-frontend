@@ -15,7 +15,7 @@ test('private video self-view scales with the available viewport', () => {
 
 test('private video keeps a labelled self-view visible when the camera is off', () => {
   assert.ok(screen.includes("call?.call_type === 'video'"));
-  assert.ok(screen.includes('accessibilityLabel={cameraOff ? \'Your video preview, camera off\' : \'Your video preview\'}'));
+  assert.ok(screen.includes('accessibilityLabel={cameraOff ? \'Your movable video preview, camera off\' : \'Your movable video preview\'}'));
   assert.ok(screen.includes('Camera off'));
   assert.ok(screen.includes('localVideoLabelText}>You</Text>'));
   assert.ok(screen.includes('styles.localVideoPlaceholder'));
