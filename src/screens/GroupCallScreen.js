@@ -429,6 +429,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const galleryVideoParticipants = pinnedVideoParticipant
     ? videoParticipants.filter((entry) => entry.participant.identity !== pinnedParticipantId)
     : videoParticipants;
+  const localParticipantIdentity = room.localParticipant?.identity;
+  const shouldFloatSelfView = floatingSelfView && pinnedParticipantId !== localParticipantIdentity;
+  const galleryDisplayVideoParticipants = galleryVideoParticipants.filter((entry) => !(shouldFloatSelfView && entry.participant.isLocal));
   const activeSpeaker = participants.find((participant) => participant.isSpeaking) || null;
   const activeSpeakerCandidateIdentity = activeSpeaker?.identity || null;
   useEffect(() => {
@@ -522,7 +525,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           width={viewportWidth}
           colors={colors}
           typography={typography}
-          floatingSelfView={floatingSelfView}
+          floatingSelfView={shouldFloatSelfView}
           onToggleFloatingSelfView={() => setFloatingSelfView((value) => !value)}
           onSwap={() => setSplitSwapped((value) => !value)}
         />
@@ -570,7 +573,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         <FlatList
           key={`group-video-grid-${videoColumns}`}
           style={{ width: '100%', maxWidth: layout.mediaStageMaxWidth, alignSelf: 'center', flexGrow: 1, maxHeight: activeScreenShareTrack ? 154 : undefined }}
-          data={galleryVideoParticipants}
+          data={galleryDisplayVideoParticipants}
           keyExtractor={(item) => item.participant.identity}
           numColumns={videoColumns}
           contentContainerStyle={styles.tiles}
