@@ -834,15 +834,19 @@ export default function CallScreenWeb({ route, navigation }) {
         ref: remoteAudioRef, autoPlay: true, playsInline: true,
         style: { display: 'none' },
       })}
-      {remoteVideoActive && remoteStream ? React.createElement('video', {
+      {remoteVideoActive && remoteStream ? (videoLayout === 'floating-other' ? (
+        <Animated.View {...selfViewPanResponder.panHandlers} style={{ position: 'absolute', left: 16, top: 76, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3, transform: selfViewPosition.getTranslateTransform() }}>
+          {React.createElement('video', { ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true, style: { width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' } })}
+        </Animated.View>
+      ) : React.createElement('video', {
         ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true,
-        style: { position: 'absolute', inset: videoLayout === 'floating-other' ? undefined : 0, left: videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? '50%' : 0) : videoLayout === 'floating-other' ? 16 : 0, top: videoLayout === 'split-vertical' ? (videoFeedsSwapped ? '50%' : 0) : videoLayout === 'floating-other' ? 76 : 0, right: videoLayout === 'floating-other' ? undefined : 0, bottom: videoLayout === 'floating-other' ? undefined : 0, width: videoLayout === 'split-horizontal' || videoLayout === 'floating-other' ? (videoLayout === 'floating-other' ? selfViewWidth : '50%') : '100%', height: videoLayout === 'split-vertical' || videoLayout === 'floating-other' ? (videoLayout === 'floating-other' ? selfViewHeight : '50%') : '100%', borderRadius: videoLayout === 'floating-other' ? 20 : 0, overflow: 'hidden', objectFit: 'cover', backgroundColor: '#11101A', zIndex: videoLayout === 'floating-other' ? 3 : 0 },
-      }) : null}
+        style: { position: 'absolute', inset: videoLayout === 'floating-self' ? 0 : undefined, left: videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? '50%' : 0) : 0, top: videoLayout === 'split-vertical' ? (videoFeedsSwapped ? '50%' : 0) : 0, right: videoLayout.startsWith('split-') ? undefined : 0, bottom: videoLayout.startsWith('split-') ? undefined : 0, width: videoLayout === 'split-horizontal' ? '50%' : '100%', height: videoLayout === 'split-vertical' ? '50%' : '100%', objectFit: 'cover', backgroundColor: '#11101A' },
+      })) : null}
       {immersiveVideo ? <><View pointerEvents="none" style={styles.videoTopScrim} /><View pointerEvents="none" style={styles.videoBottomScrim} /></> : null}
       {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
       {(activeCallType === 'video' || call?.call_type === 'video') ? (
         <Animated.View
-          {...selfViewPanResponder.panHandlers}
+          {...(videoLayout === 'floating-self' ? selfViewPanResponder.panHandlers : {})}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={cameraOff ? 'Your movable video preview, camera off' : 'Your movable video preview'}
