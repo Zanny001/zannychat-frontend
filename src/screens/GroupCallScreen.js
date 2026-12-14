@@ -346,7 +346,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     if (!isVideo || screenShareBusy || room.state !== 'connected') return;
     setScreenShareBusy(true);
     try {
-      if (!screenSharing && screenShareTracks.some((entry) => isTrackReference(entry) && entry.participant?.identity !== room.localParticipant.identity)) {
+      if (!screenSharing && screenShareTracks.some((entry) => entry.participant?.identity !== room.localParticipant.identity)) {
         Alert.alert('Another participant is presenting', 'Wait until the current screen share ends before starting yours.');
         return;
       }
