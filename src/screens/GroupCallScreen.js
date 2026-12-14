@@ -459,6 +459,21 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
         </>
       ) : (
         <View style={styles.audioStage}>
+          {!directCall ? (
+            <>
+              <View style={styles.groupAudioAura} pointerEvents="none">
+                <View style={[styles.groupAudioAuraOuter, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.025) }]} />
+                <View style={[styles.groupAudioAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.22) }]} />
+              </View>
+              <View style={styles.groupAudioEyebrow}>
+                <View style={[styles.groupAudioLiveDot, { backgroundColor: colors.online }]} />
+                <Text style={[styles.groupAudioEyebrowText, { color: colors.accent || colors.primary }]}>CROWN AURORA · GROUP AUDIO</Text>
+              </View>
+            </>
+          ) : null}
+          <View
+            style={[
+              styles.speakerAvatarRing,        <View style={styles.audioStage}>
           <View
             style={[
               styles.speakerAvatarRing,
@@ -482,6 +497,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           <Text style={[styles.audioTitle, typography.title, { color: colors.textPrimary }]}>
             {featuredSpeaker ? getParticipantDisplayName(featuredSpeaker, directCall ? 'Contact' : 'Participant') : (directCall ? 'Voice call' : 'Group audio call')}
           </Text>
+          {!directCall ? (
+            <Text style={[styles.groupAudioCount, typography.caption, { color: colors.textSecondary }]}>
+              {participants.length} of {moderationState?.capacity || 16} in this room
+            </Text>
+          ) : null}
           <View style={[styles.speakerStatus, { backgroundColor: hexToRgba(activeSpeaker ? colors.primary : colors.surfaceAlt, 0.16), borderColor: activeSpeaker ? hexToRgba(colors.primary, 0.45) : colors.border }]}>
             <Ionicons name={activeSpeaker ? 'volume-high' : 'headset-outline'} size={14} color={activeSpeaker ? colors.primary : colors.textSecondary} />
             <Text style={[styles.speakerStatusText, typography.small, { color: activeSpeaker ? colors.primary : colors.textSecondary }]}>
@@ -1205,6 +1225,13 @@ const styles = StyleSheet.create({
   videoEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   empty: { textAlign: 'center', padding: 16, lineHeight: 21 },
   audioStage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  groupAudioAura: { position: 'absolute', width: 194, height: 194, top: '50%', marginTop: -122, alignItems: 'center', justifyContent: 'center' },
+  groupAudioAuraOuter: { position: 'absolute', width: 190, height: 190, borderRadius: 95, borderWidth: 1 },
+  groupAudioAuraInner: { position: 'absolute', width: 158, height: 158, borderRadius: 79, borderWidth: 1, borderStyle: 'dashed' },
+  groupAudioEyebrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 18, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(139, 118, 255, 0.22)', backgroundColor: 'rgba(139, 118, 255, 0.07)' },
+  groupAudioLiveDot: { width: 7, height: 7, borderRadius: 4, shadowColor: '#36D6A0', shadowOpacity: 0.55, shadowRadius: 7, elevation: 2 },
+  groupAudioEyebrowText: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
+  groupAudioCount: { marginTop: 7, fontSize: 11, letterSpacing: 0.3, textAlign: 'center' },
   speakerAvatarRing: { width: 124, height: 124, borderRadius: 62, borderWidth: 2, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
   speakerStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7, marginTop: 12 },
   speakerStatusText: { fontSize: 11, fontWeight: '800' },
