@@ -34,7 +34,7 @@ test('group call actions use accessible Pressable controls with selected and pre
   assert.ok(screen.includes('Pressable'));
   assert.equal(screen.includes('TouchableOpacity'), false);
   assert.ok(screen.includes('accessibilityState={{ selected: muted, disabled: !localCanSpeak }}'));
-  assert.ok(screen.includes('accessibilityState={{ selected: cameraOff }}'));
+  assert.ok(screen.includes('accessibilityState={{ selected: cameraOff, disabled: !localCanSpeak }}'));
   assert.ok(screen.includes('pressed && { opacity: 0.76'));
 });
 
