@@ -43,9 +43,19 @@ export function useGroupCallFileSharing(room, onError) {
         reader.onProgress = (progress) => {
           if (activeRef.current) setTransfer({ direction: 'receive', name: safeFileName(info.name), progress: Math.max(0, Math.min(1, Number(progress) || 0)) });
         };
-        const chunks = await reader.readAll();
-        const totalBytes = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
-        if (!totalBytes || totalBytes > MAX_GROUP_CALL_FILE_BYTES) return;
+        const chunks = [];
+        let totalBytes = 0;
+        let overLimit = false;
+        for await (const chunk of reader) {
+          totalBytes += chunk.byteLength;
+          if (totalBytes > MAX_GROUP_CALL_FILE_BYTES) {
+            overLimit = true;
+            chunks.length = 0;
+            continue;
+          }
+          if (!overLimit) chunks.push(chunk);
+        }
+        if (overLimit || !totalBytes) return;
         const bytes = new Uint8Array(totalBytes);
         let offset = 0;
         for (const chunk of chunks) {
@@ -138,6 +148,18 @@ export function useGroupCallFileSharing(room, onError) {
   }, [onError, room]);
 
   const openSharedFile = useCallback(async (entry) => {
+    const mimeType = String(entry?.mimeType || '').toLowerCase();
+    const previewable = isImage(mimeType)
+      || ['application/pdf', 'text/plain', 'text/csv', 'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(mimeType);
+    if (!previewable) {
+      onError?.('This file type is shared with everyone, but is not previewable inside ZannyChat. It has not been opened.');
+      return;
+    }
     try {
       if (Platform.OS === 'web') {
         await Linking.openURL(entry.uri);
