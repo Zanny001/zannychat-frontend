@@ -205,7 +205,7 @@ The Screen 05 scope now explicitly includes the flexible self-view controls prev
 - Layout changes are local, immediate and non-disruptive. No layout selection changes room membership, published tracks, host permissions or another participant's view.
 
 ### 12.2 Live screen sharing
-- Add a first-class **Share screen** action for group video. On web, use the browser's native screen/window/tab chooser. On Android, use the LiveKit MediaProjection capture path with the required foreground-service permission. On iOS, enable the in-app capture path first so participants can present content while it is open in ZannyChat.
+- Add a first-class **Share screen** action for group video. On web, use the browser's native screen/window/tab chooser. On Android, use the LiveKit MediaProjection capture path with the required foreground-service permission. On iOS, keep the action disabled until the ReplayKit Broadcast Upload Extension and native signing/configuration are implemented and verified.
 - The screen-share track is published as a LiveKit video track and subscribed to by every room participant, including the sharer. The sharer's local screen-share track must also render in their own stage; never hide it as a remote-only presentation.
 - When a screen-share track becomes active, Auto Stage gives it primary focus while retaining camera participants in a filmstrip/rail. The user can switch back to a people-first layout without stopping the share.
 - Show a persistent, unmistakable “You are sharing” state and a one-tap Stop sharing action. Also respond to browser/system stop controls and unpublish/track-ended events.
@@ -247,7 +247,7 @@ These changes are implementation progress only. The Screen 03 base branch's call
 
 ### Final implementation refinements in this pass
 
-- Added a confirmation before screen capture that explains all call participants, including the sharer, can see the shared screen; iOS copy clarifies that the in-app path captures ZannyChat while foregrounded.
+- Added a confirmation before supported-platform screen capture that explains all call participants, including the sharer, can see the shared screen. iOS remains disabled until its ReplayKit extension is delivered.
 - Added protection against starting a second screen share while another participant is already presenting, including a race check before publication.
 - Screen-share video now uses “contain” sizing so shared slides, documents and desktop content are not cropped.
 - The Auto Stage and Sidebar participant rails now avoid duplicating the local participant when floating self-view is enabled.
