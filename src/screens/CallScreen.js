@@ -901,12 +901,12 @@ export default function CallScreen({ route, navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: immersiveVideo ? '#11101A' : colors.background }]}>
       <StatusBar barStyle={!immersiveVideo && resolvedMode === 'light' ? 'dark-content' : 'light-content'} />
-      {remoteVideoActive && remoteStream ? <RTCView streamURL={remoteStream.toURL()} objectFit="cover" style={[StyleSheet.absoluteFill, videoLayout === 'split-horizontal' ? { left: videoFeedsSwapped ? '50%' : 0, top: 0, width: '50%', height: '100%' } : videoLayout === 'split-vertical' ? { left: 0, top: videoFeedsSwapped ? '50%' : 0, width: '100%', height: '50%' } : videoLayout === 'floating-other' ? { left: 16, top: 76, right: undefined, bottom: undefined, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3 } : null]} /> : null}
+      {remoteVideoActive && remoteStream ? <RTCView {...(videoLayout === 'floating-other' ? selfViewPanResponder.panHandlers : {})} streamURL={remoteStream.toURL()} objectFit="cover" style={[{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: '100%', height: '100%' }, videoLayout === 'split-horizontal' ? { left: videoFeedsSwapped ? '50%' : 0, top: 0, right: undefined, bottom: undefined, width: '50%', height: '100%' } : videoLayout === 'split-vertical' ? { left: 0, top: videoFeedsSwapped ? '50%' : 0, right: undefined, bottom: undefined, width: '100%', height: '50%' } : videoLayout === 'floating-other' ? { left: 16, top: 76, right: undefined, bottom: undefined, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3, transform: selfViewPosition.getTranslateTransform() } : null]} /> : null}
       {immersiveVideo ? <><View pointerEvents="none" style={styles.videoTopScrim} /><View pointerEvents="none" style={styles.videoBottomScrim} /></> : null}
       {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
       {(activeCallType === 'video' || call?.call_type === 'video') ? (
         <Animated.View
-          {...selfViewPanResponder.panHandlers}
+          {...(videoLayout === 'floating-self' ? selfViewPanResponder.panHandlers : {})}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={cameraOff ? 'Your movable video preview, camera off' : 'Your movable video preview'}
