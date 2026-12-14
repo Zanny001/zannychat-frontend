@@ -539,7 +539,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                       {participant.isSpeaking ? <View style={[styles.participantSpeakingDot, { backgroundColor: colors.online, borderColor: colors.background }]} /> : null}
                     </View>
                     <Text numberOfLines={1} style={[styles.participantConstellationName, typography.small, { color: colors.textPrimary }]}>
-                      {getParticipantDisplayName(participant)}{participant.isLocal ? ' · You' : ''}
+                      {getParticipantDisplayName(participant)}
                     </Text>
                     <View style={styles.participantConstellationMeta}>
                       {roomParticipant ? (
@@ -688,7 +688,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                   <View style={[styles.audioPickerOption, { borderColor: colors.border, alignItems: 'center' }]}>
                     <Avatar name={displayName} color={colors.primary} size={38} />
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{displayName}{isLocal ? ' · You' : ''}</Text>
+                      <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{displayName}</Text>
                       <Text style={[typography.small, { color: item.hand_raised_at ? colors.accent || colors.primary : colors.textSecondary }]}>
                         {isHost ? 'Host' : isModerator ? 'Moderator' : 'Member'}{item.hand_raised_at ? ' · Hand raised' : ''}
                       </Text>
