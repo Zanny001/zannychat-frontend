@@ -238,12 +238,14 @@ export function GroupCallSharingPanel({
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
             onPress={onShareFile}
+            disabled={Boolean(transfer)}
             accessibilityRole="button"
             accessibilityLabel="Choose a file to share with everyone"
+            accessibilityState={{ disabled: Boolean(transfer) }}
             style={({ pressed }) => ({
               minHeight: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1,
               borderColor: colors.border, backgroundColor: colors.surfaceAlt,
-              flexDirection: 'row', alignItems: 'center', gap: 7, opacity: pressed ? 0.76 : 1,
+              flexDirection: 'row', alignItems: 'center', gap: 7, opacity: transfer ? 0.45 : pressed ? 0.76 : 1,
             })}
           >
             <Ionicons name="document-attach-outline" size={18} color={colors.textPrimary} />
@@ -253,7 +255,7 @@ export function GroupCallSharingPanel({
             onPress={onToggleScreenShare}
             disabled={screenShareBusy || screenShareUnavailable}
             accessibilityRole="button"
-            accessibilityLabel={screenSharing ? 'Stop sharing your screen' : 'Share your screen with everyone'}
+            accessibilityLabel={screenSharing ? 'Stop sharing your screen' : screenShareUnavailable ? 'Another participant is already sharing their screen' : 'Share your screen with everyone'}
             accessibilityState={{ selected: screenSharing, disabled: screenShareBusy || screenShareUnavailable }}
             style={({ pressed }) => ({
               minHeight: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1,
@@ -265,7 +267,7 @@ export function GroupCallSharingPanel({
           >
             <Ionicons name={screenSharing ? 'stop-circle-outline' : 'desktop-outline'} size={18} color={screenSharing ? colors.onPrimary : colors.textPrimary} />
             <Text style={[typography?.small, { color: screenSharing ? colors.onPrimary : colors.textPrimary, fontWeight: '700' }]}>
-              {screenShareBusy ? 'Starting…' : screenSharing ? 'Stop' : 'Screen'}
+              {screenShareBusy ? 'Starting…' : screenSharing ? 'Stop' : screenShareUnavailable ? 'In use' : 'Screen'}
             </Text>
           </Pressable>
         </View>
