@@ -475,13 +475,14 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   }, [localCanSpeak, muted]);
 
   const toggleCamera = useCallback(async () => {
+    if (!localCanSpeak) return;
     const next = !cameraOff;
     try {
       await roomRef.current?.localParticipant.setCameraEnabled(!next);
       setCameraOff(next);
       setIsVideo(!next);
     } catch (error) { setErrorText(error?.message || 'Could not change camera state.'); }
-  }, [cameraOff]);
+  }, [cameraOff, localCanSpeak]);
 
   const switchCamera = useCallback(async () => {
     const room = roomRef.current;
@@ -964,7 +965,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           <Ionicons name={muted ? 'mic-off' : 'mic'} size={21} color={muted ? colors.onPrimary : colors.textPrimary} />
           <Text style={[typography.small, { color: muted ? colors.onPrimary : colors.textPrimary }]}>{muted ? 'Unmute' : 'Mute'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={toggleCamera} accessibilityRole="button" accessibilityLabel={cameraOff ? 'Turn camera on' : 'Turn camera off'} style={[styles.control, { backgroundColor: isVideo && cameraOff ? colors.primary : colors.surface, borderColor: colors.border }]}>
+        <TouchableOpacity onPress={toggleCamera} disabled={!localCanSpeak} accessibilityRole="button" accessibilityLabel={cameraOff ? 'Turn camera on' : 'Turn camera off'} style={[styles.control, { backgroundColor: isVideo && cameraOff ? colors.primary : colors.surface, borderColor: colors.border }]}>
             <Ionicons name={cameraOff ? 'videocam-off' : 'videocam'} size={21} color={isVideo && cameraOff ? colors.onPrimary : colors.textPrimary} />
             <Text style={[typography.small, { color: isVideo && cameraOff ? colors.onPrimary : colors.textPrimary }]}>{cameraOff ? 'Switch to video' : 'Switch to audio'}</Text>
         </TouchableOpacity>
