@@ -240,6 +240,16 @@ The Screen 05 branch now contains an initial implementation of:
 
 **Platform boundary:** iOS is configured for LiveKit in-app capture only. It shares the ZannyChat app while it is foregrounded. Full-device/other-app sharing on iOS still needs a ReplayKit Broadcast Upload Extension, App Group entitlements and a correctly signed native target; this branch does not claim that capability is finished.
 
-**File presentation boundary:** all participants currently connected to the room receive the file over LiveKit byte streams and see the synchronized presentation surface. Images render inline. PDF and office files show a synchronized document card and can be opened individually through the platform's safe preview flow; page-by-page synchronized rendering is not yet implemented. A participant joining after a transfer must have the file resent.
+**File presentation boundary:** all participants currently connected to the room receive the file over LiveKit byte streams and see the synchronized presentation surface. Images render inline. PDF and office files show a synchronized document card and can be handed to each participant's native system share/open sheet; page-by-page synchronized rendering is not yet implemented. A participant joining after a transfer must have the file resent.
 
 These changes are implementation progress only. The Screen 03 base branch's calling workflow filter has now been extended to include this stacked PR target, so exact-head CI can run on the next PR synchronization. Browser and physical-device acceptance, screenshots and visual critique remain outstanding.
+
+
+### Final implementation refinements in this pass
+
+- Added a confirmation before screen capture that explains all call participants, including the sharer, can see the shared screen; iOS copy clarifies that the in-app path captures ZannyChat while foregrounded.
+- Added protection against starting a second screen share while another participant is already presenting, including a race check before publication.
+- Screen-share video now uses “contain” sizing so shared slides, documents and desktop content are not cropped.
+- The Auto Stage and Sidebar participant rails now avoid duplicating the local participant when floating self-view is enabled.
+- Active-speaker stage changes use a 240 ms candidate stability window and a 900 ms idle clear to reduce visual flicker.
+- Native file opening uses the installed Expo SDK 57 `expo-sharing` flow; it does not depend on the newer Expo File.preview API.
