@@ -25,6 +25,11 @@ test('private video controls auto-hide only after connection and remain recovera
     assert.ok(source.includes('Show video call controls'));
     assert.ok(source.includes('onPress={revealVideoControls}'));
     assert.ok(source.includes('End call'));
+    assert.ok(source.includes('screenReaderEnabled'));
+    assert.ok(source.includes('reduceMotionEnabled'));
+    assert.ok(source.includes('screenReaderChanged'));
+    assert.ok(source.includes('reduceMotionChanged'));
+    assert.ok(source.includes('selfViewOffsetRef.current.x'));
   }
 });
 
