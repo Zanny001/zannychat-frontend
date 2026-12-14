@@ -1048,6 +1048,37 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                         </TouchableOpacity>
                       </>
                     ) : null}
+                    {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.role !== 'host' && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
+                      <>
+                        <TouchableOpacity
+                          disabled={moderationBusy}
+                          onPress={() => muteParticipant(item.user_id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Mute ${displayName} in the room`}
+                          style={styles.modalClose}
+                        >
+                          <Ionicons name="mic-off-outline" size={19} color={colors.warning || colors.gold} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          disabled={moderationBusy || item.can_speak === true}
+                          onPress={() => updateParticipantSpeakingPermission(item.user_id, true)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Allow ${displayName} to choose to speak`}
+                          style={styles.modalClose}
+                        >
+                          <Ionicons name="mic-outline" size={19} color={item.can_speak === false ? colors.accent || colors.primary : colors.textSecondary} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          disabled={moderationBusy}
+                          onPress={() => removeParticipant(item.user_id, displayName)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove ${displayName} from the room`}
+                          style={styles.modalClose}
+                        >
+                          <Ionicons name="person-remove-outline" size={19} color={colors.danger || colors.warning} />
+                        </TouchableOpacity>
+                      </>
+                    ) : null}
                     {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.hand_raised_at && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
                       <TouchableOpacity
                         disabled={moderationBusy}
