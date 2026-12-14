@@ -43,7 +43,8 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const qualityConnectedAtRef = useRef(null);
   const qualitySampleBusyRef = useRef(false);
   const canInviteNow = canInvite && connectionState === 'Connected';
-  const localCanSpeak = directCall || (moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak === true);
+  const localSpeakingPermission = moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak;
+  const localCanSpeak = directCall || localSpeakingPermission === true;
 
   useEffect(() => {
     const refreshMediaState = () => setParticipantMediaRevision((revision) => revision + 1);
@@ -566,7 +567,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'The room is listening')}
             </Text>
           </View>
-          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : !localCanSpeak ? 'You are in listener mode. You can hear the room, but your microphone is currently disabled by the room host.' : 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.'}</Text>
+          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : !localCanSpeak ? (localSpeakingPermission === false ? 'You are in listener mode. You can hear the room, but your microphone is currently disabled by the room host.' : 'Checking room permissions before enabling your microphone.') : 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.'}</Text>
           {!directCall ? (
             <FlatList
               horizontal
