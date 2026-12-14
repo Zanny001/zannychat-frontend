@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { File as ExpoFile, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { Ionicons } from '@expo/vector-icons';
 import { RoomEvent } from 'livekit-client';
 
@@ -178,9 +179,9 @@ export function useGroupCallFileSharing(room, onError) {
         await Linking.openURL(entry.uri);
         return;
       }
-      await new ExpoFile(entry.uri).preview();
+      await Sharing.shareAsync(entry.uri, { mimeType, dialogTitle: entry.name });
     } catch (_) {
-      onError?.('This file cannot be previewed on this device. It is still available in the shared-files list.');
+      onError?.('This file cannot be opened from the system share sheet on this device. It is still available in the shared-files list.');
     }
   }, [onError]);
 
