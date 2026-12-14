@@ -460,3 +460,13 @@ test('screen readers receive truthful disabled-media labels for listener and per
     assert.ok(source.includes('Camera unavailable while microphone publishing is restricted'));
   }
 });
+
+
+test('native and web removal retry controls report pending background disconnects distinctly from failures', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('The room will keep retrying in the background.'));
+    assert.ok(source.includes('Disconnect retry failed'));
+    assert.ok(source.includes('result?.mediaRemovalPending'));
+  }
+});
