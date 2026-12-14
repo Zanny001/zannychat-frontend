@@ -1079,7 +1079,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                           disabled={moderationBusy}
                           onPress={() => muteParticipant(item.user_id)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Mute ${displayName} in the room`}
+                          accessibilityLabel={item.can_speak === false ? `Retry mute for ${displayName}` : `Mute ${displayName} in the room`}
                           style={styles.modalClose}
                         >
                           <Ionicons name="mic-off-outline" size={19} color={colors.warning || colors.gold} />
