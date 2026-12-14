@@ -44,5 +44,5 @@ export function describePeerConnectionQuality(snapshot) {
     `Round-trip time: ${metric(snapshot.rttMs, 'ms')}`,
     `Jitter: ${metric(snapshot.jitterMs, 'ms')}`,
     `Packet loss: ${metric(snapshot.packetLossPct, '%')}`,
-  ].join('\\n');
+  ].join('\n');
 }
