@@ -245,10 +245,11 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const updateParticipantSpeakingPermission = async (userId, enabled) => {
     setModerationBusy(true);
     try {
-      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/speaking-permission`, {
+      const result = await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/speaking-permission`, {
         method: 'POST', body: JSON.stringify({ enabled }),
       });
       await refreshModerationState();
+      if (result?.syncPending) Alert.alert('Permission queued', 'The participant is reconnecting. The room will apply this speaking permission when they return.');
     } catch (_) {
       Alert.alert('Could not update speaking access', 'The participant’s microphone permission was not changed. Please try again.');
     } finally {
@@ -259,8 +260,9 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const muteParticipant = async (userId) => {
     setModerationBusy(true);
     try {
-      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/mute`, { method: 'POST' });
+      const result = await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/mute`, { method: 'POST' });
       await refreshModerationState();
+      if (result?.syncPending) Alert.alert('Mute queued', 'The participant is reconnecting. The room will enforce listener mode when they return.');
     } catch (_) {
       Alert.alert('Could not mute participant', 'The audio room did not confirm the mute. Please try again.');
     } finally {
