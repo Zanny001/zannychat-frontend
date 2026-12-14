@@ -82,7 +82,7 @@ export default function CallScreenWeb({ route, navigation }) {
       const next = { x: selfViewOffsetRef.current.x + gesture.dx < maxLeft / 2 ? maxLeft : 0, y: selfViewOffsetRef.current.y + gesture.dy > maxDown / 2 ? maxDown : 0 };
       selfViewOffsetRef.current = next;
       selfViewPosition.setOffset({ x: 0, y: 0 });
-      Animated.spring(selfViewPosition, { toValue: next, useNativeDriver: true, stiffness: 220, damping: 24, mass: 0.8 }).start();
+      Animated.spring(selfViewPosition, { toValue: next, useNativeDriver: false, stiffness: 220, damping: 24, mass: 0.8 }).start();
     },
     onPanResponderTerminate: () => { selfViewPosition.setOffset({ x: 0, y: 0 }); selfViewPosition.setValue(selfViewOffsetRef.current); },
     onPanResponderTerminationRequest: () => false,
