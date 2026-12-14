@@ -314,7 +314,7 @@ export function GroupCallSharingPanel({
               </View>
             </>
           ) : (
-            <Text style={[typography?.small, { color: colors.textSecondary }]}>Receiving the presentation file from the room…</Text>
+            <Text style={[typography?.small, { color: colors.textSecondary }]}>Receiving the presentation file from the room. If you joined after it was shared, ask the presenter to resend it.</Text>
           )}
         </View>
       ) : null}
