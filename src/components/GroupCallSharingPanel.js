@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { File as ExpoFile, Paths } from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
@@ -228,6 +228,11 @@ export function GroupCallSharingPanel({
   onToggleScreenShare,
   screenShareUnavailable = false,
 }) {
+  const [confirmScreenShare, setConfirmScreenShare] = useState(false);
+  const requestScreenShare = () => {
+    if (screenSharing) onToggleScreenShare?.();
+    else setConfirmScreenShare(true);
+  };
   return (
     <View style={{ width: '100%', gap: 10, paddingHorizontal: 12, paddingVertical: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -252,7 +257,7 @@ export function GroupCallSharingPanel({
             <Text style={[typography?.small, { color: colors.textPrimary, fontWeight: '700' }]}>File</Text>
           </Pressable>
           <Pressable
-            onPress={onToggleScreenShare}
+            onPress={requestScreenShare}
             disabled={screenShareBusy || screenShareUnavailable}
             accessibilityRole="button"
             accessibilityLabel={screenSharing ? 'Stop sharing your screen' : screenShareUnavailable ? 'Another participant is already sharing their screen' : 'Share your screen with everyone'}
@@ -323,6 +328,38 @@ export function GroupCallSharingPanel({
           </View>
         </View>
       ) : null}
+      <Modal
+        visible={confirmScreenShare}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmScreenShare(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(3,6,18,0.78)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 420, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 20, gap: 12 }}>
+            <View style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
+              <Ionicons name="desktop-outline" size={23} color={colors.accent || colors.primary} />
+            </View>
+            <Text style={[typography?.bodyStrong, { color: colors.textPrimary, fontSize: 18 }]}>Share your screen?</Text>
+            <Text style={[typography?.small, { color: colors.textSecondary, lineHeight: 21 }]}>
+              Everyone in this call, including you, will see the shared screen. Hide private notifications and sensitive information first. You can stop sharing at any time.
+              {Platform.OS === 'ios' ? ' iPhone in-app sharing captures ZannyChat while it is open.' : ''}
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 4 }}>
+              <Pressable onPress={() => setConfirmScreenShare(false)} accessibilityRole="button" style={{ minHeight: 46, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
+                <Text style={[typography?.small, { color: colors.textPrimary, fontWeight: '800' }]}>Not now</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { setConfirmScreenShare(false); onToggleScreenShare?.(); }}
+                accessibilityRole="button"
+                accessibilityLabel="Confirm and start sharing your screen"
+                style={{ minHeight: 46, paddingHorizontal: 16, borderRadius: 13, backgroundColor: colors.primary, justifyContent: 'center' }}
+              >
+                <Text style={[typography?.small, { color: colors.onPrimary, fontWeight: '900' }]}>Start sharing</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       {sharedFiles.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingVertical: 2 }}>
           {sharedFiles.map((entry) => (
