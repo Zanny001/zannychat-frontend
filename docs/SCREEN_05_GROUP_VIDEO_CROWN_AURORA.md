@@ -164,3 +164,19 @@ These are layout rules, not fixed breakpoints to hard-code into every component.
 **Audit outcome:** substantial call transport and video-grid foundations exist, but the screen is not yet world-class or accepted. The highest-value design upgrade is a stable Auto Stage + Gallery + wide-screen Sidebar system, with local pin precedence, a unified participant rail, precise media-state overlays and a premium persistent control dock. The highest-risk engineering gates are permission recovery, active-speaker state correctness, native/web parity, multi-participant lifecycle, role enforcement, media cleanup and real device/browser verification.
 
 No implementation or release completion is implied by this audit.
+
+
+## 11. Critical code-level defect found during the deeper control-flow audit
+
+**Severity: high — must be fixed before visual polish is accepted.**
+
+In the Screen 03 branch's native and web `GroupCallScreen` implementations, the local camera toggle currently updates both the local camera-off state and the screen's video-mode state:
+
+- Native: `toggleCamera` calls `setIsVideo(cameraOff)` after toggling the local camera.
+- Web: `toggleCamera` likewise calls `setIsVideo(!next)` / `setIsVideo(cameraOff)` as part of the local camera action.
+
+The screen uses that video-mode state to decide whether to render the group-video roster and video stage. Turning off only the local camera can therefore switch the whole interface into the audio presentation and hide the other participants' video tiles, even while the LiveKit room remains a video call and remote cameras are still publishing.
+
+**Required correction:** make call media mode immutable for the lifetime of the room (derived from the authoritative room/call type), and keep local camera publication state separate. A local camera toggle must only enable/disable the local camera track and update the local self-view; remote video, the participant rail, layout mode, pinned participant and room media type must remain intact. Add native and web regression tests for: video call with local camera off while remote cameras remain visible; camera retry/re-enable restoring only the local tile; audio-only call never showing video layout; and repeated toggles during reconnect.
+
+This defect is present in the Screen 03 branch that Screen 05 depends on. Fix it in the shared call-screen foundation before layering Screen 05's new stage/gallery layouts, so the new design is not built on incorrect mode semantics.
