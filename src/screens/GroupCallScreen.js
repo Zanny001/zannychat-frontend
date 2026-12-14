@@ -30,7 +30,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const [audioOutputPickerVisible, setAudioOutputPickerVisible] = useState(false);
   const [cameraOff, setCameraOff] = useState(callType !== 'video');
   const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
-  const [isVideo, setIsVideo] = useState(callType === 'video');
+  const [isVideo] = useState(callType === 'video');
   const [cameraFacingMode, setCameraFacingMode] = useState('user');
   const [moderationState, setModerationState] = useState(null);
   const [moderationSheetVisible, setModerationSheetVisible] = useState(false);
@@ -319,7 +319,6 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     try {
       await room.localParticipant.setCameraEnabled(cameraOff);
       setCameraOff(!cameraOff);
-      setIsVideo(cameraOff);
     } catch (_) {
       Alert.alert('Camera unavailable', 'Check camera permission and try again.');
     }
