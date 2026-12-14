@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CommonActions, StackActions } from '@react-navigation/native';
-import { Animated, DeviceEventEmitter, ActivityIndicator, Alert, PanResponder, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, DeviceEventEmitter, ActivityIndicator, Alert, PanResponder, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RTCView, mediaDevices, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, MediaStream } from '@livekit/react-native-webrtc';
@@ -48,6 +48,8 @@ export default function CallScreen({ route, navigation }) {
   const [cameraNotice, setCameraNotice] = useState('');
   const [qualitySnapshot, setQualitySnapshot] = useState(null);
   const [videoControlsVisible, setVideoControlsVisible] = useState(true);
+  const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const videoControlsTimerRef = useRef(null);
   const selfViewPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const selfViewOffsetRef = useRef({ x: 0, y: 0 });
@@ -76,8 +78,8 @@ export default function CallScreen({ route, navigation }) {
     setVideoControlsVisible(true);
     if (videoControlsTimerRef.current) clearTimeout(videoControlsTimerRef.current);
     videoControlsTimerRef.current = null;
-    if (immersiveVideo && phase === 'Connected') videoControlsTimerRef.current = setTimeout(() => setVideoControlsVisible(false), 4800);
-  }, [immersiveVideo, phase]);
+    if (immersiveVideo && phase === 'Connected' && !screenReaderEnabled) videoControlsTimerRef.current = setTimeout(() => setVideoControlsVisible(false), 4800);
+  }, [immersiveVideo, phase, screenReaderEnabled]);
   const selfViewPanResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
@@ -95,7 +97,8 @@ export default function CallScreen({ route, navigation }) {
       };
       selfViewOffsetRef.current = next;
       selfViewPosition.setOffset({ x: 0, y: 0 });
-      Animated.spring(selfViewPosition, { toValue: next, useNativeDriver: true, stiffness: 220, damping: 24, mass: 0.8 }).start();
+      if (reduceMotionEnabled) selfViewPosition.setValue(next);
+      else Animated.spring(selfViewPosition, { toValue: next, useNativeDriver: true, stiffness: 220, damping: 24, mass: 0.8 }).start();
     },
     onPanResponderTerminate: () => {
       selfViewPosition.setOffset({ x: 0, y: 0 });
@@ -103,6 +106,28 @@ export default function CallScreen({ route, navigation }) {
     },
     onPanResponderTerminationRequest: () => false,
   }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled?.().then((enabled) => { if (active) setScreenReaderEnabled(Boolean(enabled)); }).catch(() => {});
+    AccessibilityInfo.isReduceMotionEnabled?.().then((enabled) => { if (active) setReduceMotionEnabled(Boolean(enabled)); }).catch(() => {});
+    const screenReaderSubscription = AccessibilityInfo.addEventListener?.('screenReaderChanged', setScreenReaderEnabled);
+    const reduceMotionSubscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotionEnabled);
+    return () => {
+      active = false;
+      screenReaderSubscription?.remove?.();
+      reduceMotionSubscription?.remove?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const maxLeft = -Math.max(0, viewportWidth - selfViewWidth - 32);
+    const maxDown = Math.max(0, viewportHeight - selfViewHeight - 250 - 76);
+    const next = { x: Math.max(maxLeft, Math.min(0, selfViewOffsetRef.current.x)), y: Math.max(0, Math.min(maxDown, selfViewOffsetRef.current.y)) };
+    selfViewOffsetRef.current = next;
+    selfViewPosition.setOffset({ x: 0, y: 0 });
+    selfViewPosition.setValue(next);
+  }, [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
 
   useEffect(() => {
     revealVideoControls();
