@@ -80,3 +80,8 @@ test('web group calls remain connected in listen-only mode when microphone permi
   assert.match(source, /room\.localParticipant\.setMicrophoneEnabled\(!next\)/);
   assert.match(source, /Microphone permission is still blocked[\s\S]*?tap the microphone button to retry/i);
 });
+
+test('web group-call render imports the shared color helper used by its styles', () => {
+  assert.match(source, /import \{ hexToRgba \} from '\.\.\/utils\/color'/);
+  assert.match(source, /hexToRgba\(colors\./);
+});
