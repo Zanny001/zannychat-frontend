@@ -415,3 +415,10 @@ test('participant sheets announce speaker access as a permission state, not as l
     assert.ok(source.includes('accessibilityState={{ selected: item.can_speak === true'));
   }
 });
+
+
+test('group-call media controls fail closed until authoritative room speaking permission is loaded', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(screen.includes('const localCanSpeak = directCall || (moderationState?.participants?.find'));
+  assert.ok(web.includes('const localCanSpeak = Boolean(directCallId) || (moderationState?.participants?.find'));
+});
