@@ -311,6 +311,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     }
   };
   const toggleCamera = async () => {
+    if (!localCanSpeak) return;
     try {
       await room.localParticipant.setCameraEnabled(cameraOff);
       setCameraOff(!cameraOff);
