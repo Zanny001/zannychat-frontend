@@ -115,7 +115,7 @@ Do not copy a competitor's screen. Combine proven interaction patterns with Zann
 ### Implementation progress — first connected slice
 
 - Backend PR #355 adds durable hand-raise timestamps, host/moderator/member roles, host-only moderator appointment/demotion, serialized host handoff, and a guard against abandoning an active group-conversation room.
-- Backend PR #355 adds authenticated room-state, hand-raise, moderator, and host-transfer routes. Privileged RPCs are service-role-only. Its advanced backend quality and full backend test workflows passed; the full migration-history workflow is being re-run after a host-transfer uniqueness-ordering hardening change.
+- Backend PR #355 adds authenticated room-state, hand-raise, moderator, host-transfer, participant mute/removal, and speaker-permission routes. Privileged RPCs are service-role-only. Backend quality, advanced-calling checks, full backend tests, and full migration-history validation all passed on the current backend head.
 - Frontend PR #448 now uses only the actual LiveKit active speaker for group-room spotlighting; idle group audio explicitly says “The room is listening.” Private one-to-one calls retain their private identity stage.
 - Native and web group audio now use one horizontally scrollable participant constellation rather than duplicate roster strips. It shows avatars, actual active-speaker state, microphone state, host/moderator labels, raised hands, and the backend-authoritative participant capacity. Camera-state indicators are suppressed in audio-only mode, and camera upgrade is styled as a secondary neutral action.
 - Native and web clients fetch authoritative moderation state, expose raise/lower hand, show participant roles and raised-hand status, let the host appoint/demote moderators, allow hosts/moderators to dismiss raised-hand requests within role hierarchy, and require confirmation before transferring host ownership. Constellation actions remain disabled until the authoritative state has loaded. Participant action, sheet-close, and minimize targets now meet the 48-point minimum.
@@ -131,9 +131,9 @@ Do not copy a competitor's screen. Combine proven interaction patterns with Zann
 - [x] Map current hand-raise and participant mute/moderation APIs; identify missing server-side enforcement.
 - [x] Review active-speaker and idle-stage presentation on both platforms.
 - [x] Define Crown Aurora visual hierarchy and compact-screen behavior.
-- [ ] Implement backend-authoritative hand queue and role/moderation policy.
-- [ ] Implement native/web group-audio stage and participant/host surfaces.
-- [ ] Add behavior, security, accessibility, and parity regression tests.
-- [ ] Run complete frontend and backend CI on exact PR heads.
+- [x] Implement backend-authoritative hand queue and role/moderation policy, including LiveKit SFU mute, removal, persistent speaker permissions, and retry workers.
+- [x] Implement the first native/web group-audio stage, participant constellation, hand queue, and host/moderator surfaces.
+- [x] Add behavior, security, accessibility, and parity regression contracts for the implemented flows.
+- [ ] Run complete frontend and backend CI on exact PR heads (backend is green; frontend client/bundle checks are still running).
 - [ ] Verify with multiple authenticated devices, including host departure, moderation, weak network, reconnect, and SFU teardown.
-- [ ] Capture and review genuine running-app screenshots across required states and themes before sign-off.
+- [ ] Capture and critically review genuine running-app screenshots across required states and themes before sign-off.
