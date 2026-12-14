@@ -441,10 +441,11 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const retryParticipantRemoval = async (userId) => {
     setModerationBusy(true);
     try {
-      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/remove`, { method: 'POST' });
+      const result = await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/remove`, { method: 'POST' });
       await refreshModerationState();
+      if (result?.mediaRemovalPending) Alert.alert('Disconnect still pending', 'LiveKit has not confirmed the disconnect. The room will keep retrying in the background.');
     } catch (_) {
-      Alert.alert('Disconnect still pending', 'LiveKit has not confirmed the disconnect. You can retry again.');
+      Alert.alert('Disconnect retry failed', 'LiveKit has not confirmed the disconnect. You can retry again.');
     } finally {
       setModerationBusy(false);
     }
