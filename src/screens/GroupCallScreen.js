@@ -343,6 +343,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   };
 
   const toggleScreenShare = async () => {
+    if (Platform.OS === 'ios') {
+      Alert.alert('Screen sharing not available yet', 'iOS screen sharing requires a ReplayKit Broadcast Upload Extension and signed native configuration. This build does not include that extension. You can still share files with everyone in the call.');
+      return;
+    }
     if (!isVideo || screenShareBusy || room.state !== 'connected') return;
     setScreenShareBusy(true);
     try {
@@ -518,7 +522,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           presentationPending={Boolean(presentedFileId && !presentedFile)}
           screenSharing={screenSharing}
           screenShareBusy={screenShareBusy}
-          screenShareUnavailable={Boolean(activeScreenShareTrack && !screenSharing)}
+          screenShareUnavailable={Platform.OS === 'ios' || Boolean(activeScreenShareTrack && !screenSharing)}
+          screenShareUnavailableReason={Platform.OS === 'ios'
+            ? 'iOS screen sharing needs a ReplayKit Broadcast Upload Extension, which is not included in this build.'
+            : activeScreenShareTrack && !screenSharing ? 'Another participant is currently sharing their screen.' : ''}
           onToggleScreenShare={toggleScreenShare}
         />
       ) : null}
