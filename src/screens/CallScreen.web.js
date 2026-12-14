@@ -78,7 +78,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const selfViewPanResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
-    onPanResponderGrant: () => { selfViewPosition.setOffset(selfViewOffsetRef.current); selfViewPosition.setValue({ x: 0, y: 0 }); },
+    onPanResponderGrant: () => { revealVideoControls(); selfViewPosition.setOffset(selfViewOffsetRef.current); selfViewPosition.setValue({ x: 0, y: 0 }); },
     onPanResponderMove: (_, gesture) => selfViewPosition.setValue({ x: gesture.dx, y: gesture.dy }),
     onPanResponderRelease: (_, gesture) => {
       const maxLeft = -Math.max(0, viewportWidth - selfViewWidth - 32);
@@ -91,7 +91,7 @@ export default function CallScreenWeb({ route, navigation }) {
     },
     onPanResponderTerminate: () => { selfViewPosition.setOffset({ x: 0, y: 0 }); selfViewPosition.setValue(selfViewOffsetRef.current); },
     onPanResponderTerminationRequest: () => false,
-  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight, reduceMotionEnabled]);
+  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight, reduceMotionEnabled, revealVideoControls]);
 
   useEffect(() => {
     let active = true;
@@ -805,7 +805,7 @@ export default function CallScreenWeb({ route, navigation }) {
   const showConnectionQuality = () => Alert.alert('Connection quality', describePeerConnectionQuality(qualitySnapshot));
   const qualityColor = qualityGrade === 'good' ? '#55D6A5' : qualityGrade === 'fair' ? '#F2C66D' : qualityGrade === 'poor' ? '#FF7D8B' : '#A5A2B4';
   const control = (icon, label, action, active = false, danger = false) => (
-    <TouchableOpacity key={label} onPress={action} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
+    <TouchableOpacity key={label} onPress={() => { revealVideoControls(); action(); }} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
       style={[styles.control, { backgroundColor: danger ? colors.danger : active ? colors.primary : immersiveVideo ? 'rgba(255,255,255,0.13)' : colors.surfaceAlt, borderColor: immersiveVideo ? 'transparent' : colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}>
       <Ionicons name={icon} size={23} color={danger ? colors.onDanger : active ? colors.onPrimary : foreground} />
       <Text style={[typography.small, styles.controlLabel, { color: danger ? colors.onDanger : active ? colors.onPrimary : foreground }]}>{label}</Text>
@@ -823,6 +823,7 @@ export default function CallScreenWeb({ route, navigation }) {
         ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true,
         style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' },
       }) : null}
+      {immersiveVideo ? <><View pointerEvents="none" style={styles.videoTopScrim} /><View pointerEvents="none" style={styles.videoBottomScrim} /></> : null}
       {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
       {(activeCallType === 'video' || call?.call_type === 'video') ? (
         <Animated.View
@@ -910,6 +911,8 @@ export default function CallScreenWeb({ route, navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#11101A' },
   videoStageTapTarget: { zIndex: 1 },
+  videoTopScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 156, zIndex: 0, backgroundColor: 'rgba(7,8,20,0.34)' },
+  videoBottomScrim: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 236, zIndex: 0, backgroundColor: 'rgba(7,8,20,0.50)' },
   qualityAction: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
   qualityDot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, right: 3, top: 3, borderWidth: 1, borderColor: '#11101A' },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
