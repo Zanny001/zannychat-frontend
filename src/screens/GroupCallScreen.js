@@ -43,7 +43,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const qualityConnectedAtRef = useRef(null);
   const qualitySampleBusyRef = useRef(false);
   const canInviteNow = canInvite && connectionState === 'Connected';
-  const localCanSpeak = moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak !== false;
+  const localCanSpeak = directCall || (moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak === true);
 
   useEffect(() => {
     const refreshMediaState = () => setParticipantMediaRevision((revision) => revision + 1);
