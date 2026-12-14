@@ -111,9 +111,19 @@ export default function GroupVideoLayoutSurface({
   if (mode === 'sidebar' && width >= 760) {
     return (
       <View style={{ flex: 1, minHeight: 280, flexDirection: 'row', gap: 10, padding: 8 }}>
-        <NativeTile entry={featured} colors={colors} typography={typography} style={{ flex: 1, minHeight: 260 }} label={active?.identity === featured?.identity ? 'SPEAKING NOW' : pinnedParticipantId ? 'PINNED FOR YOU' : 'AUTO STAGE'} onPress={() => featured && onPin?.(featured.identity)} />
+        <View style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+          <NativeTile entry={featured} colors={colors} typography={typography} style={{ flex: 1, minHeight: 260 }} label={active?.identity === featured?.identity ? 'SPEAKING NOW' : pinnedParticipantId ? 'PINNED FOR YOU' : 'AUTO STAGE'} onPress={() => featured && onPin?.(featured.identity)} />
+          {floatingSelfView && local && featured?.identity !== local.identity ? (
+            <>
+              <NativeTile entry={local} colors={colors} typography={typography} compact style={[{ position: 'absolute', width: Math.min(126, Math.max(96, width * 0.17)), height: 154, borderWidth: 2, borderColor: colors.accent || colors.primary }, corner]} onPress={() => onPin?.(local.identity)} />
+              <Pressable onPress={onMovePip} accessibilityRole="button" accessibilityLabel="Move floating self view to another corner" style={[{ position: 'absolute', width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceElevated || colors.surface, borderWidth: 1, borderColor: colors.border }, corner.top !== undefined ? { top: corner.top + 6 } : { bottom: corner.bottom + 6 }, corner.left !== undefined ? { left: corner.left + 6 } : { right: corner.right + 6 }]}>
+                <Ionicons name="move-outline" size={14} color={colors.textPrimary} />
+              </Pressable>
+            </>
+          ) : null}
+        </View>
         <ScrollView style={{ width: Math.min(190, Math.max(140, width * 0.2)), flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
-          {entries.filter((entry) => entry.identity !== featured?.identity).map((entry) => (
+          {entries.filter((entry) => entry.identity !== featured?.identity && !(floatingSelfView && entry.isLocal)).map((entry) => (
             <NativeTile key={entry.identity} entry={entry} colors={colors} typography={typography} compact style={{ width: '100%', height: 150 }} onPress={() => onPin?.(entry.identity)} />
           ))}
         </ScrollView>
@@ -141,7 +151,7 @@ export default function GroupVideoLayoutSurface({
           ) : null}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
-          {entries.filter((entry) => entry.identity !== featured?.identity).map((entry) => (
+          {entries.filter((entry) => entry.identity !== featured?.identity && !(floatingSelfView && entry.isLocal)).map((entry) => (
             <NativeTile key={entry.identity} entry={entry} colors={colors} typography={typography} compact style={{ width: 116, height: 146 }} onPress={() => onPin?.(entry.identity)} />
           ))}
         </ScrollView>
