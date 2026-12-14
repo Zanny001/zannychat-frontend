@@ -204,14 +204,33 @@ export default function GroupCallScreenWeb({ route, navigation }) {
       setCameraOff(connected.callType !== 'video');
       await room.connect(connected.livekitUrl, connected.token);
       if (!active) return;
-      await room.localParticipant.setMicrophoneEnabled(true);
+      // Microphone permission is requested only after the recipient has
+      // accepted and joined. A denial must not tear down an otherwise valid
+      // call: keep the participant connected in listen-only mode and let the
+      // explicit microphone control retry from a user gesture.
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+        setMuted(false);
+      } catch (microphoneError) {
+        setMuted(true);
+        const microphoneDenied = microphoneError?.name === 'NotAllowedError' || microphoneError?.name === 'PermissionDeniedError';
+        setErrorText(microphoneDenied
+          ? 'Microphone access is blocked. You can hear the call; allow microphone access in your browser, then tap the microphone button to speak.'
+          : microphoneError?.name === 'NotFoundError'
+            ? 'No microphone was found. You can still listen and connect a microphone to speak.'
+            : 'Your microphone could not start. You can still listen and retry from the microphone button.');
+      }
       if (connected.callType === 'video') {
         try {
           await room.localParticipant.setCameraEnabled(true);
           setCameraOff(false);
-        } catch (_) {
+        } catch (cameraError) {
           setCameraOff(true);
-          setErrorText('Camera access is unavailable. You can continue with audio.');
+          setErrorText((current) => current
+            ? current
+            : cameraError?.name === 'NotAllowedError'
+              ? 'Camera access is blocked. Your audio call can continue; allow camera access and retry video.'
+              : 'Camera access is unavailable. Your audio call can continue.');
         }
       }
       refreshParticipants();
@@ -320,10 +339,21 @@ export default function GroupCallScreenWeb({ route, navigation }) {
 
   const toggleMute = useCallback(async () => {
     const next = !muted;
+    const room = roomRef.current;
+    if (!room || room.state !== 'connected') return;
     try {
-      await roomRef.current?.localParticipant.setMicrophoneEnabled(!next);
+      await room.localParticipant.setMicrophoneEnabled(!next);
       setMuted(next);
-    } catch (error) { setErrorText(error?.message || 'Could not change microphone state.'); }
+      setErrorText('');
+    } catch (error) {
+      setMuted(true);
+      const denied = error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
+      setErrorText(denied
+        ? 'Microphone permission is still blocked. Allow it in your browser site settings, then tap the microphone button to retry.'
+        : error?.name === 'NotFoundError'
+          ? 'No microphone is available. Connect one and tap the microphone button to retry.'
+          : error?.message || 'Could not enable the microphone. Your call can continue in listen-only mode.');
+    }
   }, [muted]);
 
   const toggleCamera = useCallback(async () => {
