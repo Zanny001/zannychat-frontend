@@ -514,6 +514,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           presentationPending={Boolean(presentedFileId && !presentedFile)}
           screenSharing={screenSharing}
           screenShareBusy={screenShareBusy}
+          screenShareUnavailable={Boolean(activeScreenShareTrack && !screenSharing)}
           onToggleScreenShare={toggleScreenShare}
         />
       ) : null}
