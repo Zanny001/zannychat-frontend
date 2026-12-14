@@ -608,9 +608,41 @@ export default function CallScreenWeb({ route, navigation }) {
     return () => clearInterval(timer);
   }, [phase]);
 
-  const toggleMute = () => {
+  const toggleMute = async () => {
     const next = !muted;
-    localStreamRef.current?.getAudioTracks?.().forEach((track) => { track.enabled = !next; });
+    const stream = localStreamRef.current;
+    const existingTrack = stream?.getAudioTracks?.()[0];
+    if (!next && !existingTrack) {
+      try {
+        const microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const microphoneTrack = microphoneStream.getAudioTracks?.()[0];
+        const pc = pcRef.current;
+        if (!microphoneTrack || !stream || !pc || !activeRef.current) {
+          microphoneStream.getTracks?.().forEach((track) => track.stop());
+          throw new Error('The microphone or call connection is not ready. Please try again.');
+        }
+        if (pc.signalingState !== 'stable') {
+          microphoneStream.getTracks?.().forEach((track) => track.stop());
+          throw new Error('The call is updating. Please try enabling your microphone again in a moment.');
+        }
+        stream.addTrack(microphoneTrack);
+        pc.addTrack(microphoneTrack, stream);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await sendCallSignal({ call: callRef.current, type: 'offer', payload: { type: offer.type, sdp: offer.sdp } });
+        setLocalStream(stream);
+        setMuted(false);
+        setMediaNotice('');
+        setErrorText('');
+      } catch (error) {
+        setMuted(true);
+        setMediaNotice(error?.name === 'NotAllowedError'
+          ? 'Microphone permission is still blocked. Allow it for this site in your browser settings, then tap Unmute again.'
+          : error?.message || 'Could not enable the microphone. Your call remains connected.');
+      }
+      return;
+    }
+    stream?.getAudioTracks?.().forEach((track) => { track.enabled = !next; });
     setMuted(next);
   };
   const toggleCamera = async () => {
