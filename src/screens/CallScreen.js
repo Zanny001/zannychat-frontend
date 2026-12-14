@@ -105,7 +105,7 @@ export default function CallScreen({ route, navigation }) {
       selfViewPosition.setValue(selfViewOffsetRef.current);
     },
     onPanResponderTerminationRequest: () => false,
-  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
+  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight, reduceMotionEnabled]);
 
   useEffect(() => {
     let active = true;
