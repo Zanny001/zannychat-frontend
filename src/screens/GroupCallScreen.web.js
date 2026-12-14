@@ -93,7 +93,7 @@ export default function GroupCallScreenWeb({ route, navigation }) {
   const canInviteNow = canInvite && status === 'Connected';
   const localSpeakingPermission = moderationState?.participants?.find((entry) => entry.user_id === roomRef.current?.localParticipant?.identity)?.can_speak;
   const handleSharingError = useCallback((message) => setErrorText(message), []);
-  const { sharedFiles, transfer, shareFile, openSharedFile } = useGroupCallFileSharing(roomRef.current, handleSharingError);
+  const { sharedFiles, transfer, shareFile, openSharedFile, presentFile, closePresentation, presentedFile, presentedFileId } = useGroupCallFileSharing(roomRef.current, handleSharingError);
   const localCanSpeak = Boolean(directCallId) || localSpeakingPermission === true;
 
   const refreshModerationState = useCallback(async () => {
@@ -861,6 +861,10 @@ export default function GroupCallScreenWeb({ route, navigation }) {
           transfer={transfer}
           onShareFile={shareFile}
           onOpenFile={openSharedFile}
+          onPresentFile={presentFile}
+          onClosePresentation={closePresentation}
+          presentedFile={presentedFile}
+          presentationPending={Boolean(presentedFileId && !presentedFile)}
           screenSharing={screenSharing}
           screenShareBusy={screenShareBusy}
           onToggleScreenShare={toggleScreenShare}
