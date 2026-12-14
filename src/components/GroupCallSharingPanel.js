@@ -1,0 +1,259 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import { File as ExpoFile, Paths } from 'expo-file-system';
+import { Ionicons } from '@expo/vector-icons';
+
+const GROUP_CALL_FILE_TOPIC = 'zannychat.group-video.files.v1';
+const MAX_GROUP_CALL_FILE_BYTES = 25 * 1024 * 1024;
+
+function safeFileName(value) {
+  const normalized = String(value || 'shared-file').replace(/[\\/\\\\]/g, '_').replace(/[^a-zA-Z0-9._ -]/g, '_').trim();
+  return (normalized || 'shared-file').slice(0, 120);
+}
+
+function formatBytes(value) {
+  const bytes = Number(value) || 0;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isImage(mimeType) {
+  return typeof mimeType === 'string' && mimeType.startsWith('image/');
+}
+
+export function useGroupCallFileSharing(room, onError) {
+  const [sharedFiles, setSharedFiles] = useState([]);
+  const [transfer, setTransfer] = useState(null);
+  const activeRef = useRef(true);
+
+  useEffect(() => {
+    activeRef.current = true;
+    if (!room || typeof room.registerByteStreamHandler !== 'function') return undefined;
+
+    const receiveFile = async (reader, participantInfo) => {
+      try {
+        const info = reader?.info || {};
+        const reportedSize = Number(info.size) || 0;
+        if (reportedSize > MAX_GROUP_CALL_FILE_BYTES) {
+          for await (const _chunk of reader) { /* Drain rejected stream to release transport resources. */ }
+          return;
+        }
+        if (typeof reader.onProgress !== 'undefined') {
+          reader.onProgress = (progress) => {
+            if (activeRef.current) setTransfer({ direction: 'receive', name: safeFileName(info.name), progress: Math.max(0, Math.min(1, Number(progress) || 0)) });
+          };
+        }
+        const chunks = await reader.readAll();
+        const totalBytes = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
+        if (!totalBytes || totalBytes > MAX_GROUP_CALL_FILE_BYTES) return;
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        const name = safeFileName(info.name);
+        const cacheFile = new ExpoFile(Paths.cache, `zannychat-${safeFileName(info.id)}-${name}`);
+        cacheFile.create({ overwrite: true });
+        cacheFile.write(bytes);
+        if (!activeRef.current) return;
+        setSharedFiles((current) => {
+          if (current.some((entry) => entry.id === info.id)) return current;
+          return [{
+            id: info.id || `received-${Date.now()}`,
+            name,
+            mimeType: info.mimeType || 'application/octet-stream',
+            size: totalBytes,
+            uri: cacheFile.uri,
+            sharedBy: participantInfo?.name || participantInfo?.identity || 'Participant',
+            isLocal: false,
+          }, ...current];
+        });
+        setTransfer(null);
+      } catch (error) {
+        if (activeRef.current) {
+          setTransfer(null);
+          onError?.(error?.message || 'A shared file could not be received.');
+        }
+      }
+    };
+
+    room.registerByteStreamHandler(GROUP_CALL_FILE_TOPIC, receiveFile);
+    return () => {
+      activeRef.current = false;
+      room.unregisterByteStreamHandler?.(GROUP_CALL_FILE_TOPIC);
+    };
+  }, [room, onError]);
+
+  const shareFile = useCallback(async () => {
+    if (!room?.localParticipant || room.state !== 'connected') {
+      onError?.('Connect to the group call before sharing a file.');
+      return;
+    }
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        multiple: false,
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const file = new ExpoFile(asset.uri);
+      const size = Number(asset.size) || file.size;
+      if (!size) {
+        onError?.('This file is empty or its size could not be read.');
+        return;
+      }
+      if (size > MAX_GROUP_CALL_FILE_BYTES) {
+        onError?.('Choose a file smaller than 25 MB for live in-call sharing.');
+        return;
+      }
+      const name = safeFileName(asset.name || file.name);
+      const mimeType = asset.mimeType || file.type || 'application/octet-stream';
+      setTransfer({ direction: 'send', name, progress: 0 });
+      const bytes = await file.bytes();
+      const info = await room.localParticipant.sendBytes(bytes, {
+        topic: GROUP_CALL_FILE_TOPIC,
+        name,
+        mimeType,
+        onProgress: (progress) => {
+          if (activeRef.current) setTransfer({ direction: 'send', name, progress: Math.max(0, Math.min(1, Number(progress) || 0)) });
+        },
+      });
+      if (!activeRef.current) return;
+      setSharedFiles((current) => [{
+        id: info?.id || `local-${Date.now()}`,
+        name,
+        mimeType,
+        size: bytes.byteLength,
+        uri: file.uri,
+        sharedBy: 'You',
+        isLocal: true,
+      }, ...current]);
+      setTransfer(null);
+    } catch (error) {
+      setTransfer(null);
+      onError?.(error?.message || 'The file could not be shared. Please try again.');
+    }
+  }, [onError, room]);
+
+  const openSharedFile = useCallback(async (entry) => {
+    try {
+      if (Platform.OS === 'web') {
+        await Linking.openURL(entry.uri);
+        return;
+      }
+      await new ExpoFile(entry.uri).preview();
+    } catch (_) {
+      onError?.('This file cannot be previewed on this device. It is still available in the shared-files list.');
+    }
+  }, [onError]);
+
+  return { sharedFiles, transfer, shareFile, openSharedFile };
+}
+
+export function GroupCallSharingPanel({
+  colors,
+  typography,
+  sharedFiles = [],
+  transfer = null,
+  onShareFile,
+  screenSharing = false,
+  screenShareBusy = false,
+  onToggleScreenShare,
+  screenShareUnavailable = false,
+}) {
+  return (
+    <View style={{ width: '100%', gap: 10, paddingHorizontal: 12, paddingVertical: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={[typography?.bodyStrong, { color: colors.textPrimary }]}>Share with everyone</Text>
+          <Text style={[typography?.caption, { color: colors.textSecondary }]}>Your shared screen and files are visible to you and the whole room.</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={onShareFile}
+            accessibilityRole="button"
+            accessibilityLabel="Choose a file to share with everyone"
+            style={({ pressed }) => ({
+              minHeight: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1,
+              borderColor: colors.border, backgroundColor: colors.surfaceAlt,
+              flexDirection: 'row', alignItems: 'center', gap: 7, opacity: pressed ? 0.76 : 1,
+            })}
+          >
+            <Ionicons name="document-attach-outline" size={18} color={colors.textPrimary} />
+            <Text style={[typography?.small, { color: colors.textPrimary, fontWeight: '700' }]}>File</Text>
+          </Pressable>
+          <Pressable
+            onPress={onToggleScreenShare}
+            disabled={screenShareBusy || screenShareUnavailable}
+            accessibilityRole="button"
+            accessibilityLabel={screenSharing ? 'Stop sharing your screen' : 'Share your screen with everyone'}
+            accessibilityState={{ selected: screenSharing, disabled: screenShareBusy || screenShareUnavailable }}
+            style={({ pressed }) => ({
+              minHeight: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1,
+              borderColor: screenSharing ? colors.primary : colors.border,
+              backgroundColor: screenSharing ? colors.primary : colors.surfaceAlt,
+              flexDirection: 'row', alignItems: 'center', gap: 7,
+              opacity: screenShareBusy || screenShareUnavailable ? 0.48 : pressed ? 0.76 : 1,
+            })}
+          >
+            <Ionicons name={screenSharing ? 'stop-circle-outline' : 'desktop-outline'} size={18} color={screenSharing ? colors.onPrimary : colors.textPrimary} />
+            <Text style={[typography?.small, { color: screenSharing ? colors.onPrimary : colors.textPrimary, fontWeight: '700' }]}>
+              {screenShareBusy ? 'Starting…' : screenSharing ? 'Stop' : 'Screen'}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+      {screenSharing ? (
+        <View accessibilityLiveRegion="polite" style={{ borderRadius: 14, padding: 10, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name="radio-button-on" size={13} color={colors.onPrimary} />
+          <Text style={[typography?.small, { color: colors.onPrimary, fontWeight: '800', flex: 1 }]}>You are sharing your screen with everyone in this call.</Text>
+        </View>
+      ) : null}
+      {transfer ? (
+        <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Text numberOfLines={1} style={[typography?.small, { color: colors.textPrimary, flex: 1 }]}>{transfer.direction === 'send' ? 'Sending' : 'Receiving'} · {transfer.name}</Text>
+            <Text style={[typography?.small, { color: colors.textSecondary }]}>{Math.round(transfer.progress * 100)}%</Text>
+          </View>
+          <View style={{ height: 5, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' }}>
+            <View style={{ height: 5, width: `${Math.round(transfer.progress * 100)}%`, borderRadius: 5, backgroundColor: colors.accent || colors.primary }} />
+          </View>
+        </View>
+      ) : null}
+      {sharedFiles.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingVertical: 2 }}>
+          {sharedFiles.map((entry) => (
+            <Pressable
+              key={entry.id}
+              onPress={() => onShareFile && onShareFile(entry)}
+              accessibilityRole="button"
+              accessibilityLabel={`Open shared file ${entry.name}, shared by ${entry.sharedBy}`}
+              style={({ pressed }) => ({
+                width: 172, minHeight: 76, borderRadius: 14, borderWidth: 1,
+                borderColor: colors.border, backgroundColor: colors.surfaceAlt,
+                padding: 9, flexDirection: 'row', alignItems: 'center', gap: 9,
+                opacity: pressed ? 0.78 : 1,
+              })}
+            >
+              {isImage(entry.mimeType) ? (
+                <Image source={{ uri: entry.uri }} style={{ width: 48, height: 54, borderRadius: 9, backgroundColor: colors.surface }} resizeMode="cover" />
+              ) : (
+                <View style={{ width: 48, height: 54, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
+                  <Ionicons name="document-text-outline" size={24} color={colors.accent || colors.primary} />
+                </View>
+              )}
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Text numberOfLines={2} style={[typography?.small, { color: colors.textPrimary, fontWeight: '700' }]}>{entry.name}</Text>
+                <Text numberOfLines={1} style={[typography?.caption, { color: colors.textSecondary }]}>{entry.sharedBy} · {formatBytes(entry.size)}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
