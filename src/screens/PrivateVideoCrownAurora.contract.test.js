@@ -59,3 +59,16 @@ test('video control auto-hide preserves a persistent end-call action and accessi
     assert.ok(source.includes('accessibilityLabel="End call"'));
   }
 });
+
+
+test('private video exposes independent live layout choices on native and web', () => {
+  for (const source of [nativeScreen, webScreen]) {
+    assert.ok(source.includes("useState('floating-self')"));
+    assert.ok(source.includes("'floating-other': 'Full-screen self-view'"));
+    assert.ok(source.includes("'split-horizontal': 'Side-by-side split'"));
+    assert.ok(source.includes("'split-vertical': 'Top-and-bottom split'"));
+    assert.ok(source.includes('cycleVideoLayout'));
+    assert.ok(source.includes('Swap views'));
+    assert.ok(source.includes('videoFeedsSwapped'));
+  }
+});
