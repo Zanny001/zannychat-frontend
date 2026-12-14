@@ -826,8 +826,6 @@ export default function GroupCallScreenWeb({ route, navigation }) {
               </View>
             </>
           )}
-          <View style={directCallId ? [styles.privateAvatarStage, compactCallViewport && styles.privateAvatarStageCompact] : null}>        <View style={styles.audioStage}>
-          {directCallId ? <Text style={[typography.caption, styles.privateCallEyebrow, { color: colors.accent || colors.primary }]}>PRIVATE AUDIO CALL</Text> : null}
           <View style={directCallId ? [styles.privateAvatarStage, compactCallViewport && styles.privateAvatarStageCompact] : null}>
             {directCallId ? <View style={[styles.privateAvatarAuraOuter, compactCallViewport && styles.privateAvatarAuraOuterCompact, { borderColor: hexToRgba(colors.primary, 0.14), backgroundColor: hexToRgba(colors.primary, 0.035) }]} /> : null}
             {directCallId ? <View style={[styles.privateAvatarAuraInner, compactCallViewport && styles.privateAvatarAuraInnerCompact, { borderColor: hexToRgba(colors.accent || colors.primary, 0.24) }]} /> : null}
