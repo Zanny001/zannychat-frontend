@@ -466,7 +466,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                 <View style={[styles.groupAudioAuraInner, { borderColor: hexToRgba(colors.accent || colors.primary, 0.22) }]} />
               </View>
               <View style={styles.groupAudioEyebrow}>
-                <View style={[styles.groupAudioLiveDot, { backgroundColor: colors.online }]} />
+                <View style={[styles.groupAudioLiveDot, { backgroundColor: connectionState === 'Connected' ? colors.online : connectionState.startsWith('Reconnecting') ? colors.warning || colors.gold : colors.textSecondary }]} />
                 <Text style={[styles.groupAudioEyebrowText, { color: colors.accent || colors.primary }]}>CROWN AURORA · GROUP AUDIO</Text>
               </View>
             </>
