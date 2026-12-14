@@ -374,3 +374,14 @@ test('native and web group-audio participant sheets expose server-backed mute, s
     assert.ok(source.includes('accessibilityLabel={`Remove'));
   }
 });
+
+
+test('native and web moderation sheets expose a retry action for pending LiveKit removals', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('pendingRemovalParticipants'));
+    assert.ok(source.includes('retryParticipantRemoval'));
+    assert.ok(source.includes('Retry participant disconnect'));
+    assert.ok(source.includes('Removal disconnect pending'));
+  }
+});
