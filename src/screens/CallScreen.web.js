@@ -36,6 +36,8 @@ export default function CallScreenWeb({ route, navigation }) {
   const [networkNotice, setNetworkNotice] = useState('');
   const [qualitySnapshot, setQualitySnapshot] = useState(null);
   const [videoControlsVisible, setVideoControlsVisible] = useState(true);
+  const [videoLayout, setVideoLayout] = useState('floating-self');
+  const [videoFeedsSwapped, setVideoFeedsSwapped] = useState(false);
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const videoControlsTimerRef = useRef(null);
@@ -809,6 +811,11 @@ export default function CallScreenWeb({ route, navigation }) {
       cameraSwitchInProgressRef.current = false;
     }
   };
+  const videoLayoutNames = { 'floating-self': 'Floating self-view', 'floating-other': 'Full-screen self-view', 'split-horizontal': 'Side-by-side split', 'split-vertical': 'Top-and-bottom split' };
+  const cycleVideoLayout = () => setVideoLayout((current) => {
+    const layouts = ['floating-self', 'floating-other', 'split-horizontal', 'split-vertical'];
+    return layouts[(layouts.indexOf(current) + 1) % layouts.length];
+  });
   const qualityGrade = qualitySnapshot?.grade || 'unknown';
   const showConnectionQuality = () => Alert.alert('Connection quality', describePeerConnectionQuality(qualitySnapshot));
   const qualityColor = qualityGrade === 'good' ? '#55D6A5' : qualityGrade === 'fair' ? '#F2C66D' : qualityGrade === 'poor' ? '#FF7D8B' : '#A5A2B4';
@@ -829,7 +836,7 @@ export default function CallScreenWeb({ route, navigation }) {
       })}
       {remoteVideoActive && remoteStream ? React.createElement('video', {
         ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true,
-        style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' },
+        style: { position: 'absolute', inset: videoLayout === 'floating-other' ? undefined : 0, left: videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? '50%' : 0) : videoLayout === 'floating-other' ? 16 : 0, top: videoLayout === 'split-vertical' ? (videoFeedsSwapped ? '50%' : 0) : videoLayout === 'floating-other' ? 76 : 0, right: videoLayout === 'floating-other' ? undefined : 0, bottom: videoLayout === 'floating-other' ? undefined : 0, width: videoLayout === 'split-horizontal' || videoLayout === 'floating-other' ? (videoLayout === 'floating-other' ? selfViewWidth : '50%') : '100%', height: videoLayout === 'split-vertical' || videoLayout === 'floating-other' ? (videoLayout === 'floating-other' ? selfViewHeight : '50%') : '100%', borderRadius: videoLayout === 'floating-other' ? 20 : 0, overflow: 'hidden', objectFit: 'cover', backgroundColor: '#11101A', zIndex: videoLayout === 'floating-other' ? 3 : 0 },
       }) : null}
       {immersiveVideo ? <><View pointerEvents="none" style={styles.videoTopScrim} /><View pointerEvents="none" style={styles.videoBottomScrim} /></> : null}
       {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
@@ -843,11 +850,16 @@ export default function CallScreenWeb({ route, navigation }) {
           style={[
             styles.localVideoFrame,
             {
-              width: selfViewWidth,
-              height: selfViewHeight,
+              width: videoLayout === 'floating-other' ? '100%' : videoLayout === 'split-horizontal' ? '50%' : videoLayout === 'split-vertical' ? '100%' : selfViewWidth,
+              height: videoLayout === 'floating-other' ? '100%' : videoLayout === 'split-horizontal' ? '100%' : videoLayout === 'split-vertical' ? '50%' : selfViewHeight,
+              left: videoLayout === 'floating-other' ? 0 : videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? 0 : '50%') : 0,
+              top: videoLayout === 'floating-other' ? 0 : videoLayout === 'split-vertical' ? (videoFeedsSwapped ? 0 : '50%') : 0,
+              right: videoLayout === 'floating-other' ? 0 : undefined,
+              bottom: videoLayout === 'floating-other' ? 0 : undefined,
+              borderRadius: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? 0 : 20,
               borderColor: hexToRgba(colors.textPrimary, 0.22),
               backgroundColor: colors.surface,
-              transform: selfViewPosition.getTranslateTransform(),
+              transform: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? [] : selfViewPosition.getTranslateTransform(),
             },
           ]}
         >
@@ -887,6 +899,8 @@ export default function CallScreenWeb({ route, navigation }) {
         <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border, opacity: videoControlsOpacity }]}>
           {control(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {control(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
+          {control('grid', `Layout: ${videoLayoutNames[videoLayout]}`, cycleVideoLayout, videoLayout !== 'floating-self')}
+          {videoLayout.startsWith('split-') ? control('swap-horizontal', 'Swap views', () => setVideoFeedsSwapped((value) => !value), videoFeedsSwapped) : null}
           {activeCallType === 'video' ? control('camera-reverse', 'Flip camera', switchCamera) : null}
         </Animated.View>
         <TouchableOpacity onPress={() => endCall('ended')} accessibilityRole="button" accessibilityLabel="End call" style={[styles.endButton, { backgroundColor: colors.danger }]}>
