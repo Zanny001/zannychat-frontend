@@ -86,3 +86,12 @@ test('flexible group video layouts include Auto Stage, Gallery, Sidebar, Self Fo
   assert.match(picker, /Swap views/);
   assert.match(picker, /Float me/);
 });
+
+
+test('native iOS screen sharing is disabled until the required ReplayKit broadcast extension is configured', () => {
+  assert.match(native, /Platform\.OS === 'ios'[\s\S]*?ReplayKit Broadcast Upload Extension/);
+  assert.match(native, /screenShareUnavailable=\{Platform\.OS === 'ios'/);
+  assert.match(native, /screenShareUnavailableReason=\{Platform\.OS === 'ios'/);
+  assert.match(sharing, /screenShareUnavailableReason = ''/);
+  assert.match(sharing, /screenShareUnavailableReason \|\| 'Screen sharing is unavailable'/);
+});
