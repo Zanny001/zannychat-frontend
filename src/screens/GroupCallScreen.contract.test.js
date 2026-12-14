@@ -441,3 +441,12 @@ test('native and web moderator actions explain when SFU permission changes are q
     assert.ok(source.includes('The participant is reconnecting.'));
   }
 });
+
+
+test('listener mode visually disables media controls and guards camera switching on both clients', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('!localCanSpeak && { opacity: 0.45 }'));
+    assert.ok(source.includes('if (!localCanSpeak || cameraSwitchInProgressRef.current'));
+  }
+});
