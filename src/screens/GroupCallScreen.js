@@ -240,6 +240,52 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
     }
   };
 
+  const updateParticipantSpeakingPermission = async (userId, enabled) => {
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/speaking-permission`, {
+        method: 'POST', body: JSON.stringify({ enabled }),
+      });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Could not update speaking access', 'The participant’s microphone permission was not changed. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
+  const muteParticipant = async (userId) => {
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/mute`, { method: 'POST' });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Could not mute participant', 'The audio room did not confirm the mute. Please try again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
+  const removeParticipant = (userId, displayName) => {
+    Alert.alert('Remove participant?', `${displayName} will be disconnected and blocked from rejoining this room.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: async () => {
+        setModerationBusy(true);
+        try {
+          const result = await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/remove`, { method: 'POST' });
+          await refreshModerationState();
+          if (result?.mediaRemovalPending) {
+            Alert.alert('Removal recorded', 'Room access is revoked, but the media disconnect is pending. Retry the removal action if the participant remains connected.');
+          }
+        } catch (_) {
+          Alert.alert('Could not remove participant', 'The room did not confirm the removal. Please try again.');
+        } finally {
+          setModerationBusy(false);
+        }
+      } },
+    ]);
+  };
+
   const toggleMute = async () => {
     const next = !muted;
     try {
@@ -714,6 +760,37 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
                       >
                         <Ionicons name="swap-horizontal" size={20} color={colors.accent || colors.primary} />
                       </Pressable>
+                    ) : null}
+                    {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.role !== 'host' && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
+                      <>
+                        <Pressable
+                          disabled={moderationBusy}
+                          onPress={() => muteParticipant(item.user_id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Mute ${displayName} in the room`}
+                          style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
+                        >
+                          <Ionicons name="mic-off-outline" size={19} color={colors.warning || colors.gold} />
+                        </Pressable>
+                        <Pressable
+                          disabled={moderationBusy || item.can_speak === true}
+                          onPress={() => updateParticipantSpeakingPermission(item.user_id, true)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Allow ${displayName} to choose to speak`}
+                          style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
+                        >
+                          <Ionicons name="mic-outline" size={19} color={item.can_speak === false ? colors.accent || colors.primary : colors.textSecondary} />
+                        </Pressable>
+                        <Pressable
+                          disabled={moderationBusy}
+                          onPress={() => removeParticipant(item.user_id, displayName)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove ${displayName} from the room`}
+                          style={({ pressed }) => [styles.audioPickerClose, { width: 48, height: 48 }, pressed && { opacity: 0.7 }]}
+                        >
+                          <Ionicons name="person-remove-outline" size={19} color={colors.danger || colors.warning} />
+                        </Pressable>
+                      </>
                     ) : null}
                     {['host','moderator'].includes(moderationState.viewerRole) && !isLocal && item.hand_raised_at && (moderationState.viewerRole === 'host' || item.role === 'member') ? (
                       <Pressable
