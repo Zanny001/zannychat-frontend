@@ -293,3 +293,10 @@ test('web group call defines the color conversion helper used by its audio-stage
   assert.match(web, /function hexToRgba\\s*\\(/);
   assert.equal((web.match(/hexToRgba\\(/g) || []).length > 1, true);
 });
+
+test('web group call color helper preserves embedded alpha and clamps requested opacity', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  assert.ok(web.includes("const embeddedAlpha = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1"));
+  assert.ok(web.includes('Number.isFinite(requestedAlpha)'));
+  assert.ok(web.includes('Math.max(0, Math.min(1, requestedAlpha))'));
+});
