@@ -40,7 +40,8 @@
         "android.permission.INTERNET",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.WAKE_LOCK",
-        "android.permission.BLUETOOTH"
+        "android.permission.BLUETOOTH",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
       ],
       "intentFilters": [
         {
@@ -191,7 +192,17 @@
         }
       ],
       "./plugins/withCallEndedReceiver",
-      "@livekit/react-native-expo-plugin"
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "android": {
+            "enableScreenShareService": true
+          },
+          "ios": {
+            "addPodSources": true
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
