@@ -395,3 +395,13 @@ test('native and web participant microphones accurately reflect enforced listene
     assert.ok(source.includes('disabled={!localCanSpeak}'));
   }
 });
+
+
+test('listener mode cannot publish audio or video from either native or web call controls', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('if (!localCanSpeak) return;'));
+    assert.ok(source.includes('disabled={!localCanSpeak}'));
+    assert.ok(source.includes('You are in listener mode.'));
+  }
+});
