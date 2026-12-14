@@ -627,7 +627,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
           onPress={toggleMute}
           disabled={!localCanSpeak}
           accessibilityRole="button"
-          accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}
+          accessibilityLabel={!localCanSpeak ? (localSpeakingPermission === false ? 'Microphone disabled by host' : 'Checking microphone permission') : muted ? 'Unmute microphone' : 'Mute microphone'}
           accessibilityState={{ selected: muted, disabled: !localCanSpeak }}
           style={({ pressed }) => [controlStyle(pressed, muted), !localCanSpeak && { opacity: 0.45 }]}
         >
@@ -647,7 +647,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
             onPress={toggleCamera}
             disabled={!localCanSpeak}
             accessibilityRole="button"
-            accessibilityLabel={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+            accessibilityLabel={!localCanSpeak ? 'Camera unavailable while microphone publishing is restricted' : cameraOff ? 'Turn camera on' : 'Turn camera off'}
             accessibilityState={{ selected: cameraOff, disabled: !localCanSpeak }}
             style={({ pressed }) => [controlStyle(pressed, isVideo && cameraOff), !localCanSpeak && { opacity: 0.45 }]}
           >
