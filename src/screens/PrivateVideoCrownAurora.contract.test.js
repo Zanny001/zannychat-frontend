@@ -30,6 +30,10 @@ test('private video controls auto-hide only after connection and remain recovera
     assert.ok(source.includes('screenReaderChanged'));
     assert.ok(source.includes('reduceMotionChanged'));
     assert.ok(source.includes('selfViewOffsetRef.current.x'));
+    assert.ok(source.includes('videoTopScrim'));
+    assert.ok(source.includes('videoBottomScrim'));
+    assert.ok(source.includes('qualityAction'));
+    assert.ok(source.includes('AccessibilityInfo.isReduceMotionEnabled'));
   }
 });
 
