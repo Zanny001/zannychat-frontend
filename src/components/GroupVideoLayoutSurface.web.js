@@ -75,7 +75,7 @@ export default function GroupVideoLayoutSurface({
   const active = entries.find((entry) => entry.identity === activeSpeakerIdentity) || null;
   const fallback = remoteEntries[0] || entries[0] || null;
   const featured = entries.find((entry) => entry.identity === pinnedParticipantId) || active || fallback;
-  const splitRemote = active && !active.isLocal ? active : fallback;
+  const splitRemote = active && !active.isLocal ? active : remoteEntries[0] || null;
   const splitEntries = splitSwapped ? [splitRemote, local] : [local, splitRemote];
   const corner = CORNERS[((selfViewCorner % CORNERS.length) + CORNERS.length) % CORNERS.length];
 
@@ -111,8 +111,13 @@ export default function GroupVideoLayoutSurface({
     const vertical = mode === 'split-vertical';
     return (
       <View style={{ flex: 1, minHeight: compact ? 220 : 300, flexDirection: vertical ? 'column' : 'row', gap: 8, padding: 8 }}>
-        {splitEntries.map((entry, index) => (
-          <WebTile key={entry?.identity || `split-${index}`} entry={entry} colors={colors} typography={typography} style={{ flex: 1, minHeight: 110 }} label={entry?.isLocal ? 'YOU' : entry?.isSpeaking ? 'SPEAKING NOW' : 'PARTICIPANT'} onPress={() => entry && onPin?.(entry.identity)} />
+        {splitEntries.map((entry, index) => entry ? (
+          <WebTile key={entry.identity} entry={entry} colors={colors} typography={typography} style={{ flex: 1, minHeight: 110 }} label={entry.isLocal ? 'YOU' : entry.isSpeaking ? 'SPEAKING NOW' : 'PARTICIPANT'} onPress={() => onPin?.(entry.identity)} />
+        ) : (
+          <View key={`split-empty-${index}`} style={{ flex: 1, minHeight: 110, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Ionicons name="people-outline" size={28} color={colors.textSecondary} />
+            <Text style={[typography?.small, { color: colors.textSecondary }]}>Waiting for another participant</Text>
+          </View>
         ))}
       </View>
     );
