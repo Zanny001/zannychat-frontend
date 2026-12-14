@@ -432,3 +432,12 @@ test('permission-loading copy is distinct from enforced listener-mode copy', () 
     assert.ok(source.includes('You are in listener mode.'));
   }
 });
+
+
+test('native and web moderator actions explain when SFU permission changes are queued for reconnect', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('result?.syncPending'));
+    assert.ok(source.includes('The participant is reconnecting.'));
+  }
+});
