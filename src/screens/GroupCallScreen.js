@@ -43,6 +43,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   const qualityConnectedAtRef = useRef(null);
   const qualitySampleBusyRef = useRef(false);
   const canInviteNow = canInvite && connectionState === 'Connected';
+  const localCanSpeak = moderationState?.participants?.find((entry) => entry.user_id === room.localParticipant?.identity)?.can_speak !== false;
 
   useEffect(() => {
     const refreshMediaState = () => setParticipantMediaRevision((revision) => revision + 1);
@@ -299,6 +300,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
   };
 
   const toggleMute = async () => {
+    if (!localCanSpeak) return;
     const next = !muted;
     try {
       await room.localParticipant.setMicrophoneEnabled(!next);
@@ -563,7 +565,7 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
               {activeSpeaker ? (activeSpeaker.isLocal ? 'You are speaking' : 'Speaking now') : (directCall ? 'Private audio call' : 'The room is listening')}
             </Text>
           </View>
-          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.'}</Text>
+          <Text style={[styles.audioHint, typography.body, { color: colors.textSecondary }]}>{directCall ? 'Your voice is shared with the person on this call when your microphone is on.' : !localCanSpeak ? 'You are in listener mode. You can hear the room, but your microphone is currently disabled by the room host.' : 'Everyone can hear you while your microphone is on. Raising a hand does not change your microphone.'}</Text>
           {!directCall ? (
             <FlatList
               horizontal
@@ -619,9 +621,10 @@ function GroupRoomContent({ roomId, callType, onEnd, onAddPeople, canInvite, onP
       <View style={[styles.controls, { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', backgroundColor: hexToRgba(colors.surface, 0.84), borderColor: colors.border }]}>
         <Pressable
           onPress={toggleMute}
+          disabled={!localCanSpeak}
           accessibilityRole="button"
           accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}
-          accessibilityState={{ selected: muted }}
+          accessibilityState={{ selected: muted, disabled: !localCanSpeak }}
           style={({ pressed }) => controlStyle(pressed, muted)}
         >
           <Ionicons name={muted ? 'mic-off' : 'mic'} size={23} color={muted ? colors.onPrimary : colors.textPrimary} />
