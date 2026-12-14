@@ -73,3 +73,9 @@ test('web group calls explicitly play remote audio and expose autoplay recovery'
   assert.match(source, /Promise\.allSettled/);
   assert.match(source, /remoteAudioTracksRef\.current\.clear\(\)/);
 });
+
+
+test('web group-call render imports every shared color helper it uses', () => {
+  assert.match(source, /import \{ hexToRgba \} from '\.\.\/utils\/color'/);
+  assert.match(source, /hexToRgba\(colors\./);
+});
