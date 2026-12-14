@@ -385,3 +385,13 @@ test('native and web moderation sheets expose a retry action for pending LiveKit
     assert.ok(source.includes('Removal disconnect pending'));
   }
 });
+
+
+test('native and web participant microphones accurately reflect enforced listener permissions', () => {
+  const web = fs.readFileSync(new URL('./GroupCallScreen.web.js', import.meta.url), 'utf8');
+  for (const source of [screen, web]) {
+    assert.ok(source.includes('const localCanSpeak = moderationState?.participants?.find'));
+    assert.ok(source.includes('You are in listener mode.'));
+    assert.ok(source.includes('disabled={!localCanSpeak}'));
+  }
+});
