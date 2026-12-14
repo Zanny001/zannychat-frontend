@@ -1,0 +1,166 @@
+# Screen 05 — Group Video | Crown Aurora
+
+**Status:** Deep source/design audit completed; implementation and visual acceptance remain open.  
+**Audit baseline:** frontend Screen 03 branch `feat/screen-03-group-audio-crown-aurora` at `1a54aee172c76b2a4ea0bbb2ecda4b2c150e819e`; current `main` at `6bb1d3fd4670f5bcedeb107e838788ea52275473`.  
+**Target:** Native iOS/Android and web group video using the existing LiveKit group-call engine.  
+**Design identity:** Crown Aurora / Royal Neon; preserve Signal & Thread semantics, Knot, Manrope + Space Grotesk, all built-in moods, custom palettes, semantic theme tokens, high contrast, text scaling and reduced motion.
+
+> This document is the implementation and acceptance contract. It is not proof of a finished screen, a running-app screenshot, physical-device acceptance or production release.
+
+## 1. Product ambition
+
+Create a distinctive, people-first group video experience that feels calm, cinematic and premium while making every participant, media state and call action immediately understandable. Global products are interaction research, not templates to copy. Novelty must improve clarity, comfort, control or reliability.
+
+The experience must be video-first without sacrificing the conversation: the active person should be easy to follow, the whole group should remain discoverable, and the user's own camera state should never be ambiguous.
+
+## 2. Existing architecture to preserve
+
+The audited implementation already contains substantial foundations:
+
+- Native group calling uses the existing `@livekit/react-native` room engine; web uses `livekit-client`.
+- Both use the existing authenticated backend group-call lifecycle, LiveKit room/token issuance, participant heartbeat/cleanup and invitation flow.
+- Native and web already represent participants whose camera is off or whose video track is not yet available.
+- Native and web already support a locally pinned participant; the pin must remain local to the viewer and must not silently become a room-wide spotlight.
+- The existing code has responsive grid sizing, camera switching, mic/camera controls, reconnect state, audio playback recovery, minimize/restore and call end/leave distinctions.
+- The Screen 03 workstream adds backend-authorized room roles and participant-management flows. Reuse its authoritative contract; never implement authorization in the client.
+- Preserve call-session, native Telecom/CallKit, push, call-history, mini-player, account-switch and existing direct-call-to-group-upgrade behavior.
+
+**Do not** create another call engine, duplicate the room API, expose privileged LiveKit credentials, or add a production migration/configuration change without a verified plan and explicit approval.
+
+## 3. Deep audit — findings before Screen 05 implementation
+
+### 3.1 What is already present
+
+- Responsive participant grid and camera-off/unavailable placeholders.
+- Participant identity labels and local pin/unpin.
+- Active-speaker state from LiveKit.
+- Camera enable/disable and front/rear switching.
+- Microphone control and audio output handling where the platform supports it.
+- Invitation picker, participant sheet and host/participant end-versus-leave behavior.
+- Connection/reconnection state, room heartbeat, media teardown and mini-player restoration.
+- Native and web implementations with contract tests for roster, layout and media lifecycle.
+
+### 3.2 Confirmed product/design gaps to address
+
+1. **No explicit user-selectable video layout model.** The current experience is principally a responsive grid with optional local pinning. Add a small, understandable layout selector: Auto Stage, Gallery, and (where width supports it) Sidebar. Do not expose layouts that cannot render well on the current viewport.
+2. **Active speaker is not yet a complete stage experience.** LiveKit speaker state exists, but group video needs a first-class active-speaker stage with a compact participant rail. A speaking highlight alone is not equivalent to an active-speaker layout. When nobody is speaking, show a neutral group/idle state; never imply that an arbitrary participant is speaking.
+3. **Pin and active-speaker precedence must be explicit.** A local pin overrides Auto Stage for that viewer. Clearing the pin returns to the selected layout. A pin is not a host spotlight and must not change other participants' screens.
+4. **Native/web hierarchy needs parity.** Align the information architecture, stage priority, layout controls, participant labels, state language and bottom control dock. Preserve platform-native gestures, audio routing and keyboard/focus behavior.
+5. **Participant presentation is too repetitive.** The participant strip and the video tiles can repeat names and camera/mic state. Consolidate into a compact identity rail plus purposeful tile overlays; avoid a second redundant roster.
+6. **Tile composition needs participant-count-aware rules.** Define deliberate arrangements for 2, 3–4, 5–9 and 10–16 participants, plus local-only and remote-only edge cases. Use stable aspect ratios, face-safe crop, readable name scrims and predictable scrolling/pagination on small screens.
+7. **The self-view needs stronger hierarchy and control.** Clearly label “You”, retain camera-off identity, make self-preview discoverable, and prevent it from covering the active speaker. Avoid draggable PiP unless native/web behavior, hit targets and accessibility can be made consistent.
+8. **Call header needs better information density.** Present group identity/title, truthful connection state and participant count/capacity in a compact top rail. Avoid a tall marketing header that steals video area. Only show elapsed duration when backed by an authoritative connected/start timestamp.
+9. **Control dock needs a clear priority system.** Primary: microphone, camera, participants/layout. Secondary: flip camera, invite and supported audio route. Minimize is quiet; Leave/End is visually isolated. Distinguish “Leave call” from “End room for everyone”; only server-authorized roles can end a room.
+10. **Media failure states need first-class design.** Cover local camera denied/missing/busy, remote camera off, track pending, renderer failure, playback blocked, microphone denied, reconnecting, degraded network, participant departure and room ended. Camera failure must not tear down healthy audio. Microphone denial must not leave a false connected state or strand the recipient; allow a clear listen-only recovery/retry path where supported.
+11. **Permission timing and recovery must be correct.** Do not request camera/microphone before the user explicitly joins. Keep microphone and camera permission paths independent. A camera denial should permit audio-only continuation. A microphone denial should be explained and recoverable without a misleading active-call state.
+12. **Lifecycle coverage must include real transitions.** Test orientation, browser resize, Android back, app background/foreground, screen lock, OS interruptions, minimize/restore, account switch, remote end, host departure, reconnect and teardown. No duplicate room join, stale participant, leaked track, timer or listener.
+13. **Accessibility is not yet fully proven.** Enforce 48dp primary targets where practical, visible focus on web, logical screen-reader order, participant/state announcements, meaningful tile labels, large text without clipping, high-contrast states and reduced-motion behavior.
+14. **Performance must be media-safe.** Avoid continuous blur, particles, large shadow stacks and JS-driven per-frame effects on video tiles. Keep LiveKit adaptive stream/dynacast, stable keys, bounded state updates and deterministic track attach/detach cleanup.
+15. **Screen sharing is not in the current accepted contract.** Do not show a share-screen button, presentation tile or “presenting” state until LiveKit/provider capability, native and browser APIs, permissions, consent, privacy and two-account behavior are independently verified. A decorative disabled control is not acceptable.
+
+## 4. Recommended Crown Aurora visual direction
+
+### 4.1 Signature composition — “Aurora Stage”
+
+- **Compact top rail:** group avatar/identity, room title, live/reconnecting state, participant count (respect the current 2–16 backend limit), and a quiet minimize affordance.
+- **Primary stage:** Auto Stage gives the current LiveKit active speaker the visual lead, with an elegant but restrained focus treatment. The stage must not jump on transient speaker changes; use a short stability window/hysteresis so normal conversational pauses do not cause visual churn.
+- **Participant rail:** a horizontal, scrollable filmstrip on phones; a compact vertical rail/sidebar on wide layouts. Keep every participant represented, including camera-off and connecting participants.
+- **Gallery mode:** equal-weight adaptive tiles, with stable identity ordering and local pin behavior. Preserve a visible indication of the active speaker without reordering the gallery unexpectedly.
+- **Pinned mode:** one locally selected participant receives the main stage; a clear “Pinned for you” label and one-tap unpin affordance explain the scope.
+- **Tile overlays:** bottom gradient/scrim, concise name, “You” for local self, role only when relevant, and small microphone/camera/network indicators. Avoid permanent clutter.
+- **Camera-off state:** use the participant's avatar/initials with a restrained aurora halo and a clear camera-off label; distinguish it from “Connecting video…” and renderer failure.
+- **Bottom dock:** a floating, theme-aware control surface with generous hit areas, clear active/disabled/busy states, subtle tactile feedback and a separately emphasized Leave/End action. On compact heights, collapse secondary controls into a labelled More sheet without hiding the end/leave action.
+- **Visual language:** void navy foundation, low-amplitude violet/cyan depth, restrained crown gold for meaningful host/priority states, precise borders, soft elevation and deliberate negative space. Use existing semantic theme tokens, not hard-coded colors. Glass must have a solid readable fallback.
+- **Typography:** Space Grotesk for concise display hierarchy; Manrope for labels and supporting text. Respect user font scaling.
+- **Motion:** 160–220ms transform/opacity transitions for stage/layout/pin changes; a calm 180–240ms sheet transition; no high-frequency glow pulse or animation tied to audio-meter updates. Reduced motion removes spatial transitions while preserving state feedback.
+
+### 4.2 Responsive behavior
+
+- **Narrow phones (including 320–359px):** stage-first; one or two compact filmstrip rows; no horizontal overflow; compact dock with secondary actions in More.
+- **Standard phones (360–599px):** Auto Stage plus horizontal participant rail; gallery uses a deliberate two-column grid where tile size remains legible.
+- **Large phones / foldables:** use available width and hinge/safe-area geometry; never let a tile or control cross a fold/hinge.
+- **Tablets (600–999px):** larger stage with a side or bottom participant rail; gallery can use two/three columns based on available media width.
+- **Desktop/web (1000px+):** stage with a right-side participant rail or balanced gallery; keep the control dock anchored and keyboard-operable.
+- **Landscape / short height:** prioritize media and dock visibility; use compact header and controlled scrolling; no overlapping controls or clipped tiles.
+
+These are layout rules, not fixed breakpoints to hard-code into every component. Use measured available content width/height and safe-area insets.
+
+## 5. Layout and interaction contract
+
+### Layout selector
+- Auto Stage: active speaker receives focus; stable idle fallback does not claim someone is speaking.
+- Gallery: all participant tiles remain visible/scrollable; active speaker is indicated without forced layout jumps.
+- Sidebar: wide screens only; stage plus participant rail.
+- Local pin takes precedence over Auto Stage and Gallery until unpinned. Pin state is local and clears safely if that participant leaves.
+
+### Participant tile
+- Tap/click selects local pin; web hover/focus reveals contextual controls without making hover the only path.
+- Accessible name includes participant display name and relevant media state.
+- Tile focus does not expose raw auth IDs, LiveKit identities or private database identifiers.
+- Do not hide camera-off participants by default; a future hide-video preference must be explicit and reversible.
+
+### Controls
+- Microphone: actual LiveKit publication state, permission-denied/retry/listen-only states.
+- Camera: actual publication state, independent permission handling and retry.
+- Flip camera: only when a live camera track and supported device capability exist.
+- Participants: opens the existing role-aware participant surface.
+- Invite: only when backend authorization and invitation policy permit.
+- Audio output: show only real platform-supported routes; never fabricate a web route selector.
+- Minimize: retains the same active session and restores it without duplicate join.
+- Leave: exits only the current participant.
+- End room: host/authorized administrator only, with explicit confirmation and consequence.
+- Screen share: absent until its full provider/platform/security contract is verified.
+
+## 6. Required states
+
+- Pre-join explanation and permission disclosure; join pending; joining; connected; reconnecting; recovered; disconnected; join failed; room ended.
+- Local camera on/off/denied/not found/busy/retrying; remote camera on/off/pending/renderer failed.
+- Microphone on/muted/denied/unavailable/listen-only/retrying.
+- Remote audio playback blocked with a user-gesture recovery action.
+- Active speaker, multiple speakers if provider state supports it, no active speaker, local user speaking.
+- Participant joined/left/reconnecting; host/moderator/member; local pin; participant removed; moderation action pending/failure.
+- Invite pending/accepted/declined/expired and room capacity reached.
+- Poor network, media degradation, reconnect timeout and retryable service failure.
+- Minimized/restored, app background/foreground, orientation change and OS interruption.
+
+## 7. Backend, privacy and safety invariants
+
+- Backend authorization is authoritative for membership, host/moderator actions, invite, removal, speaking permission and room end.
+- UI visibility is never treated as authorization.
+- A participant removed from a room must not re-enter through heartbeat, stale invite or token reuse.
+- Never remotely unmute a participant without their consent.
+- Keep local pin local. Do not call it spotlight or imply it changes other users' layouts.
+- Do not expose LiveKit admin credentials, service-role keys, raw participant IDs, tokens or private media URLs in UI, logs, analytics or notifications.
+- Do not claim end-to-end encryption without a shipped, independently reviewed E2EE protocol and key lifecycle.
+- Preserve existing rate limits, invitation privacy, RLS, participant lease/heartbeat and room/SFU teardown behavior.
+
+## 8. Verification matrix
+
+| Area | Required evidence |
+|---|---|
+| Visual | Real running-app screenshots: Auto Stage, Gallery, Sidebar, pinned, idle, camera-off, 2/4/9/16 participants, compact and landscape |
+| Themes | Crown Aurora plus every built-in mood, custom palette, light/dark and high contrast |
+| Responsive | 320/360/390/430px phones, foldable, tablet, desktop, orientation, short viewport and safe-area/hinge checks |
+| Interaction | Layout selection, pin/unpin, camera/mic retry, flip camera, invite, participant sheet, minimize/restore, leave/end confirmation |
+| Calls | At least 3 independently authenticated participants, real camera/audio tracks, active-speaker changes, join/leave and accurate state |
+| Recovery | Mic denied then granted, camera denied then granted, no device, device busy, browser autoplay blocked, network loss/recovery, renderer interruption |
+| Lifecycle | Background/foreground, lock, Android back, OS call interruption, orientation, account switch, remote end and teardown |
+| Accessibility | TalkBack, VoiceOver, web keyboard/focus, labels/hints, live announcements, large text, contrast, reduced motion |
+| Security | Backend role enforcement, two-account allowed/denied cases, invite privacy, removal/rejoin denial, no token/identity leakage |
+| Performance | Low-end Android, stable video playback, no excessive re-renders, bounded subscriptions/timers, no expensive media-surface blur |
+| Regression | Chat, private calls, group audio, call history, mini-player, LIVE, Status, push, navigation and account isolation |
+| Release | Exact-head CI, Android compile, iOS prebuild/export, web export, dependency/bundle audits, genuine screenshots, reviewed merge and separate production smoke gate |
+
+## 9. Dependency and release sequencing
+
+- Screen 05 builds on the Screen 03 Group Audio implementation because both use the same `GroupCallScreen` files and backend role/participant contracts. Do not overwrite or parallel-edit those files while Screen 03 is still open.
+- The current Screen 03 PR is #448. The current web permission-recovery PR is #452 and also modifies `GroupCallScreen.web.js`; integrate and revalidate it before final Screen 05 acceptance.
+- Screen 04 private video PR #449 remains a separate verification gate. Reuse its camera/permission principles without claiming its physical-device acceptance.
+- Keep all current unrelated Status work isolated. No production migration, deployment, or configuration activation is part of this screen audit.
+- Screen 05 remains draft until exact-head CI, web preview, real multi-participant Android/iOS/web acceptance, screenshots and visual critique pass.
+
+## 10. Initial acceptance decision
+
+**Audit outcome:** substantial call transport and video-grid foundations exist, but the screen is not yet world-class or accepted. The highest-value design upgrade is a stable Auto Stage + Gallery + wide-screen Sidebar system, with local pin precedence, a unified participant rail, precise media-state overlays and a premium persistent control dock. The highest-risk engineering gates are permission recovery, active-speaker state correctness, native/web parity, multi-participant lifecycle, role enforcement, media cleanup and real device/browser verification.
+
+No implementation or release completion is implied by this audit.
