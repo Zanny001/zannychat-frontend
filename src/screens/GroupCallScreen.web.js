@@ -434,6 +434,18 @@ export default function GroupCallScreenWeb({ route, navigation }) {
     }
   };
 
+  const retryParticipantRemoval = async (userId) => {
+    setModerationBusy(true);
+    try {
+      await backendFetch(`/group-calls/${roomId}/moderation/participants/${encodeURIComponent(userId)}/remove`, { method: 'POST' });
+      await refreshModerationState();
+    } catch (_) {
+      Alert.alert('Disconnect still pending', 'LiveKit has not confirmed the disconnect. You can retry again.');
+    } finally {
+      setModerationBusy(false);
+    }
+  };
+
   const removeParticipant = (userId, displayName) => {
     Alert.alert('Remove participant?', `${displayName} will be disconnected and blocked from rejoining this room.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -1169,6 +1181,18 @@ export default function GroupCallScreenWeb({ route, navigation }) {
                 );
               })}
             </ScrollView>
+            {(moderationState.pendingRemovalParticipants || []).map((item) => (
+              <View key={item.user_id} style={[styles.modalParticipantRow, { borderBottomColor: colors.border }]}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Removal disconnect pending</Text>
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>Room access is revoked. Retry the LiveKit disconnect.</Text>
+                </View>
+                <TouchableOpacity disabled={moderationBusy} onPress={() => retryParticipantRemoval(item.user_id)}
+                  accessibilityRole="button" accessibilityLabel="Retry participant disconnect" style={styles.modalClose}>
+                  <Ionicons name="refresh" size={19} color={colors.accent || colors.primary} />
+                </TouchableOpacity>
+              </View>
+            ))}
             <TouchableOpacity onPress={() => setModerationSheetVisible(false)} style={styles.modalDone} accessibilityRole="button" accessibilityLabel="Close participants list">
               <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>Done</Text>
             </TouchableOpacity>
