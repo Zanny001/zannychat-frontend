@@ -116,7 +116,7 @@ test('web group-call screen exposes accessible live media and recovery controls'
   const screen = readFileSync(new URL('GroupCallScreen.web.js', import.meta.url), 'utf8');
   assert.match(screen, /new Room\(/);
   assert.match(screen, /accessibilityLabel="Enable call audio"/);
-  assert.match(screen, /accessibilityLabel=\{muted \? 'Unmute microphone' : 'Mute microphone'\}/);
+  assert.match(screen, /accessibilityLabel=\{!localCanSpeak \? \(localSpeakingPermission === false \? 'Microphone disabled by host' : 'Checking microphone permission'\) : muted \? 'Unmute microphone' : 'Mute microphone'\}/);
   assert.match(screen, /accessibilityLabel=\{canEnd \? 'End call' : 'Leave call'\}/);
 });
 

@@ -15,7 +15,7 @@ test('private video self-view scales with the available viewport', () => {
 
 test('private video keeps a labelled self-view visible when the camera is off', () => {
   assert.ok(screen.includes("call?.call_type === 'video'"));
-  assert.ok(screen.includes('accessibilityLabel={cameraOff ? \'Your video preview, camera off\' : \'Your video preview\'}'));
+  assert.ok(screen.includes('accessibilityLabel={cameraOff ? \'Your movable video preview, camera off\' : \'Your movable video preview\'}'));
   assert.ok(screen.includes('Camera off'));
   assert.ok(screen.includes('localVideoLabelText}>You</Text>'));
   assert.ok(screen.includes('styles.localVideoPlaceholder'));
@@ -39,7 +39,8 @@ test('native private calls expose a dedicated system audio-route picker in addit
 test('native and web active-call toggle controls expose their selected state to assistive technology', () => {
   for (const source of [screen, fs.readFileSync(new URL('./CallScreen.web.js', import.meta.url), 'utf8')]) {
     assert.ok(source.includes('accessibilityState={{ selected: active }}'));
-    assert.ok(source.includes('accessibilityLabel={label}'));
+    assert.ok(source.includes("accessibilityLabel={label === 'Layout' ? `Video layout:"));
+    assert.ok(source.includes(': label}'));
   }
 });
 
