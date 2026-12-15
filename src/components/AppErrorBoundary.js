@@ -1,5 +1,6 @@
 import React from 'react';
 import { reportClientRenderError } from '../services/clientDiagnostics';
+import { getSafeClientErrorSummary } from '../utils/safeClientError';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 // A fatal render must never leave the production web app as an unexplained
@@ -8,7 +9,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 export default class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, diagnosticId: null };
+    this.state = { hasError: false, diagnosticId: null, errorSummary: null };
   }
 
   static getDerivedStateFromError() {
@@ -16,6 +17,7 @@ export default class AppErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
+    this.setState({ errorSummary: getSafeClientErrorSummary(error) });
     // Do not include user/session data in diagnostics.
     console.error('[app] Unhandled application render error:', {
       name: error?.name || 'Error',
@@ -51,7 +53,8 @@ export default class AppErrorBoundary extends React.Component {
           <Text style={styles.description}>
             Something interrupted the app while it was loading. Your account and messages have not been deleted.
           </Text>
-          {this.state.diagnosticId ? <Text selectable style={styles.code}>Diagnostic reference: {this.state.diagnosticId}</Text> : null}
+          {this.state.errorSummary ? <Text selectable style={styles.code}>Error: {this.state.errorSummary}</Text> : null}
+          {this.state.diagnosticId ? <Text selectable style={styles.code}>Error reference: {this.state.diagnosticId}</Text> : <Text style={styles.code}>Creating diagnostic reference…</Text>}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Reload ZannyChat"

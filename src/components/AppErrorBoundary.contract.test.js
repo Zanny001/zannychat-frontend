@@ -19,3 +19,10 @@ test('root render failures display a recovery screen rather than an unexplained 
   assert.match(boundary, /Reload app/);
   assert.match(boundary, /window\.location\.reload\(\)/);
 });
+
+test('root render failures expose a safe technical summary and server diagnostic reference', () => {
+  assert.match(boundary, /getSafeClientErrorSummary/);
+  assert.match(boundary, /Error reference:/);
+  assert.match(boundary, /Creating diagnostic reference/);
+  assert.match(boundary, /reportClientRenderError/);
+});
