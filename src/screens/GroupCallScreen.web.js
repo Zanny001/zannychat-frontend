@@ -11,6 +11,7 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
+import { hexToRgba } from '../utils/color';
 
 function getParticipantDisplayName(participant, fallback = 'Participant') {
   const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
