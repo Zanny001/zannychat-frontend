@@ -27,13 +27,15 @@ test('root, call and LIVE render boundaries report safe diagnostics without bloc
   for (const source of [liveBoundary, callBoundary, appBoundary]) {
     assert.match(source, /reportClientRenderError/);
     assert.match(source, /(?:Error|Diagnostic) reference/);
-    assert.match(source, /componentDidCatch\(error, info\)/);
+    assert.match(source, /componentDidCatch\\(error, info\\)/);
   }
   assert.match(liveBoundary, /Return to LIVE Hub/);
   assert.match(callBoundary, /Return to chats/);
-  assert.match(reporter, /backendFetch\('\/diagnostics\/client-error'/);
+  assert.match(callBoundary, /Reference unavailable/);
+  assert.match(appBoundary, /Reference unavailable/);
+  assert.match(reporter, /backendFetch\\('\\/diagnostics\\/client-error'/);
   assert.match(reporter, /Best-effort, authenticated diagnostics/);
   assert.doesNotMatch(reporter, /access_token|refresh_token|conversationId|messageContent/);
-  assert.match(reporter, /message: typeof error\?\.message/);
-  assert.match(reporter, /errorStack: typeof error\?\.stack/);
+  assert.match(reporter, /message: typeof error\\?\\.message/);
+  assert.match(reporter, /errorStack: typeof error\\?\\.stack/);
 });
