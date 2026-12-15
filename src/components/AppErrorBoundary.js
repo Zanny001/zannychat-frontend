@@ -9,7 +9,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 export default class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, diagnosticId: null, errorSummary: null };
+    this.state = { hasError: false, diagnosticId: null, diagnosticStatus: 'idle', errorSummary: null };
   }
 
   static getDerivedStateFromError() {
@@ -17,7 +17,7 @@ export default class AppErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    this.setState({ errorSummary: getSafeClientErrorSummary(error) });
+    this.setState({ errorSummary: getSafeClientErrorSummary(error), diagnosticStatus: 'pending' });
     // Do not include user/session data in diagnostics.
     console.error('[app] Unhandled application render error:', {
       name: error?.name || 'Error',
@@ -30,8 +30,10 @@ export default class AppErrorBoundary extends React.Component {
       error,
       componentStack: info?.componentStack || '',
     }).then((diagnosticId) => {
-      if (diagnosticId) this.setState({ diagnosticId });
-    });
+      this.setState(diagnosticId
+        ? { diagnosticId, diagnosticStatus: 'available' }
+        : { diagnosticStatus: 'unavailable' });
+    }).catch(() => this.setState({ diagnosticStatus: 'unavailable' }));
   }
 
   handleRecovery = () => {
@@ -54,7 +56,13 @@ export default class AppErrorBoundary extends React.Component {
             Something interrupted the app while it was loading. Your account and messages have not been deleted.
           </Text>
           {this.state.errorSummary ? <Text selectable style={styles.code}>Error: {this.state.errorSummary}</Text> : null}
-          {this.state.diagnosticId ? <Text selectable style={styles.code}>Error reference: {this.state.diagnosticId}</Text> : <Text style={styles.code}>Creating diagnostic reference…</Text>}
+          {this.state.diagnosticStatus === 'available'
+            ? <Text selectable style={styles.code}>Error reference: {this.state.diagnosticId}</Text>
+            : this.state.diagnosticStatus === 'pending'
+              ? <Text style={styles.code}>Creating diagnostic reference…</Text>
+              : this.state.diagnosticStatus === 'unavailable'
+                ? <Text style={styles.code}>Reference unavailable. Share the error summary above with support.</Text>
+                : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Reload ZannyChat"
