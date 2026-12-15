@@ -50,7 +50,7 @@ test('native group-call controls use a compact themed dock that can wrap on narr
 test('group-call tiles and participant chips surface the active speaker without hiding names', () => {
   assert.ok(files.group.includes('item.participant.isSpeaking'));
   assert.ok(files.group.includes('SPEAKING'));
-  assert.ok(files.group.includes("participant.isSpeaking ? 'volume-high' : 'person-circle-outline'"));
+  assert.ok(files.group.includes("activeSpeaker ? 'volume-high' : 'headset-outline'"), 'audio stage must distinguish a real active speaker from the listening state');
   assert.ok(files.group.includes('accessibilityLabel={`${getParticipantDisplayName(participant)}'));
   assert.ok(files.group.includes('borderColor: item.participant.isSpeaking ? colors.accent'));
 });

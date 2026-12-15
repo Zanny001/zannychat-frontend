@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CommonActions, StackActions } from '@react-navigation/native';
-import { ActivityIndicator, DeviceEventEmitter, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Animated, DeviceEventEmitter, PanResponder, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../components/Avatar';
@@ -11,13 +11,15 @@ import { backendFetch } from '../services/backendClient';
 import { supabase } from '../services/supabaseClient';
 import { formatCallDuration, getCallEndStatus, isTerminalCallStatus } from '../utils/callPolicy';
 import { getIceNetworkNotice } from '../utils/callNetworkStatus';
+import { describePeerConnectionQuality, summarizePeerConnectionQuality } from '../utils/peerConnectionQuality.js';
 
 const FALLBACK_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 
 export default function CallScreenWeb({ route, navigation }) {
   const params = route.params || {};
   const { colors, typography, resolvedMode, layout } = useTheme();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const compactCallViewport = viewportWidth < 340;
   const selfViewWidth = Math.min(156, Math.max(104, viewportWidth * 0.29));
   const selfViewHeight = Math.round(selfViewWidth * 1.42);
   const { call: initialCall, callId, conversationId, callType = 'audio', isCaller = false, participantName = 'ZannyChat contact', avatarColor, avatarUrl } = params;
@@ -32,6 +34,16 @@ export default function CallScreenWeb({ route, navigation }) {
   const [errorText, setErrorText] = useState('');
   const [mediaNotice, setMediaNotice] = useState('');
   const [networkNotice, setNetworkNotice] = useState('');
+  const [qualitySnapshot, setQualitySnapshot] = useState(null);
+  const [videoControlsVisible, setVideoControlsVisible] = useState(true);
+  const [videoLayout, setVideoLayout] = useState('floating-self');
+  const [videoFeedsSwapped, setVideoFeedsSwapped] = useState(false);
+  const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
+  const videoControlsTimerRef = useRef(null);
+  const videoControlsOpacity = useRef(new Animated.Value(1)).current;
+  const selfViewPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const selfViewOffsetRef = useRef({ x: 0, y: 0 });
   const [invitePickerVisible, setInvitePickerVisible] = useState(false);
   const [remoteStream, setRemoteStream] = useState(null);
   const [localStream, setLocalStream] = useState(null);
@@ -61,6 +73,58 @@ export default function CallScreenWeb({ route, navigation }) {
   const immersiveVideo = activeCallType === 'video' || remoteVideoActive;
   const foreground = immersiveVideo ? '#FFFFFF' : colors.textPrimary;
   const secondaryForeground = immersiveVideo ? '#C4C2D2' : colors.textSecondary;
+  const revealVideoControls = useCallback(() => {
+    setVideoControlsVisible(true);
+    if (videoControlsTimerRef.current) clearTimeout(videoControlsTimerRef.current);
+    videoControlsTimerRef.current = null;
+    if (immersiveVideo && phase === 'Connected' && !screenReaderEnabled) videoControlsTimerRef.current = setTimeout(() => setVideoControlsVisible(false), 4800);
+  }, [immersiveVideo, phase, screenReaderEnabled]);
+  const selfViewPanResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
+    onPanResponderGrant: () => { revealVideoControls(); selfViewPosition.stopAnimation(); selfViewPosition.setOffset(selfViewOffsetRef.current); selfViewPosition.setValue({ x: 0, y: 0 }); },
+    onPanResponderMove: (_, gesture) => selfViewPosition.setValue({ x: gesture.dx, y: gesture.dy }),
+    onPanResponderRelease: (_, gesture) => {
+      const maxLeft = -Math.max(0, viewportWidth - selfViewWidth - 32);
+      const maxDown = Math.max(0, viewportHeight - selfViewHeight - 250 - 76);
+      const next = { x: selfViewOffsetRef.current.x + gesture.dx < maxLeft / 2 ? maxLeft : 0, y: selfViewOffsetRef.current.y + gesture.dy > maxDown / 2 ? maxDown : 0 };
+      selfViewOffsetRef.current = next;
+      selfViewPosition.setOffset({ x: 0, y: 0 });
+      if (reduceMotionEnabled) selfViewPosition.setValue(next);
+      else Animated.spring(selfViewPosition, { toValue: next, useNativeDriver: false, stiffness: 220, damping: 24, mass: 0.8 }).start();
+    },
+    onPanResponderTerminate: () => { selfViewPosition.setOffset({ x: 0, y: 0 }); selfViewPosition.setValue(selfViewOffsetRef.current); },
+    onPanResponderTerminationRequest: () => false,
+  }), [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight, reduceMotionEnabled, revealVideoControls]);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled?.().then((enabled) => { if (active) setScreenReaderEnabled(Boolean(enabled)); }).catch(() => {});
+    AccessibilityInfo.isReduceMotionEnabled?.().then((enabled) => { if (active) setReduceMotionEnabled(Boolean(enabled)); }).catch(() => {});
+    const screenReaderSubscription = AccessibilityInfo.addEventListener?.('screenReaderChanged', setScreenReaderEnabled);
+    const reduceMotionSubscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotionEnabled);
+    return () => { active = false; screenReaderSubscription?.remove?.(); reduceMotionSubscription?.remove?.(); };
+  }, []);
+
+  useEffect(() => {
+    const maxLeft = -Math.max(0, viewportWidth - selfViewWidth - 32);
+    const maxDown = Math.max(0, viewportHeight - selfViewHeight - 250 - 76);
+    const next = { x: Math.max(maxLeft, Math.min(0, selfViewOffsetRef.current.x)), y: Math.max(0, Math.min(maxDown, selfViewOffsetRef.current.y)) };
+    selfViewOffsetRef.current = next;
+    selfViewPosition.setOffset({ x: 0, y: 0 });
+    selfViewPosition.setValue(next);
+  }, [selfViewPosition, viewportWidth, viewportHeight, selfViewWidth, selfViewHeight]);
+
+  useEffect(() => {
+    const animation = Animated.timing(videoControlsOpacity, { toValue: videoControlsVisible ? 1 : 0, duration: 220, useNativeDriver: false });
+    animation.start();
+    return () => animation.stop();
+  }, [videoControlsOpacity, videoControlsVisible]);
+
+  useEffect(() => {
+    revealVideoControls();
+    return () => { if (videoControlsTimerRef.current) clearTimeout(videoControlsTimerRef.current); videoControlsTimerRef.current = null; };
+  }, [revealVideoControls]);
 
   const playRemoteMedia = useCallback(async () => {
     const element = remoteAudioRef.current;
@@ -344,21 +408,53 @@ export default function CallScreenWeb({ route, navigation }) {
           video: liveCall.call_type === 'video' ? { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } } : false,
         });
       } catch (mediaError) {
-        const recoverableCameraErrors = ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'];
-        if (liveCall.call_type !== 'video' || !recoverableCameraErrors.includes(mediaError?.name)) throw mediaError;
-        // A camera failure must not take down an otherwise usable microphone
-        // on the WebRTC fallback path. Retry audio-only, then allow camera retry.
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        startupMediaNotice = mediaError.name === 'NotAllowedError'
-          ? 'Chrome blocked camera access. The call continues with audio; allow camera access in site settings, then switch video on.'
-          : mediaError.name === 'NotFoundError'
-            ? 'No usable camera was found. The call continues with audio; connect a camera to enable video.'
-            : mediaError.name === 'NotReadableError'
-              ? 'The camera is busy in another app. The call continues with audio; close the other app and retry video.'
-              : 'The camera could not start with the requested settings. The call continues with audio; retry video when ready.';
+        const recoverableMediaErrors = ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'];
+        if (!recoverableMediaErrors.includes(mediaError?.name)) throw mediaError;
+
+        // Keep an accepted call alive if microphone permission is unavailable.
+        // For video calls, independently try the camera; for audio calls, use an
+        // empty local stream so remote audio/signalling can still connect.
+        if (liveCall.call_type === 'video') {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } },
+            });
+            startupMediaNotice = 'Microphone access is blocked. You can see video, but others cannot hear you. Allow microphone access in browser site settings, then retry the microphone.';
+          } catch (cameraError) {
+            const recoverableCameraErrors = ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError'];
+            if (!recoverableCameraErrors.includes(cameraError?.name)) throw cameraError;
+            // Keep the private call usable when camera acquisition fails: retry
+            // with microphone-only media before falling back to listen-only.
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+              startupMediaNotice = cameraError.name === 'NotAllowedError'
+                ? 'Camera access is blocked. The call continues with audio; allow camera access in site settings, then retry video.'
+                : cameraError.name === 'NotFoundError'
+                  ? 'No usable camera was found. The call continues with audio; connect a camera to enable video.'
+                  : cameraError.name === 'NotReadableError'
+                    ? 'The camera is busy in another app. The call continues with audio; close the other app and retry video.'
+                    : 'The camera could not start with the requested settings. The call continues with audio; retry video when ready.';
+              if (activeRef.current) {
+                setCameraOff(true);
+                setActiveCallType('audio');
+                setMediaNotice(startupMediaNotice);
+              }
+            } catch (audioError) {
+              stream = new window.MediaStream();
+              startupMediaNotice = 'Microphone and camera access are unavailable. The call stays connected in listen-only mode. Allow access in browser site settings, then retry.';
+              if (activeRef.current) {
+                setCameraOff(true);
+                setMediaNotice(startupMediaNotice);
+              }
+            }
+          }
+        } else {
+          stream = new window.MediaStream();
+          startupMediaNotice = 'Microphone access is unavailable. The call stays connected in listen-only mode. Allow microphone access in browser site settings, then retry the microphone.';
+        }
         if (activeRef.current) {
-          setCameraOff(true);
-          setActiveCallType('audio');
+          setMuted(true);
           setMediaNotice(startupMediaNotice);
         }
       }
@@ -593,14 +689,62 @@ export default function CallScreenWeb({ route, navigation }) {
   }, [call?.id, call?.status]);
 
   useEffect(() => {
+    if (phase !== 'Connected') { setQualitySnapshot(null); return undefined; }
+    let active = true;
+    const sampleConnectionQuality = async () => {
+      const peer = pcRef.current;
+      if (!peer || typeof peer.getStats !== 'function') return;
+      try {
+        const report = await peer.getStats();
+        if (active) setQualitySnapshot(summarizePeerConnectionQuality(report));
+      } catch (_) { if (active) setQualitySnapshot(null); }
+    };
+    sampleConnectionQuality();
+    const interval = setInterval(sampleConnectionQuality, 5000);
+    return () => { active = false; clearInterval(interval); };
+  }, [phase]);
+
+  useEffect(() => {
     if (phase !== 'Connected') return undefined;
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - (connectedAtRef.current || Date.now())) / 1000)), 1000);
     return () => clearInterval(timer);
   }, [phase]);
 
-  const toggleMute = () => {
+  const toggleMute = async () => {
     const next = !muted;
-    localStreamRef.current?.getAudioTracks?.().forEach((track) => { track.enabled = !next; });
+    const stream = localStreamRef.current;
+    const existingTrack = stream?.getAudioTracks?.()[0];
+    if (!next && !existingTrack) {
+      try {
+        const microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const microphoneTrack = microphoneStream.getAudioTracks?.()[0];
+        const pc = pcRef.current;
+        if (!microphoneTrack || !stream || !pc || !activeRef.current) {
+          microphoneStream.getTracks?.().forEach((track) => track.stop());
+          throw new Error('The microphone or call connection is not ready. Please try again.');
+        }
+        if (pc.signalingState !== 'stable') {
+          microphoneStream.getTracks?.().forEach((track) => track.stop());
+          throw new Error('The call is updating. Please try enabling your microphone again in a moment.');
+        }
+        stream.addTrack(microphoneTrack);
+        pc.addTrack(microphoneTrack, stream);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await sendCallSignal({ call: callRef.current, type: 'offer', payload: { type: offer.type, sdp: offer.sdp } });
+        setLocalStream(stream);
+        setMuted(false);
+        setMediaNotice('');
+        setErrorText('');
+      } catch (error) {
+        setMuted(true);
+        setMediaNotice(error?.name === 'NotAllowedError'
+          ? 'Microphone permission is still blocked. Allow it for this site in your browser settings, then tap Unmute again.'
+          : error?.message || 'Could not enable the microphone. Your call remains connected.');
+      }
+      return;
+    }
+    stream?.getAudioTracks?.().forEach((track) => { track.enabled = !next; });
     setMuted(next);
   };
   const toggleCamera = async () => {
@@ -731,8 +875,16 @@ export default function CallScreenWeb({ route, navigation }) {
       cameraSwitchInProgressRef.current = false;
     }
   };
+  const videoLayoutNames = { 'floating-self': 'Floating self-view', 'floating-other': 'Full-screen self-view', 'split-horizontal': 'Side-by-side split', 'split-vertical': 'Top-and-bottom split' };
+  const cycleVideoLayout = () => setVideoLayout((current) => {
+    const layouts = ['floating-self', 'floating-other', 'split-horizontal', 'split-vertical'];
+    return layouts[(layouts.indexOf(current) + 1) % layouts.length];
+  });
+  const qualityGrade = qualitySnapshot?.grade || 'unknown';
+  const showConnectionQuality = () => Alert.alert('Connection quality', describePeerConnectionQuality(qualitySnapshot));
+  const qualityColor = qualityGrade === 'good' ? '#55D6A5' : qualityGrade === 'fair' ? '#F2C66D' : qualityGrade === 'poor' ? '#FF7D8B' : '#A5A2B4';
   const control = (icon, label, action, active = false, danger = false) => (
-    <TouchableOpacity key={label} onPress={action} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
+    <TouchableOpacity key={label} onPress={() => { revealVideoControls(); action(); }} accessibilityRole="button" accessibilityLabel={label === 'Layout' ? `Video layout: ${videoLayoutNames[videoLayout]}` : label} accessibilityHint={label === 'Layout' ? 'Activate to cycle through floating, full-screen self-view, side-by-side, and top-and-bottom layouts.' : undefined} accessibilityState={{ selected: active }}
       style={[styles.control, { backgroundColor: danger ? colors.danger : active ? colors.primary : immersiveVideo ? 'rgba(255,255,255,0.13)' : colors.surfaceAlt, borderColor: immersiveVideo ? 'transparent' : colors.border, borderWidth: immersiveVideo ? 0 : 1 }]}>
       <Ionicons name={icon} size={23} color={danger ? colors.onDanger : active ? colors.onPrimary : foreground} />
       <Text style={[typography.small, styles.controlLabel, { color: danger ? colors.onDanger : active ? colors.onPrimary : foreground }]}>{label}</Text>
@@ -746,21 +898,36 @@ export default function CallScreenWeb({ route, navigation }) {
         ref: remoteAudioRef, autoPlay: true, playsInline: true,
         style: { display: 'none' },
       })}
-      {remoteVideoActive && remoteStream ? React.createElement('video', {
+      {remoteVideoActive && remoteStream ? (videoLayout === 'floating-other' ? (
+        <Animated.View {...selfViewPanResponder.panHandlers} style={{ position: 'absolute', right: 16, top: 76, width: selfViewWidth, height: selfViewHeight, borderRadius: 20, overflow: 'hidden', zIndex: 3, transform: selfViewPosition.getTranslateTransform() }}>
+          {React.createElement('video', { ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true, style: { width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' } })}
+        </Animated.View>
+      ) : React.createElement('video', {
         ref: remoteVideoRef, autoPlay: true, playsInline: true, muted: true,
-        style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#11101A' },
-      }) : null}
+        style: { position: 'absolute', inset: videoLayout === 'floating-self' ? 0 : undefined, left: videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? '50%' : 0) : 0, top: videoLayout === 'split-vertical' ? (videoFeedsSwapped ? '50%' : 0) : 0, right: videoLayout.startsWith('split-') ? undefined : 0, bottom: videoLayout.startsWith('split-') ? undefined : 0, width: videoLayout === 'split-horizontal' ? '50%' : '100%', height: videoLayout === 'split-vertical' ? '50%' : '100%', objectFit: 'cover', backgroundColor: '#11101A' },
+      })) : null}
+      {immersiveVideo ? <><View pointerEvents="none" style={styles.videoTopScrim} /><View pointerEvents="none" style={styles.videoBottomScrim} /></> : null}
+      {immersiveVideo ? <TouchableOpacity activeOpacity={1} onPress={revealVideoControls} accessibilityRole="button" accessibilityLabel="Show video call controls" style={[StyleSheet.absoluteFill, styles.videoStageTapTarget]} /> : null}
       {(activeCallType === 'video' || call?.call_type === 'video') ? (
-        <View
+        <Animated.View
+          {...(videoLayout === 'floating-self' ? selfViewPanResponder.panHandlers : {})}
           accessible
-          accessibilityLabel={cameraOff ? 'Your video preview, camera off' : 'Your video preview'}
+          accessibilityRole="adjustable"
+          accessibilityLabel={cameraOff ? 'Your movable video preview, camera off' : 'Your movable video preview'}
+          accessibilityHint="Drag to move your video preview. It snaps to a safe screen corner."
           style={[
             styles.localVideoFrame,
             {
-              width: selfViewWidth,
-              height: selfViewHeight,
+              width: videoLayout === 'floating-other' ? '100%' : videoLayout === 'split-horizontal' ? '50%' : videoLayout === 'split-vertical' ? '100%' : selfViewWidth,
+              height: videoLayout === 'floating-other' ? '100%' : videoLayout === 'split-horizontal' ? '100%' : videoLayout === 'split-vertical' ? '50%' : selfViewHeight,
+              left: videoLayout === 'floating-other' ? 0 : videoLayout === 'split-horizontal' ? (videoFeedsSwapped ? 0 : '50%') : 0,
+              top: videoLayout === 'floating-other' ? 0 : videoLayout === 'split-vertical' ? (videoFeedsSwapped ? 0 : '50%') : 0,
+              right: videoLayout === 'floating-other' ? 0 : undefined,
+              bottom: videoLayout === 'floating-other' ? 0 : undefined,
+              borderRadius: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? 0 : 20,
               borderColor: hexToRgba(colors.textPrimary, 0.22),
               backgroundColor: colors.surface,
+              transform: videoLayout === 'floating-other' || videoLayout.startsWith('split-') ? [] : selfViewPosition.getTranslateTransform(),
             },
           ]}
         >
@@ -774,18 +941,19 @@ export default function CallScreenWeb({ route, navigation }) {
             </View>
           )}
           <View style={styles.localVideoLabel}><Text style={styles.localVideoLabelText}>You</Text></View>
-        </View>
+        </Animated.View>
       ) : null}
-      <View style={styles.topBar}>
+      <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.topBar, { opacity: videoControlsOpacity }]}>
         <TouchableOpacity onPress={minimizeCall} disabled={phase !== 'Connected'} accessibilityRole="button" accessibilityLabel="Minimize call" accessibilityState={{ disabled: phase !== 'Connected' }}>
           <Ionicons name="chevron-down" size={26} color={foreground} />
         </TouchableOpacity>
-        <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : colors.surface, borderColor: colors.border, borderWidth: 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>Encrypted media transport</Text></View>
+        <View style={[styles.encryption, { backgroundColor: immersiveVideo ? 'rgba(255,255,255,0.08)' : colors.surface, borderColor: colors.border, borderWidth: 1 }]}><Ionicons name="lock-closed" size={12} color={colors.accent} /><Text style={[typography.small, styles.encryptionText, { color: secondaryForeground }]}>{compactCallViewport ? 'Encrypted' : 'Encrypted media transport'}</Text></View>
+        <TouchableOpacity onPress={showConnectionQuality} accessibilityRole="button" accessibilityLabel={`Connection quality: ${qualityGrade}`} accessibilityHint="Opens live measured network details." style={styles.qualityAction}><Ionicons name="speedometer-outline" size={19} color={foreground} /><View style={[styles.qualityDot, { backgroundColor: qualityColor }]} /></TouchableOpacity>
         {phase === 'Connected' && call?.status === 'accepted'
           ? <TouchableOpacity onPress={() => setInvitePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Add people to call" style={styles.addPeopleButton}><Ionicons name="person-add" size={21} color={foreground} /></TouchableOpacity>
           : <View style={{ width: 26 }} />}
-      </View>
-      <View style={styles.identity}>
+      </Animated.View>
+      <View pointerEvents="box-none" style={styles.identity}>
         {!remoteVideoActive ? <Avatar name={participantName} color={avatarColor || colors.primary} size={108} /> : null}
         <Text numberOfLines={2} style={[typography.display, styles.name, { color: foreground, maxWidth: '100%', paddingHorizontal: 8 }]}>{participantName}</Text>
         <Text style={[typography.body, styles.phase, { color: secondaryForeground }]}>{phase === 'Connected' ? formatCallDuration(seconds) : phase}</Text>
@@ -795,12 +963,14 @@ export default function CallScreenWeb({ route, navigation }) {
         {mediaNotice ? <Text style={[typography.small, styles.error, { color: immersiveVideo ? '#F2D28B' : colors.warning }]}>{mediaNotice}</Text> : null}
         {phase !== 'Connected' && phase !== 'Unavailable' && !isTerminalCallStatus(call?.status) ? <ActivityIndicator style={{ marginTop: 18 }} color={immersiveVideo ? '#FFFFFF' : colors.primary} /> : null}
       </View>
-      <View style={styles.bottom}>
-        <View style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border }]}>
+      <View pointerEvents="box-none" style={styles.bottom}>
+        <Animated.View pointerEvents={(!immersiveVideo || videoControlsVisible || phase !== 'Connected') ? 'auto' : 'none'} style={[styles.controlsRow, { maxWidth: layout.contentMaxWidth, backgroundColor: immersiveVideo ? 'rgba(12,12,22,0.72)' : colors.surface, borderColor: immersiveVideo ? 'rgba(255,255,255,0.12)' : colors.border, opacity: videoControlsOpacity }]}>
           {control(muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', toggleMute, muted)}
           {control(cameraOff ? 'videocam-off' : 'videocam', cameraOff ? 'Switch to video' : 'Switch to audio', toggleCamera, cameraOff)}
+          {control('grid-outline', 'Layout', cycleVideoLayout, videoLayout !== 'floating-self')}
+          {videoLayout.startsWith('split-') ? control('swap-horizontal', 'Swap views', () => setVideoFeedsSwapped((value) => !value), videoFeedsSwapped) : null}
           {activeCallType === 'video' ? control('camera-reverse', 'Flip camera', switchCamera) : null}
-        </View>
+        </Animated.View>
         <TouchableOpacity onPress={() => endCall('ended')} accessibilityRole="button" accessibilityLabel="End call" style={[styles.endButton, { backgroundColor: colors.danger }]}>
           <Ionicons name="call" size={27} color={colors.onDanger} style={{ transform: [{ rotate: '135deg' }] }} />
         </TouchableOpacity>
@@ -830,6 +1000,11 @@ export default function CallScreenWeb({ route, navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#11101A' },
+  videoStageTapTarget: { zIndex: 1 },
+  videoTopScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 156, zIndex: 0, backgroundColor: 'rgba(7,8,20,0.34)' },
+  videoBottomScrim: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 236, zIndex: 0, backgroundColor: 'rgba(7,8,20,0.50)' },
+  qualityAction: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
+  qualityDot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, right: 3, top: 3, borderWidth: 1, borderColor: '#11101A' },
   topBar: { paddingHorizontal: 22, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addPeopleButton: { width: 48, height: 48, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   localVideoFrame: { position: 'absolute', right: 16, top: 76, borderRadius: 20, overflow: 'hidden', borderWidth: 1, zIndex: 2, elevation: 5, shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },

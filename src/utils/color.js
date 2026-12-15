@@ -2,17 +2,21 @@
 // transparent rather than throwing during render in shared UI components.
 export function hexToRgba(hex, alpha = 1) {
   const clean = typeof hex === 'string' ? hex.trim().replace(/^#/, '') : '';
+  if (!/^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(clean)) {
+    return 'rgba(0, 0, 0, 0)';
+  }
   const expanded = clean.length === 3
     ? clean.split('').map((channel) => channel + channel).join('')
     : clean;
-  if (!/^[0-9a-fA-F]{6}$/.test(expanded)) return 'rgba(0, 0, 0, 0)';
-
-  const bigint = Number.parseInt(expanded, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  const safeAlpha = Number.isFinite(Number(alpha))
-    ? Math.min(1, Math.max(0, Number(alpha)))
+  const red = Number.parseInt(expanded.slice(0, 2), 16);
+  const green = Number.parseInt(expanded.slice(2, 4), 16);
+  const blue = Number.parseInt(expanded.slice(4, 6), 16);
+  const requestedAlpha = Number(alpha);
+  const safeAlpha = Number.isFinite(requestedAlpha)
+    ? Math.min(1, Math.max(0, requestedAlpha))
     : 1;
-  return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
+  const embeddedAlpha = expanded.length === 8
+    ? Number.parseInt(expanded.slice(6, 8), 16) / 255
+    : 1;
+  return `rgba(${red}, ${green}, ${blue}, ${safeAlpha * embeddedAlpha})`;
 }

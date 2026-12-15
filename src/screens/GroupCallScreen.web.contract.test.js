@@ -73,3 +73,15 @@ test('web group calls explicitly play remote audio and expose autoplay recovery'
   assert.match(source, /Promise\.allSettled/);
   assert.match(source, /remoteAudioTracksRef\.current\.clear\(\)/);
 });
+
+test('web group calls remain connected in listen-only mode when microphone permission is denied', () => {
+  assert.match(source, /await room\.localParticipant\.setMicrophoneEnabled\(true\)[\s\S]*?catch \(microphoneError\)[\s\S]*?setMuted\(true\)[\s\S]*?setStatus\('Connected'\)/);
+  assert.match(source, /tap the microphone button to speak/i);
+  assert.match(source, /room\.localParticipant\.setMicrophoneEnabled\(!next\)/);
+  assert.match(source, /Microphone permission is still blocked[\s\S]*?tap the microphone button to retry/i);
+});
+
+test('web group-call render imports the shared color helper used by its styles', () => {
+  assert.match(source, /import \{ hexToRgba \} from '\.\.\/utils\/color'/);
+  assert.match(source, /hexToRgba\(colors\./);
+});
