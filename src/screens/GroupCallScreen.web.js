@@ -11,7 +11,23 @@ import CallInvitePicker from '../components/CallInvitePicker';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import Avatar from '../components/Avatar';
 import { updateCallStatus } from '../services/calls';
-import { hexToRgba } from '../utils/color';
+// Convert theme hex colors to translucent CSS colors for the web call stage.
+// Supports #RGB, #RRGGBB and #RRGGBBAA; invalid values fall back safely.
+function hexToRgba(value, alpha = 1) {
+  const color = typeof value === 'string' ? value.trim() : '';
+  const match = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  const requestedAlpha = Number(alpha);
+  const safeAlpha = Number.isFinite(requestedAlpha) ? Math.max(0, Math.min(1, requestedAlpha)) : 1;
+  if (!match) return `rgba(0, 0, 0, ${safeAlpha})`;
+  let hex = match[1];
+  if (hex.length === 3) hex = hex.split('').map((part) => part + part).join('');
+  const red = parseInt(hex.slice(0, 2), 16);
+  const green = parseInt(hex.slice(2, 4), 16);
+  const blue = parseInt(hex.slice(4, 6), 16);
+  const embeddedAlpha = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
+  const opacity = safeAlpha * embeddedAlpha;
+  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
+}
 
 function getParticipantDisplayName(participant, fallback = 'Participant') {
   const name = typeof participant?.name === 'string' ? participant.name.trim() : '';
