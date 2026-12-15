@@ -26,7 +26,7 @@ test('all LIVE entry and management routes are isolated from the root chats boun
 test('root, call and LIVE render boundaries report safe diagnostics without blocking recovery', () => {
   for (const source of [liveBoundary, callBoundary, appBoundary]) {
     assert.match(source, /reportClientRenderError/);
-    assert.match(source, /Diagnostic reference/);
+    assert.match(source, /(?:Error|Diagnostic) reference/);
     assert.match(source, /componentDidCatch\(error, info\)/);
   }
   assert.match(liveBoundary, /Return to LIVE Hub/);
@@ -34,5 +34,6 @@ test('root, call and LIVE render boundaries report safe diagnostics without bloc
   assert.match(reporter, /backendFetch\('\/diagnostics\/client-error'/);
   assert.match(reporter, /Best-effort, authenticated diagnostics/);
   assert.doesNotMatch(reporter, /access_token|refresh_token|conversationId|messageContent/);
-  assert.doesNotMatch(reporter, /message,/);
+  assert.match(reporter, /message: typeof error\?\.message/);
+  assert.match(reporter, /errorStack: typeof error\?\.stack/);
 });

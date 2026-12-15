@@ -15,6 +15,8 @@ export async function reportClientRenderError({ sector, route, error, componentS
         platform: Platform.OS === 'web' ? 'web' : Platform.OS,
         phase: 'render',
         errorName,
+        message: typeof error?.message === 'string' ? error.message.slice(0, 1000) : 'Unknown render error',
+        errorStack: typeof error?.stack === 'string' ? error.stack.slice(0, 3000) : '',
         componentStack: typeof componentStack === 'string' ? componentStack.slice(0, 1800) : '',
         occurredAt: new Date().toISOString(),
       }),
