@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 export default class CallRouteErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, diagnosticId: null, errorSummary: null };
+    this.state = { hasError: false, diagnosticId: null, diagnosticStatus: 'idle', errorSummary: null };
   }
 
   static getDerivedStateFromError() {
@@ -16,7 +16,7 @@ export default class CallRouteErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    this.setState({ errorSummary: getSafeClientErrorSummary(error) });
+    this.setState({ errorSummary: getSafeClientErrorSummary(error), diagnosticStatus: 'pending' });
     console.error('[calls] Unhandled call-view render error:', {
       route: this.props.routeName || 'Call',
       name: error?.name || 'Error',
@@ -29,8 +29,10 @@ export default class CallRouteErrorBoundary extends React.Component {
       error,
       componentStack: info?.componentStack || '',
     }).then((diagnosticId) => {
-      if (diagnosticId) this.setState({ diagnosticId });
-    });
+      this.setState(diagnosticId
+        ? { diagnosticId, diagnosticStatus: 'available' }
+        : { diagnosticStatus: 'unavailable' });
+    }).catch(() => this.setState({ diagnosticStatus: 'unavailable' }));
   }
 
   handleClose = () => {
@@ -50,7 +52,13 @@ export default class CallRouteErrorBoundary extends React.Component {
             Your chats are still available. Close this view and try again.
           </Text>
           {this.state.errorSummary ? <Text selectable style={styles.code}>Error: {this.state.errorSummary}</Text> : null}
-          {this.state.diagnosticId ? <Text selectable style={styles.code}>Error reference: {this.state.diagnosticId}</Text> : <Text style={styles.code}>Creating diagnostic reference…</Text>}
+          {this.state.diagnosticStatus === 'available'
+            ? <Text selectable style={styles.code}>Error reference: {this.state.diagnosticId}</Text>
+            : this.state.diagnosticStatus === 'pending'
+              ? <Text style={styles.code}>Creating diagnostic reference…</Text>
+              : this.state.diagnosticStatus === 'unavailable'
+                ? <Text style={styles.code}>Reference unavailable. Share the error summary above with support.</Text>
+                : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Return to chats" onPress={this.handleClose} style={styles.button}>
             <Text style={styles.buttonText}>Return to chats</Text>
           </Pressable>
