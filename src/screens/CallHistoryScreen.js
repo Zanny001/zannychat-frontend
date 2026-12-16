@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +7,8 @@ import Header from '../components/Header';
 import Avatar from '../components/Avatar';
 import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
-import { getCallUserId, hideCallHistory, listCallHistory } from '../services/calls';
+import { getCallUserId, hideCallHistory, listCallHistory, listScheduledCalls, createScheduledCall, respondToScheduledCall, cancelScheduledCall } from '../services/calls';
+import { fetchContacts, searchPublicProfiles } from '../services/api';
 import { getCallHistoryLabel } from '../utils/callHistory';
 import { hexToRgba } from '../utils/color';
 import { confirmAction, showAppAlert } from '../utils/appDialogs';
@@ -22,17 +23,42 @@ function formatDuration(seconds) {
   return minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
 }
 
-export default function CallHistoryScreen({ navigation }) {
+function deviceTimeZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) { return 'UTC'; }
+}
+function formatScheduledTime(call) {
+  try { return new Date(call.startsAt).toLocaleString(undefined, { timeZone: call.timeZone, dateStyle: 'full', timeStyle: 'short' }); }
+  catch (_) { return new Date(call.startsAt).toLocaleString(); }
+}
+
+export default function CallHistoryScreen({ navigation, route }) {
   const { colors, spacing, typography, radii, layout } = useTheme();
   const [calls, setCalls] = useState([]);
   const [userId, setUserId] = useState(null);
   const [historyFilter, setHistoryFilter] = useState('all');
-  const [activeSection, setActiveSection] = useState('call');
+  const [activeSection, setActiveSection] = useState(route?.params?.initialSection === 'schedule' ? 'schedule' : 'call');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [deletingCallId, setDeletingCallId] = useState(null);
+  const [scheduledCalls, setScheduledCalls] = useState([]);
+  const [scheduleContacts, setScheduleContacts] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [scheduleError, setScheduleError] = useState('');
+  const [scheduleTitle, setScheduleTitle] = useState('');
+  const [scheduleCallType, setScheduleCallType] = useState('audio');
+  const [scheduleDate, setScheduleDate] = useState(() => { const d = new Date(Date.now() + 3600000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); });
+  const [scheduleTime, setScheduleTime] = useState(() => { const d = new Date(Date.now() + 3600000); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); });
+  const [scheduleDuration, setScheduleDuration] = useState(60);
+  const [scheduleSearch, setScheduleSearch] = useState('');
+  const [selectedInviteeIds, setSelectedInviteeIds] = useState([]);
+  const [creatingSchedule, setCreatingSchedule] = useState(false);
+  const [scheduleActionId, setScheduleActionId] = useState(null);
+  const [keypadValue, setKeypadValue] = useState('');
+  const [keypadResults, setKeypadResults] = useState([]);
+  const [keypadLoading, setKeypadLoading] = useState(false);
+  const [keypadError, setKeypadError] = useState('');
   const historyRequestIdRef = useRef(0);
   const screenFocusedRef = useRef(false);
   const load = useCallback(async (refresh = false) => {
@@ -66,6 +92,83 @@ export default function CallHistoryScreen({ navigation }) {
     };
   }, [load]));
 
+
+  const loadScheduleData = useCallback(async () => {
+    setScheduleLoading(true); setScheduleError('');
+    try {
+      const user = await getCallUserId();
+      const [callsResult, contactsResult] = await Promise.allSettled([listScheduledCalls(), fetchContacts()]);
+      if (await getCallUserId() !== user) return;
+      if (callsResult.status === 'rejected') throw callsResult.reason;
+      setScheduledCalls(callsResult.value);
+      if (contactsResult.status === 'fulfilled') setScheduleContacts(contactsResult.value || []);
+      else setScheduleError('The contact directory could not be loaded.');
+    } catch (e) { setScheduleError(e?.message || 'Scheduled calls could not be loaded.'); }
+    finally { setScheduleLoading(false); }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    if (route?.params?.initialSection === 'schedule') {
+      setActiveSection('schedule');
+      navigation.setParams({ initialSection: undefined, scheduledCallId: undefined });
+    }
+    return undefined;
+  }, [navigation, route?.params?.initialSection]));
+
+  useFocusEffect(useCallback(() => {
+    if (activeSection !== 'schedule') return undefined;
+    loadScheduleData();
+    return undefined;
+  }, [activeSection, loadScheduleData]));
+
+  const visibleScheduleContacts = scheduleContacts.filter((contact) => {
+    const query = scheduleSearch.trim().toLowerCase();
+    return !query || [contact.name, contact.username].some((value) => String(value || '').toLowerCase().includes(query));
+  }).slice(0, 30);
+  const toggleScheduleInvitee = (id) => setSelectedInviteeIds((current) => current.includes(id)
+    ? current.filter((value) => value !== id) : current.length < 30 ? [...current, id] : current);
+
+  const submitScheduledCall = async () => {
+    const localStart = new Date(`${scheduleDate}T${scheduleTime}:00`);
+    if (!Number.isFinite(localStart.getTime()) || localStart.getTime() < Date.now() + 300000) {
+      showAppAlert('Choose a later time', 'Scheduled calls must start at least five minutes from now.'); return;
+    }
+    setCreatingSchedule(true);
+    try {
+      await createScheduledCall({ title: scheduleTitle.trim() || 'Scheduled call', callType: scheduleCallType,
+        startsAt: localStart.toISOString(), timeZone: deviceTimeZone(), durationMinutes: scheduleDuration, inviteeIds: selectedInviteeIds });
+      setScheduleTitle(''); setSelectedInviteeIds([]); setScheduleSearch('');
+      await loadScheduleData();
+      showAppAlert('Call scheduled', 'Invitations and reminders are queued. Nobody will be called automatically.');
+    } catch (e) { showAppAlert('Could not schedule call', e?.message || 'Check the time and selected contacts.'); }
+    finally { setCreatingSchedule(false); }
+  };
+
+  const respondScheduledCall = async (call, status) => {
+    setScheduleActionId(call.id);
+    try { await respondToScheduledCall(call.id, status); await loadScheduleData(); }
+    catch (e) { showAppAlert('Invitation update failed', e?.message || 'Please try again.'); }
+    finally { setScheduleActionId(null); }
+  };
+  const removeScheduledCall = async (call) => {
+    const confirmed = await confirmAction({ title: 'Cancel scheduled call?', message: 'Invitees will be notified and pending reminders will stop.', confirmText: 'Cancel call' });
+    if (!confirmed) return;
+    setScheduleActionId(call.id);
+    try { await cancelScheduledCall(call.id); await loadScheduleData(); }
+    catch (e) { showAppAlert('Could not cancel call', e?.message || 'Please try again.'); }
+    finally { setScheduleActionId(null); }
+  };
+
+  const lookupZannyChatId = async () => {
+    const query = keypadValue.trim();
+    if (query.length < 2) { setKeypadError('Enter at least two characters to search.'); return; }
+    setKeypadLoading(true); setKeypadError(''); setKeypadResults([]);
+    try { setKeypadResults(await searchPublicProfiles(query, { limit: 10, offset: 0 })); }
+    catch (error) { setKeypadError(error?.message || 'ZannyChat ID lookup failed.'); }
+    finally { setKeypadLoading(false); }
+  };
+  const appendKeypadDigit = (digit) => setKeypadValue((current) => (current + digit).slice(0, 40));
+  const deleteKeypadDigit = () => setKeypadValue((current) => current.slice(0, -1));
 
   const isMissedCall = (item) => item.status === 'missed' || (item.status === 'ringing' && Number.isFinite(Date.parse(item.expires_at)) && Date.parse(item.expires_at) <= Date.now());
   const missedCount = calls.filter(isMissedCall).length;
@@ -285,22 +388,182 @@ export default function CallHistoryScreen({ navigation }) {
               </TouchableOpacity>
             </GlassCard>
           ) : activeSection === 'schedule' ? (
-            <GlassCard glow tintAlpha={0.34} contentStyle={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }}>
-              <Ionicons name="calendar-outline" size={38} color={colors.accent || colors.primary} />
-              <Text style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}>Make time to connect</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>Secure scheduled calls, invitations, time-zone-aware reminders and rescheduling are being prepared. This section will activate when its persistent scheduling service is available.</Text>
-              <Text style={[typography.small, { color: colors.primary, fontWeight: '700' }]}>Scheduling service not yet enabled</Text>
-            </GlassCard>
+<ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', padding: spacing.md, paddingBottom: 110, gap: spacing.md }}>
+              <GlassCard glow tintAlpha={0.34} contentStyle={{ padding: spacing.lg, gap: spacing.md }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: hexToRgba(colors.primary, 0.16), alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="calendar" size={22} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.title, { color: colors.textPrimary }]}>Schedule a call</Text>
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>Set a time. Everyone joins when ready.</Text>
+                  </View>
+                </View>
+                <TextInput value={scheduleTitle} onChangeText={setScheduleTitle} placeholder="Call title (optional)" placeholderTextColor={colors.textSecondary}
+                  maxLength={80} style={{ minHeight: 48, borderRadius: 13, paddingHorizontal: spacing.md, color: colors.textPrimary, backgroundColor: hexToRgba(colors.primary, 0.07), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.18) }} />
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  {['audio', 'video'].map((kind) => {
+                    const selected = scheduleCallType === kind;
+                    return <TouchableOpacity key={kind} onPress={() => setScheduleCallType(kind)} accessibilityRole="radio" accessibilityLabel={kind === 'audio' ? 'Schedule audio call' : 'Schedule video call'} accessibilityState={{ checked: selected }}
+                      style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: selected ? colors.primary : hexToRgba(colors.primary, 0.2), backgroundColor: selected ? hexToRgba(colors.primary, 0.16) : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+                      <Ionicons name={kind === 'audio' ? 'call-outline' : 'videocam-outline'} size={17} color={selected ? colors.primary : colors.textSecondary} />
+                      <Text style={[typography.bodyStrong, { color: selected ? colors.primary : colors.textSecondary }]}>{kind === 'audio' ? 'Audio' : 'Video'}</Text>
+                    </TouchableOpacity>;
+                  })}
+                </View>
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.small, { color: colors.textSecondary, marginBottom: 6 }]}>Date</Text>
+                    <TextInput value={scheduleDate} onChangeText={setScheduleDate} placeholder="YYYY-MM-DD" placeholderTextColor={colors.textSecondary}
+                      keyboardType="numbers-and-punctuation" style={{ minHeight: 46, borderRadius: 12, paddingHorizontal: spacing.sm, color: colors.textPrimary, backgroundColor: hexToRgba(colors.primary, 0.07), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.18) }} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.small, { color: colors.textSecondary, marginBottom: 6 }]}>Start time</Text>
+                    <TextInput value={scheduleTime} onChangeText={setScheduleTime} placeholder="HH:mm" placeholderTextColor={colors.textSecondary}
+                      keyboardType="numbers-and-punctuation" style={{ minHeight: 46, borderRadius: 12, paddingHorizontal: spacing.sm, color: colors.textPrimary, backgroundColor: hexToRgba(colors.primary, 0.07), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.18) }} />
+                  </View>
+                </View>
+                <Text style={[typography.small, { color: colors.textSecondary }]}>Your device time zone: {deviceTimeZone()}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Duration</Text>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {[30, 60, 90].map((minutes) => <TouchableOpacity key={minutes} onPress={() => setScheduleDuration(minutes)} accessibilityRole="radio" accessibilityLabel={minutes + ' minute call duration'} accessibilityState={{ checked: scheduleDuration === minutes }}
+                      style={{ minWidth: 48, minHeight: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: scheduleDuration === minutes ? hexToRgba(colors.primary, 0.2) : hexToRgba(colors.primary, 0.06), borderWidth: 1, borderColor: scheduleDuration === minutes ? colors.primary : 'transparent' }}>
+                      <Text style={[typography.small, { color: scheduleDuration === minutes ? colors.primary : colors.textSecondary, fontWeight: '700' }]}>{minutes}m</Text>
+                    </TouchableOpacity>)}
+                  </View>
+                </View>
+                <View style={{ gap: spacing.xs }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Invite people <Text style={{ color: colors.textSecondary }}>({selectedInviteeIds.length}/30)</Text></Text>
+                  <TextInput value={scheduleSearch} onChangeText={setScheduleSearch} placeholder="Search your existing connections" placeholderTextColor={colors.textSecondary}
+                    style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: spacing.md, color: colors.textPrimary, backgroundColor: hexToRgba(colors.primary, 0.07), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.18) }} />
+                  {visibleScheduleContacts.slice(0, 8).map((contact) => {
+                    const selected = selectedInviteeIds.includes(contact.id);
+                    return <TouchableOpacity key={contact.id} onPress={() => toggleScheduleInvitee(contact.id)} accessibilityRole="checkbox" accessibilityLabel={'Invite ' + (contact.name || contact.username || 'member')} accessibilityState={{ checked: selected }}
+                      style={{ minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: selected ? hexToRgba(colors.primary, 0.12) : 'transparent' }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{contact.name || contact.username || 'ZannyChat member'}</Text>
+                        {contact.username ? <Text style={[typography.small, { color: colors.textSecondary }]}>@{contact.username}</Text> : null}
+                      </View>
+                      <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={21} color={selected ? colors.primary : colors.textSecondary} />
+                    </TouchableOpacity>;
+                  })}
+                  {scheduleLoading && !scheduleContacts.length ? <ActivityIndicator color={colors.primary} /> : !scheduleLoading && !visibleScheduleContacts.length ? <Text style={[typography.small, { color: colors.textSecondary }]}>No matching existing connections. Invitees must be in your contact directory and allow calls.</Text> : null}
+                </View>
+                <TouchableOpacity onPress={submitScheduledCall} disabled={creatingSchedule} accessibilityRole="button" accessibilityLabel="Create scheduled call"
+                  style={{ minHeight: 50, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm, opacity: creatingSchedule ? 0.65 : 1 }}>
+                  {creatingSchedule ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="calendar-outline" size={18} color="#FFFFFF" />}
+                  <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{creatingSchedule ? 'Scheduling…' : 'Schedule call'}</Text>
+                </TouchableOpacity>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Invitations and reminders are sent as push notifications. No automatic calls.</Text>
+              </GlassCard>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Upcoming calls</Text>
+                <TouchableOpacity onPress={loadScheduleData} accessibilityRole="button" accessibilityLabel="Refresh scheduled calls">
+                  <Ionicons name="refresh" size={18} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+              {scheduleError ? <Text style={[typography.small, { color: colors.danger || colors.primary }]}>{scheduleError}</Text> : null}
+              {scheduleLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
+              {!scheduleLoading && !scheduledCalls.length ? <GlassCard contentStyle={{ padding: spacing.lg, alignItems: 'center', gap: spacing.xs }}>
+                <Ionicons name="calendar-clear-outline" size={28} color={colors.textSecondary} />
+                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Nothing scheduled yet</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Your upcoming calls and invitations will appear here.</Text>
+              </GlassCard> : null}
+              {scheduledCalls.map((call) => (
+                <GlassCard key={call.id} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: hexToRgba(colors.primary, 0.14), alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={call.callType === 'video' ? 'videocam-outline' : 'call-outline'} size={19} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{call.title}</Text>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{formatScheduledTime(call)}</Text>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{call.callType === 'video' ? 'Video' : 'Audio'} · {call.invitees?.length || 0} invitees · {call.durationMinutes} min</Text>
+                    </View>
+                    <Text style={[typography.small, { color: call.myStatus === 'invited' ? colors.accent || colors.primary : colors.textSecondary, fontWeight: '700' }]}>{call.myStatus === 'organizer' ? 'Host' : call.myStatus === 'invited' ? 'Invited' : call.myStatus === 'accepted' ? 'Accepted' : 'Declined'}</Text>
+                  </View>
+                  {call.myStatus === 'invited' ? <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <TouchableOpacity onPress={() => respondScheduledCall(call, 'accepted')} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Accept invitation to ' + call.title} style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={[typography.small, { color: '#FFFFFF', fontWeight: '700' }]}>Accept</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => respondScheduledCall(call, 'declined')} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Decline invitation to ' + call.title} style={{ flex: 1, minHeight: 40, borderRadius: 11, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.3), alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>Decline</Text>
+                    </TouchableOpacity>
+                  </View> : call.myStatus === 'organizer' ? <TouchableOpacity onPress={() => removeScheduledCall(call)} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Cancel scheduled call ' + call.title} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing.md, minHeight: 36, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: hexToRgba(colors.danger || colors.primary, 0.3) }}>
+                    <Text style={[typography.small, { color: colors.danger || colors.primary, fontWeight: '700' }]}>Cancel call</Text>
+                  </TouchableOpacity> : null}
+                </GlassCard>
+              ))}
+            </ScrollView>
           ) : (
-            <GlassCard glow tintAlpha={0.34} contentStyle={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }}>
-              <Ionicons name="keypad-outline" size={38} color={colors.primary} />
-              <Text style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}>Connect by ZannyChat ID</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>A secure contact lookup keypad is planned here. External phone-number dialling is not supported by the current ZannyChat call service, so this screen will not pretend to place external calls.</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('NewChat', { directoryFilter: 'all', callType: null })} accessibilityRole="button" accessibilityLabel="Find a ZannyChat contact" style={{ minHeight: 48, paddingHorizontal: spacing.lg, borderRadius: radii.lg || 16, backgroundColor: hexToRgba(colors.primary, 0.15), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.3), alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
-                <Ionicons name="search" size={18} color={colors.primary} />
-                <Text style={[typography.bodyStrong, { color: colors.primary }]}>Find a ZannyChat contact</Text>
-              </TouchableOpacity>
-            </GlassCard>
+<ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', padding: spacing.md, paddingBottom: 110, gap: spacing.md }}>
+              <GlassCard glow tintAlpha={0.34} contentStyle={{ padding: spacing.lg, alignItems: 'center', gap: spacing.md }}>
+                <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: hexToRgba(colors.primary, 0.16), alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="keypad-outline" size={26} color={colors.primary} />
+                </View>
+                <Text style={[typography.title, { color: colors.textPrimary }]}>Connect by ZannyChat ID</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Find a member by their public ZannyChat ID or username. Only profiles visible to you can appear.</Text>
+                <TextInput value={keypadValue} onChangeText={(value) => setKeypadValue(value.slice(0, 40))}
+                  placeholder="Enter ZannyChat ID or username" placeholderTextColor={colors.textSecondary} autoCapitalize="none" autoCorrect={false}
+                  accessibilityLabel="ZannyChat ID or username" style={{ width: '100%', minHeight: 52, borderRadius: 14, paddingHorizontal: spacing.md, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', letterSpacing: 1, backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.25) }} />
+                <View style={{ width: '100%', maxWidth: 270, gap: spacing.sm }}>
+                  {['1,2,3', '4,5,6', '7,8,9'].map((row) => <View key={row} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    {row.split(',').map((digit) => <TouchableOpacity key={digit} onPress={() => appendKeypadDigit(digit)} accessibilityRole="button" accessibilityLabel={'Enter ' + digit}
+                      style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
+                      <Text style={[typography.title, { color: colors.textPrimary }]}>{digit}</Text>
+                    </TouchableOpacity>)}
+                  </View>)}
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <View style={{ flex: 1 }} />
+                    <TouchableOpacity onPress={() => appendKeypadDigit('0')} accessibilityRole="button" accessibilityLabel="Enter zero"
+                      style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
+                      <Text style={[typography.title, { color: colors.textPrimary }]}>0</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={deleteKeypadDigit} accessibilityRole="button" accessibilityLabel="Delete last character"
+                      style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
+                      <Ionicons name="backspace-outline" size={21} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                {keypadError ? <Text style={[typography.small, { color: colors.danger || colors.primary }]}>{keypadError}</Text> : null}
+                <TouchableOpacity onPress={lookupZannyChatId} disabled={keypadLoading || keypadValue.trim().length < 2} accessibilityRole="button" accessibilityLabel="Search ZannyChat ID"
+                  style={{ width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, opacity: keypadLoading || keypadValue.trim().length < 2 ? 0.55 : 1 }}>
+                  {keypadLoading ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="search" size={18} color="#FFFFFF" />}
+                  <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{keypadLoading ? 'Searching…' : 'Find ZannyChat ID'}</Text>
+                </TouchableOpacity>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>External phone-number dialling is not supported. Calls use your existing secure ZannyChat audio/video flow.</Text>
+              </GlassCard>
+              {keypadResults.map((profile) => (
+                <GlassCard key={profile.id} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: hexToRgba(colors.primary, 0.16), alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={[typography.bodyStrong, { color: colors.primary }]}>{String(profile.name || profile.username || 'Z').slice(0, 1).toUpperCase()}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{profile.name || profile.username || 'ZannyChat member'}</Text>
+                      {profile.username ? <Text style={[typography.small, { color: colors.textSecondary }]}>@{profile.username}</Text> : null}
+                    </View>
+                    <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || colors.primary} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <TouchableOpacity onPress={() => navigation.navigate('NewChat', { callType: 'audio', directoryFilter: 'all', targetUserId: profile.id })} accessibilityRole="button" accessibilityLabel={'Audio call ' + (profile.username || profile.name)}
+                      style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: hexToRgba(colors.primary, 0.15), alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+                      <Ionicons name="call-outline" size={16} color={colors.primary} /><Text style={[typography.small, { color: colors.primary, fontWeight: '700' }]}>Audio</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => navigation.navigate('NewChat', { callType: 'video', directoryFilter: 'all', targetUserId: profile.id })} accessibilityRole="button" accessibilityLabel={'Video call ' + (profile.username || profile.name)}
+                      style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: hexToRgba(colors.accent || colors.primary, 0.15), alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+                      <Ionicons name="videocam-outline" size={16} color={colors.accent || colors.primary} /><Text style={[typography.small, { color: colors.accent || colors.primary, fontWeight: '700' }]}>Video</Text>
+                    </TouchableOpacity>
+                  </View>
+                </GlassCard>
+              ))}
+              {!keypadLoading && keypadValue.trim().length >= 2 && !keypadError && !keypadResults.length ? <GlassCard contentStyle={{ padding: spacing.md, alignItems: 'center' }}>
+                <Text style={[typography.small, { color: colors.textSecondary }]}>No visible ZannyChat profile matched that ID.</Text>
+              </GlassCard> : null}
+            </ScrollView>
           )}
         </View>
       )}

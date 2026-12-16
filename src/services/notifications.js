@@ -303,13 +303,16 @@ export function subscribeToNotificationTaps(navigationRef) {
     const liveStreamId = typeof data.streamId === 'string' ? data.streamId : null;
     const supportCaseId = data.type === 'support_reply' && typeof data.caseId === 'string' ? data.caseId : null;
     const statusActivityId = ['status_reply', 'status_reaction'].includes(data.type) && typeof data.statusId === 'string' ? data.statusId : null;
+    const scheduledCallType = ['scheduled_call_invite', 'scheduled_call_reminder', 'scheduled_call_cancelled', 'scheduled_call_response'].includes(data.type) ? data.type : null;
+    const scheduledCallId = scheduledCallType && typeof data.scheduledCallId === 'string' ? data.scheduledCallId : null;
     const supportNotificationId = supportCaseId && typeof data.messageId === 'string' ? data.messageId : supportCaseId;
     const actionIdentifier = response.actionIdentifier;
     const key = callId ? `call:${callId}:${actionIdentifier}`
       : groupCallId ? `group-call:${groupCallId}`
         : supportCaseId ? `support:${supportNotificationId}`
           : statusActivityId ? `status:${data.type}:${statusActivityId}`
-            : conversationId ? `chat:${conversationId}`
+            : scheduledCallId ? `scheduled-call:${scheduledCallId}:${scheduledCallType}`
+              : conversationId ? `chat:${conversationId}`
             : liveType ? `live:${liveType}:${data.eventId || data.replayId || liveStreamId || data.creatorId || data.followerId || 'hub'}`
               : null;
     if (!key || handled.has(key)) return;
@@ -334,6 +337,10 @@ export function subscribeToNotificationTaps(navigationRef) {
     }
     if (groupCallId) {
       navigationRef.navigate('GroupCall', { roomId: groupCallId, conversationId, conversationName: 'Group call', callType });
+      return;
+    }
+    if (scheduledCallId) {
+      navigationRef.navigate('Main', { screen: 'Calls', params: { initialSection: 'schedule', scheduledCallId } });
       return;
     }
     if (liveType) {
