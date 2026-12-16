@@ -142,3 +142,9 @@ test('premium calls screen exposes four accessible sections without claiming una
   assert.ok(callsScreen.includes('External phone-number dialling is not supported'));
   assert.ok(callsScreen.includes("directoryFilter: 'favorites'"));
 });
+
+test('favourites is a first-class Calls section and opens the existing private directory', () => {
+  assert.ok(callsScreen.includes("onPress={() => setActiveSection(section.key)}"));
+  assert.ok(callsScreen.includes('Your favourite people'));
+  assert.ok(callsScreen.includes('Open favourite contacts'));
+});
