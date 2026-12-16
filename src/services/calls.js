@@ -269,3 +269,8 @@ export async function cancelScheduledCall(scheduleId) {
   if (!scheduleId) throw new Error('Invalid scheduled call.');
   return backendFetch(`/calls/scheduled/${encodeURIComponent(scheduleId)}`, { method: 'DELETE' });
 }
+
+export async function startScheduledCall(scheduleId) {
+  if (!scheduleId) throw new Error('Invalid scheduled call.');
+  return backendFetch(`/calls/scheduled/${encodeURIComponent(scheduleId)}/start`, { method: 'POST' });
+}

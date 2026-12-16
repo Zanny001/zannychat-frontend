@@ -7,7 +7,7 @@ import Header from '../components/Header';
 import Avatar from '../components/Avatar';
 import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
-import { getCallUserId, hideCallHistory, listCallHistory, listScheduledCalls, createScheduledCall, respondToScheduledCall, cancelScheduledCall } from '../services/calls';
+import { getCallUserId, hideCallHistory, listCallHistory, listScheduledCalls, createScheduledCall, respondToScheduledCall, cancelScheduledCall, startScheduledCall } from '../services/calls';
 import { fetchContacts, searchPublicProfiles } from '../services/api';
 import { getCallHistoryLabel } from '../utils/callHistory';
 import { hexToRgba } from '../utils/color';
@@ -180,6 +180,24 @@ export default function CallHistoryScreen({ navigation, route }) {
     catch (e) { showAppAlert('Invitation update failed', e?.message || 'Please try again.'); }
     finally { setScheduleActionId(null); }
   };
+  const enterScheduledCall = async (call) => {
+    if (!call?.id || !['organizer', 'accepted'].includes(call.myStatus)) return;
+    setScheduleActionId(call.id);
+    try {
+      const result = await startScheduledCall(call.id);
+      if (!result?.conversationId) throw new Error('The shared call room could not be prepared.');
+      navigation.navigate('GroupCall', {
+        conversationId: result.conversationId,
+        conversationName: result.conversationName || call.title || 'Scheduled call',
+        callType: result.callType || call.callType,
+      });
+    } catch (error) {
+      showAppAlert('Could not enter scheduled call', error?.message || 'The call may not be ready yet. Refresh and try again.');
+    } finally {
+      setScheduleActionId(null);
+    }
+  };
+
   const removeScheduledCall = async (call) => {
     const confirmed = await confirmAction({ title: 'Cancel scheduled call?', message: 'Invitees will be notified and pending reminders will stop.', confirmText: 'Cancel call' });
     if (!confirmed) return;
@@ -525,6 +543,22 @@ export default function CallHistoryScreen({ navigation, route }) {
                     </View>
                     <Text style={[typography.small, { color: call.myStatus === 'invited' ? colors.accent || colors.primary : colors.textSecondary, fontWeight: '700' }]}>{call.myStatus === 'organizer' ? 'Host' : call.myStatus === 'invited' ? 'Invited' : call.myStatus === 'accepted' ? 'Accepted' : 'Declined'}</Text>
                   </View>
+                  {(() => {
+                    const hasAcceptedInvitee = (call.invitees || []).some((invitee) => invitee.status === 'accepted');
+                    const startsAt = Date.parse(call.startsAt);
+                    const startWindowOpen = Number.isFinite(startsAt)
+                      && Date.now() >= startsAt - 15 * 60 * 1000
+                      && Date.now() <= startsAt + (Number(call.durationMinutes) || 60) * 60 * 1000;
+                    const canEnter = ['organizer', 'accepted'].includes(call.myStatus) && hasAcceptedInvitee && startWindowOpen;
+                    return canEnter ? (
+                      <TouchableOpacity onPress={() => enterScheduledCall(call)} disabled={scheduleActionId === call.id}
+                        accessibilityRole="button" accessibilityLabel={(call.myStatus === 'organizer' ? 'Start' : 'Join') + ' scheduled call ' + call.title}
+                        style={{ minHeight: 46, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
+                        {scheduleActionId === call.id ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="enter-outline" size={18} color="#FFFFFF" />}
+                        <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{call.myStatus === 'organizer' ? 'Start call' : 'Join call'}</Text>
+                      </TouchableOpacity>
+                    ) : null;
+                  })()}
                   {call.myStatus === 'invited' ? <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                     <TouchableOpacity onPress={() => respondScheduledCall(call, 'accepted')} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Accept invitation to ' + call.title} style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={[typography.small, { color: '#FFFFFF', fontWeight: '700' }]}>Accept</Text>
