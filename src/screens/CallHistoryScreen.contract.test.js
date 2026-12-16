@@ -47,10 +47,10 @@ test('upgraded one-to-one calls appear only once as conference history', () => {
 
 test('call history uses a virtualized list with stable direct and group call keys', () => {
   assert.ok(callsScreen.includes('<FlatList'));
-  assert.ok(callsScreen.includes('data={filteredCalls}'));
+  assert.ok(callsScreen.includes('data={groupedHistoryRows}'));
   assert.ok(callsScreen.includes('keyExtractor='));
   assert.ok(callsScreen.includes('renderItem='));
-  assert.ok(!callsScreen.includes('calls.map('));
+  assert.ok(!callsScreen.includes('filteredCalls.map('));
 });
 
 test('quick-connect cards use a more compact premium footprint', () => {
@@ -86,7 +86,7 @@ test('call history supports accessible contact-name search and a one-tap clear a
   assert.ok(callsScreen.includes('Search call history by contact name'));
   assert.ok(callsScreen.includes('String(item.participantName || \'\').toLowerCase().includes(query)'));
   assert.ok(callsScreen.includes('accessibilityLabel="Clear call history search"'));
-  assert.ok(callsScreen.includes('data={filteredCalls}'));
+  assert.ok(callsScreen.includes('data={groupedHistoryRows}'));
 });
 
 test('call history adds a dedicated group-call filter without changing direct call filters', () => {
@@ -180,4 +180,22 @@ test('Keypad performs privacy-aware ZannyChat profile lookup and starts only in-
 test('scheduled-call notification navigation opens and consumes the Schedule tab route params', () => {
   assert.ok(callsScreen.includes("route?.params?.initialSection === 'schedule'"));
   assert.ok(callsScreen.includes("navigation.setParams({ initialSection: undefined, scheduledCallId: undefined })"));
+});
+
+
+test('call history groups records by local date and opens a detailed call summary', () => {
+  assert.ok(callsScreen.includes('function groupCallHistoryRows(rows)'));
+  assert.ok(callsScreen.includes("'Today'"));
+  assert.ok(callsScreen.includes("'Yesterday'"));
+  assert.ok(callsScreen.includes("'Previous 7 days'"));
+  assert.ok(callsScreen.includes("'Earlier'"));
+  assert.ok(callsScreen.includes("<Modal visible={Boolean(selectedCall)}"));
+  assert.ok(callsScreen.includes("onPress={() => setSelectedCall(item)}"));
+  assert.ok(callsScreen.includes('Connection summary'));
+  assert.ok(callsScreen.includes('Date and time'));
+});
+
+test('group callback refuses to navigate without a conversation id', () => {
+  assert.ok(callsScreen.includes("if (!item.conversation_id)"));
+  assert.ok(callsScreen.includes("showAppAlert('Group conversation unavailable'"));
 });
