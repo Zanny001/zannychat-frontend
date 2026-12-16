@@ -448,7 +448,7 @@ export default function CallHistoryScreen({ navigation }) {
                   {creatingSchedule ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="calendar-outline" size={18} color="#FFFFFF" />}
                   <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{creatingSchedule ? 'Scheduling…' : 'Schedule call'}</Text>
                 </TouchableOpacity>
-                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Invitations and reminders are sent in-app. No automatic calls.</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Invitations and reminders are sent as push notifications. No automatic calls.</Text>
               </GlassCard>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Upcoming calls</Text>
