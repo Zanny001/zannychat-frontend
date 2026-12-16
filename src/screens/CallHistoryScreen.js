@@ -568,7 +568,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                     <TouchableOpacity onPress={() => respondScheduledCall(call, 'declined')} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Decline invitation to ' + call.title} style={{ flex: 1, minHeight: 40, borderRadius: 11, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.3), alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>Decline</Text>
                     </TouchableOpacity>
-                  </View> : call.myStatus === 'organizer' ? <TouchableOpacity onPress={() => removeScheduledCall(call)} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Cancel scheduled call ' + call.title} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing.md, minHeight: 36, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: hexToRgba(colors.danger || colors.primary, 0.3) }}>
+                  </View> : call.myStatus === 'organizer' && !call.startedAt ? <TouchableOpacity onPress={() => removeScheduledCall(call)} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Cancel scheduled call ' + call.title} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing.md, minHeight: 36, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: hexToRgba(colors.danger || colors.primary, 0.3) }}>
                     <Text style={[typography.small, { color: colors.danger || colors.primary, fontWeight: '700' }]}>Cancel call</Text>
                   </TouchableOpacity> : null}
                 </GlassCard>
