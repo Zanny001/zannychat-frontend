@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,34 @@ function formatDuration(seconds) {
   return minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
 }
 
+function groupCallHistoryRows(rows) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const groups = [];
+  const byLabel = new Map();
+  for (const call of rows) {
+    const date = new Date(call.created_at);
+    const day = new Date(date);
+    day.setHours(0, 0, 0, 0);
+    const difference = Number.isFinite(day.getTime()) ? Math.round((today.getTime() - day.getTime()) / 86400000) : 8;
+    const label = difference === 0 ? 'Today' : difference === 1 ? 'Yesterday' : difference >= 2 && difference <= 7 ? 'Previous 7 days' : 'Earlier';
+    if (!byLabel.has(label)) {
+      const group = { label, calls: [] };
+      byLabel.set(label, group);
+      groups.push(group);
+    }
+    byLabel.get(label).calls.push(call);
+  }
+  return groups.flatMap((group) => [
+    { id: 'history-group:' + group.label, kind: 'header', title: group.label },
+    ...group.calls.map((call) => ({
+      id: 'history-call:' + (call.isGroupCall ? 'group:' : 'direct:') + call.id,
+      kind: 'call',
+      call,
+    })),
+  ]);
+}
+
 function deviceTimeZone() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) { return 'UTC'; }
 }
@@ -42,6 +70,7 @@ export default function CallHistoryScreen({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [deletingCallId, setDeletingCallId] = useState(null);
+  const [selectedCall, setSelectedCall] = useState(null);
   const [scheduledCalls, setScheduledCalls] = useState([]);
   const [scheduleContacts, setScheduleContacts] = useState([]);
   const [scheduleLoading, setScheduleLoading] = useState(false);
@@ -183,6 +212,7 @@ export default function CallHistoryScreen({ navigation, route }) {
     if (historyFilter === 'group') return Boolean(item.isGroupCall);
     return true;
   });
+  const groupedHistoryRows = groupCallHistoryRows(filteredCalls);
 
   const removeCall = async (item) => {
     const confirmed = await confirmAction({
@@ -203,12 +233,17 @@ export default function CallHistoryScreen({ navigation, route }) {
   };
 
   const redialCall = (item, peerId, callType) => {
+    setSelectedCall(null);
     if (item.isGroupCall) {
-      navigation.navigate('GroupCall', {
-        conversationId: item.conversation_id,
-        conversationName: item.participantName || 'Group',
-        callType,
-      });
+      if (!item.conversation_id) {
+        showAppAlert('Group conversation unavailable', 'This history record no longer links to its group conversation.');
+        return;
+      }
+      try {
+        navigation.navigate('GroupCall', { conversationId: item.conversation_id, conversationName: item.participantName || 'Group', callType });
+      } catch (error) {
+        showAppAlert('Could not open group call', error?.message || 'Please open the group conversation and try again.');
+      }
       return;
     }
     if (!peerId) {
@@ -250,8 +285,8 @@ export default function CallHistoryScreen({ navigation, route }) {
       </View>
       {activeSection === 'call' ? <FlatList
         style={{ flex: 1, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}
-        data={filteredCalls}
-        keyExtractor={(item) => `${item.isGroupCall ? 'group' : 'direct'}:${item.id}`}
+        data={groupedHistoryRows}
+        keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}
         maxToRenderPerBatch={12}
@@ -331,7 +366,9 @@ export default function CallHistoryScreen({ navigation, route }) {
             })}
           </View>
           {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}</View></View>}
-        renderItem={({ item }) => {
+        renderItem={({ item: row }) => {
+          if (row.kind === 'header') return <Text style={[typography.small, { color: colors.textSecondary, fontWeight: '800', letterSpacing: 1.1, paddingHorizontal: spacing.xs, paddingTop: spacing.xs }]}>{row.title}</Text>;
+          const item = row.call;
           const missed = isMissedCall(item);
             const peerUserId = item.direction === 'incoming' ? item.caller_id : item.callee_id;
             const label = getCallHistoryLabel(item, userId);
@@ -341,15 +378,17 @@ export default function CallHistoryScreen({ navigation, route }) {
             return (
               <GlassCard key={item.id} tintAlpha={0.28} noPadding>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm }}>
-                  <Avatar name={item.participantName} color={item.avatarColor || colors.primary} imageUrl={item.participantAvatarUrl} size={50} />
-                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                    <Text style={[typography.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>{item.participantName || 'ZannyChat contact'}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                      <Ionicons name={isVideo ? 'videocam-outline' : 'call-outline'} size={14} color={callAccent} />
-                      <Text style={[typography.caption, { color: callAccent, flexShrink: 1 }]} numberOfLines={1}>{label} · {kind}</Text>
+                  <TouchableOpacity onPress={() => setSelectedCall(item)} accessibilityRole="button" accessibilityLabel={'View call details with ' + (item.participantName || 'contact')} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <Avatar name={item.participantName} color={item.avatarColor || colors.primary} imageUrl={item.participantAvatarUrl} size={50} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                      <Text style={[typography.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>{item.participantName || 'ZannyChat contact'}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                        <Ionicons name={isVideo ? 'videocam-outline' : 'call-outline'} size={14} color={callAccent} />
+                        <Text style={[typography.caption, { color: callAccent, flexShrink: 1 }]} numberOfLines={1}>{label} · {kind}</Text>
+                      </View>
+                      <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={1}>{formatDate(item.created_at)}{item.durationSeconds ? ` · ${formatDuration(item.durationSeconds)}` : ''}</Text>
                     </View>
-                    <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={1}>{formatDate(item.created_at)}{item.durationSeconds ? ` · ${formatDuration(item.durationSeconds)}` : ''}</Text>
-                  </View>
+                  </TouchableOpacity>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <TouchableOpacity onPress={() => redialCall(item, peerUserId, 'audio')} accessibilityRole="button" accessibilityLabel={'Call ' + (item.participantName || 'contact') + ' again'} style={{ width: 48, height: 48, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.13) }}>
                       <Ionicons name="call" size={17} color={colors.primary} />
@@ -567,6 +606,57 @@ export default function CallHistoryScreen({ navigation, route }) {
           )}
         </View>
       )}
+      <Modal visible={Boolean(selectedCall)} transparent animationType="fade" onRequestClose={() => setSelectedCall(null)}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md, backgroundColor: 'rgba(3, 6, 22, 0.76)' }}>
+          {selectedCall ? (
+            <GlassCard glow tintAlpha={0.42} contentStyle={{ padding: spacing.lg, gap: spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[typography.small, { color: colors.primary, fontWeight: '800', letterSpacing: 1.1 }]}>CALL DETAILS</Text>
+                  <Text style={[typography.title, { color: colors.textPrimary }]}>Connection summary</Text>
+                </View>
+                <TouchableOpacity onPress={() => setSelectedCall(null)} accessibilityRole="button" accessibilityLabel="Close call details" style={{ width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.12) }}>
+                  <Ionicons name="close" size={21} color={colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <Avatar name={selectedCall.participantName} color={selectedCall.avatarColor || colors.primary} imageUrl={selectedCall.participantAvatarUrl} size={54} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{selectedCall.participantName || 'ZannyChat contact'}</Text>
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>{getCallHistoryLabel(selectedCall, userId)}</Text>
+                </View>
+              </View>
+              <View style={{ borderRadius: 15, backgroundColor: hexToRgba(colors.primary, 0.07), padding: spacing.md, gap: spacing.sm }}>
+                {[
+                  ['Call type', selectedCall.isGroupCall ? 'Group call' : selectedCall.call_type === 'video' ? 'Video call' : 'Audio call'],
+                  ['Direction', selectedCall.direction === 'incoming' ? 'Incoming' : 'Outgoing'],
+                  ['Date and time', formatDate(selectedCall.created_at)],
+                  ['Duration', formatDuration(selectedCall.durationSeconds) || 'Not connected'],
+                  ['Outcome', isMissedCall(selectedCall) ? 'Missed' : selectedCall.status === 'declined' ? 'Declined' : selectedCall.status === 'ringing' ? 'Unanswered' : 'Completed'],
+                ].map(([label, value]) => (
+                  <View key={label} style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md }}>
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>{label}</Text>
+                    <Text style={[typography.small, { color: colors.textPrimary, fontWeight: '700', textAlign: 'right', flex: 1 }]}>{value}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <TouchableOpacity onPress={() => redialCall(selectedCall, selectedCall.direction === 'incoming' ? selectedCall.caller_id : selectedCall.callee_id, 'audio')} accessibilityRole="button" accessibilityLabel="Call this contact again" style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: hexToRgba(colors.primary, 0.16) }}>
+                  <Ionicons name="call" size={17} color={colors.primary} />
+                  <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>Call back</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => redialCall(selectedCall, selectedCall.direction === 'incoming' ? selectedCall.caller_id : selectedCall.callee_id, 'video')} accessibilityRole="button" accessibilityLabel="Video call this contact again" style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: hexToRgba(colors.accent || colors.primary, 0.16) }}>
+                  <Ionicons name="videocam" size={17} color={colors.accent || colors.primary} />
+                  <Text style={[typography.small, { color: colors.accent || colors.primary, fontWeight: '800' }]}>Video</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity onPress={() => removeCall(selectedCall)} accessibilityRole="button" accessibilityLabel="Delete this call record" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={[typography.small, { color: colors.danger, fontWeight: '700' }]}>Delete call record</Text>
+              </TouchableOpacity>
+            </GlassCard>
+          ) : null}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
