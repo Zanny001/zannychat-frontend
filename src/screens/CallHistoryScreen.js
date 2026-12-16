@@ -139,7 +139,7 @@ export default function CallHistoryScreen({ navigation }) {
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', marginHorizontal: spacing.md, marginTop: spacing.xs, marginBottom: spacing.sm, padding: 4, borderRadius: radii.lg || 18, backgroundColor: hexToRgba(colors.primary, 0.075), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16), gap: 3 }}>
         {sections.map((section) => {
           const selected = activeSection === section.key;
-          return <TouchableOpacity key={section.key} onPress={() => { if (section.key === 'favorites') { openFavorites(); return; } setActiveSection(section.key); }} activeOpacity={0.82} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={`${section.label} calls section`} style={{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: selected ? hexToRgba(colors.primary, 0.2) : 'transparent', borderWidth: selected ? 1 : 0, borderColor: hexToRgba(colors.primary, 0.32) }}>
+          return <TouchableOpacity key={section.key} onPress={() => setActiveSection(section.key)} activeOpacity={0.82} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={`${section.label} calls section`} style={{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: selected ? hexToRgba(colors.primary, 0.2) : 'transparent', borderWidth: selected ? 1 : 0, borderColor: hexToRgba(colors.primary, 0.32) }}>
             <Ionicons name={section.icon} size={17} color={selected ? colors.primary : colors.textSecondary} />
             <Text numberOfLines={1} style={[typography.small, { color: selected ? colors.primary : colors.textSecondary, fontWeight: selected ? '700' : '500', fontSize: 10 }]}>{section.label}</Text>
           </TouchableOpacity>;
@@ -274,7 +274,17 @@ export default function CallHistoryScreen({ navigation }) {
         </View>}
       /> : (
         <View style={{ flex: 1, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', padding: spacing.md }}>
-          {activeSection === 'schedule' ? (
+          {activeSection === 'favorites' ? (
+            <GlassCard glow tintAlpha={0.36} contentStyle={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }}>
+              <Ionicons name="star" size={38} color={colors.gold || colors.primary} />
+              <Text style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}>Your favourite people</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>Keep your closest connections within reach. Your account-scoped favourites and their audio/video call actions are ready in your contact directory.</Text>
+              <TouchableOpacity onPress={openFavorites} accessibilityRole="button" accessibilityLabel="Open favourite contacts" style={{ minHeight: 48, paddingHorizontal: spacing.lg, borderRadius: radii.lg || 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
+                <Ionicons name="people-outline" size={18} color="#FFFFFF" />
+                <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>Open favourite contacts</Text>
+              </TouchableOpacity>
+            </GlassCard>
+          ) : activeSection === 'schedule' ? (
             <GlassCard glow tintAlpha={0.34} contentStyle={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }}>
               <Ionicons name="calendar-outline" size={38} color={colors.accent || colors.primary} />
               <Text style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}>Make time to connect</Text>
