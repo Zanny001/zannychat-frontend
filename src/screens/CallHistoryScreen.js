@@ -8,7 +8,7 @@ import Avatar from '../components/Avatar';
 import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
 import { getCallUserId, hideCallHistory, listCallHistory, listScheduledCalls, createScheduledCall, respondToScheduledCall, cancelScheduledCall } from '../services/calls';
-import { fetchContacts } from '../services/api';
+import { fetchContacts, searchPublicProfiles } from '../services/api';
 import { getCallHistoryLabel } from '../utils/callHistory';
 import { hexToRgba } from '../utils/color';
 import { confirmAction, showAppAlert } from '../utils/appDialogs';
@@ -55,6 +55,10 @@ export default function CallHistoryScreen({ navigation }) {
   const [selectedInviteeIds, setSelectedInviteeIds] = useState([]);
   const [creatingSchedule, setCreatingSchedule] = useState(false);
   const [scheduleActionId, setScheduleActionId] = useState(null);
+  const [keypadValue, setKeypadValue] = useState('');
+  const [keypadResults, setKeypadResults] = useState([]);
+  const [keypadLoading, setKeypadLoading] = useState(false);
+  const [keypadError, setKeypadError] = useState('');
   const historyRequestIdRef = useRef(0);
   const screenFocusedRef = useRef(false);
   const load = useCallback(async (refresh = false) => {
@@ -146,6 +150,17 @@ export default function CallHistoryScreen({ navigation }) {
     catch (e) { showAppAlert('Could not cancel call', e?.message || 'Please try again.'); }
     finally { setScheduleActionId(null); }
   };
+
+  const lookupZannyChatId = async () => {
+    const query = keypadValue.trim();
+    if (query.length < 2) { setKeypadError('Enter at least two characters to search.'); return; }
+    setKeypadLoading(true); setKeypadError(''); setKeypadResults([]);
+    try { setKeypadResults(await searchPublicProfiles(query, { limit: 10, offset: 0 })); }
+    catch (error) { setKeypadError(error?.message || 'ZannyChat ID lookup failed.'); }
+    finally { setKeypadLoading(false); }
+  };
+  const appendKeypadDigit = (digit) => setKeypadValue((current) => (current + digit).slice(0, 40));
+  const deleteKeypadDigit = () => setKeypadValue((current) => current.slice(0, -1));
 
   const isMissedCall = (item) => item.status === 'missed' || (item.status === 'ringing' && Number.isFinite(Date.parse(item.expires_at)) && Date.parse(item.expires_at) <= Date.now());
   const missedCount = calls.filter(isMissedCall).length;
@@ -475,15 +490,72 @@ export default function CallHistoryScreen({ navigation }) {
               ))}
             </ScrollView>
           ) : (
-            <GlassCard glow tintAlpha={0.34} contentStyle={{ alignItems: 'center', padding: spacing.xl, gap: spacing.md }}>
-              <Ionicons name="keypad-outline" size={38} color={colors.primary} />
-              <Text style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}>Connect by ZannyChat ID</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>A secure contact lookup keypad is planned here. External phone-number dialling is not supported by the current ZannyChat call service, so this screen will not pretend to place external calls.</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('NewChat', { directoryFilter: 'all', callType: null })} accessibilityRole="button" accessibilityLabel="Find a ZannyChat contact" style={{ minHeight: 48, paddingHorizontal: spacing.lg, borderRadius: radii.lg || 16, backgroundColor: hexToRgba(colors.primary, 0.15), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.3), alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm }}>
-                <Ionicons name="search" size={18} color={colors.primary} />
-                <Text style={[typography.bodyStrong, { color: colors.primary }]}>Find a ZannyChat contact</Text>
-              </TouchableOpacity>
-            </GlassCard>
+<ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', padding: spacing.md, paddingBottom: 110, gap: spacing.md }}>
+              <GlassCard glow tintAlpha={0.34} contentStyle={{ padding: spacing.lg, alignItems: 'center', gap: spacing.md }}>
+                <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: hexToRgba(colors.primary, 0.16), alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="keypad-outline" size={26} color={colors.primary} />
+                </View>
+                <Text style={[typography.title, { color: colors.textPrimary }]}>Connect by ZannyChat ID</Text>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Find a member by their public ZannyChat ID or username. Only profiles visible to you can appear.</Text>
+                <TextInput value={keypadValue} onChangeText={(value) => setKeypadValue(value.slice(0, 40))}
+                  placeholder="Enter ZannyChat ID or username" placeholderTextColor={colors.textSecondary} autoCapitalize="none" autoCorrect={false}
+                  accessibilityLabel="ZannyChat ID or username" style={{ width: '100%', minHeight: 52, borderRadius: 14, paddingHorizontal: spacing.md, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', letterSpacing: 1, backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.25) }} />
+                <View style={{ width: '100%', maxWidth: 270, gap: spacing.sm }}>
+                  {['1,2,3', '4,5,6', '7,8,9'].map((row) => <View key={row} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    {row.split(',').map((digit) => <TouchableOpacity key={digit} onPress={() => appendKeypadDigit(digit)} accessibilityRole="button" accessibilityLabel={'Enter ' + digit}
+                      style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
+                      <Text style={[typography.title, { color: colors.textPrimary }]}>{digit}</Text>
+                    </TouchableOpacity>)}
+                  </View>)}
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <View style={{ flex: 1 }} />
+                    <TouchableOpacity onPress={() => appendKeypadDigit('0')} accessibilityRole="button" accessibilityLabel="Enter zero"
+                      style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
+                      <Text style={[typography.title, { color: colors.textPrimary }]}>0</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={deleteKeypadDigit} accessibilityRole="button" accessibilityLabel="Delete last character"
+                      style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
+                      <Ionicons name="backspace-outline" size={21} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                {keypadError ? <Text style={[typography.small, { color: colors.danger || colors.primary }]}>{keypadError}</Text> : null}
+                <TouchableOpacity onPress={lookupZannyChatId} disabled={keypadLoading || keypadValue.trim().length < 2} accessibilityRole="button" accessibilityLabel="Search ZannyChat ID"
+                  style={{ width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, opacity: keypadLoading || keypadValue.trim().length < 2 ? 0.55 : 1 }}>
+                  {keypadLoading ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="search" size={18} color="#FFFFFF" />}
+                  <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{keypadLoading ? 'Searching…' : 'Find ZannyChat ID'}</Text>
+                </TouchableOpacity>
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>External phone-number dialling is not supported. Calls use your existing secure ZannyChat audio/video flow.</Text>
+              </GlassCard>
+              {keypadResults.map((profile) => (
+                <GlassCard key={profile.id} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: hexToRgba(colors.primary, 0.16), alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={[typography.bodyStrong, { color: colors.primary }]}>{String(profile.name || profile.username || 'Z').slice(0, 1).toUpperCase()}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{profile.name || profile.username || 'ZannyChat member'}</Text>
+                      {profile.username ? <Text style={[typography.small, { color: colors.textSecondary }]}>@{profile.username}</Text> : null}
+                    </View>
+                    <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || colors.primary} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <TouchableOpacity onPress={() => navigation.navigate('NewChat', { callType: 'audio', directoryFilter: 'all', targetUserId: profile.id })} accessibilityRole="button" accessibilityLabel={'Audio call ' + (profile.username || profile.name)}
+                      style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: hexToRgba(colors.primary, 0.15), alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+                      <Ionicons name="call-outline" size={16} color={colors.primary} /><Text style={[typography.small, { color: colors.primary, fontWeight: '700' }]}>Audio</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => navigation.navigate('NewChat', { callType: 'video', directoryFilter: 'all', targetUserId: profile.id })} accessibilityRole="button" accessibilityLabel={'Video call ' + (profile.username || profile.name)}
+                      style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: hexToRgba(colors.accent || colors.primary, 0.15), alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+                      <Ionicons name="videocam-outline" size={16} color={colors.accent || colors.primary} /><Text style={[typography.small, { color: colors.accent || colors.primary, fontWeight: '700' }]}>Video</Text>
+                    </TouchableOpacity>
+                  </View>
+                </GlassCard>
+              ))}
+              {!keypadLoading && keypadValue.trim().length >= 2 && !keypadError && !keypadResults.length ? <GlassCard contentStyle={{ padding: spacing.md, alignItems: 'center' }}>
+                <Text style={[typography.small, { color: colors.textSecondary }]}>No visible ZannyChat profile matched that ID.</Text>
+              </GlassCard> : null}
+            </ScrollView>
           )}
         </View>
       )}

@@ -166,3 +166,12 @@ test('Scheduled-call UI explains that notifications do not automatically dial pa
   assert.ok(callsScreen.includes("respondScheduledCall(call, 'accepted')"));
   assert.ok(callsScreen.includes('removeScheduledCall(call)'));
 });
+
+test('Keypad performs privacy-aware ZannyChat profile lookup and starts only in-app calls', () => {
+  assert.ok(callsScreen.includes('searchPublicProfiles(query, { limit: 10, offset: 0 })'));
+  assert.ok(callsScreen.includes('lookupZannyChatId'));
+  assert.ok(callsScreen.includes("targetUserId: profile.id"));
+  assert.ok(callsScreen.includes("callType: 'audio'"));
+  assert.ok(callsScreen.includes("callType: 'video'"));
+  assert.ok(callsScreen.includes('External phone-number dialling is not supported.'));
+});
