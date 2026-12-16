@@ -131,3 +131,20 @@ test('call history verifies the account identity after asynchronous data loading
   assert.ok(callsScreen.includes('if (verifiedUserId !== currentUserId) return'));
   assert.ok(callsScreen.indexOf('const verifiedUserId = await getCallUserId()') < callsScreen.indexOf('setCalls(history)'));
 });
+
+
+test('premium calls screen exposes four accessible sections without claiming unavailable services', () => {
+  for (const section of ["key: 'call'", "key: 'schedule'", "key: 'keypad'", "key: 'favorites'"]) {
+    assert.ok(callsScreen.includes(section), section);
+  }
+  assert.ok(callsScreen.includes("accessibilityRole=\"tab\""));
+  assert.ok(callsScreen.includes('Scheduling service not yet enabled'));
+  assert.ok(callsScreen.includes('External phone-number dialling is not supported'));
+  assert.ok(callsScreen.includes("directoryFilter: 'favorites'"));
+});
+
+test('favourites is a first-class Calls section and opens the existing private directory', () => {
+  assert.ok(callsScreen.includes("onPress={() => setActiveSection(section.key)}"));
+  assert.ok(callsScreen.includes('Your favourite people'));
+  assert.ok(callsScreen.includes('Open favourite contacts'));
+});
