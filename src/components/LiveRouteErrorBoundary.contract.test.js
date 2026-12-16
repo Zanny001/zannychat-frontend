@@ -31,6 +31,8 @@ test('root, call and LIVE render boundaries report safe diagnostics without bloc
   }
   assert.match(liveBoundary, /Return to LIVE Hub/);
   assert.match(callBoundary, /Return to chats/);
+  assert.match(callBoundary, /Reference unavailable/);
+  assert.match(appBoundary, /Reference unavailable/);
   assert.match(reporter, /backendFetch\('\/diagnostics\/client-error'/);
   assert.match(reporter, /Best-effort, authenticated diagnostics/);
   assert.doesNotMatch(reporter, /access_token|refresh_token|conversationId|messageContent/);
