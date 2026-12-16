@@ -108,6 +108,14 @@ export default function CallHistoryScreen({ navigation, route }) {
   }, []);
 
   useFocusEffect(useCallback(() => {
+    if (route?.params?.initialSection === 'schedule') {
+      setActiveSection('schedule');
+      navigation.setParams({ initialSection: undefined, scheduledCallId: undefined });
+    }
+    return undefined;
+  }, [navigation, route?.params?.initialSection]));
+
+  useFocusEffect(useCallback(() => {
     if (activeSection !== 'schedule') return undefined;
     loadScheduleData();
     return undefined;
@@ -397,7 +405,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                 <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                   {['audio', 'video'].map((kind) => {
                     const selected = scheduleCallType === kind;
-                    return <TouchableOpacity key={kind} onPress={() => setScheduleCallType(kind)} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+                    return <TouchableOpacity key={kind} onPress={() => setScheduleCallType(kind)} accessibilityRole="radio" accessibilityLabel={kind === 'audio' ? 'Schedule audio call' : 'Schedule video call'} accessibilityState={{ checked: selected }}
                       style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: selected ? colors.primary : hexToRgba(colors.primary, 0.2), backgroundColor: selected ? hexToRgba(colors.primary, 0.16) : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
                       <Ionicons name={kind === 'audio' ? 'call-outline' : 'videocam-outline'} size={17} color={selected ? colors.primary : colors.textSecondary} />
                       <Text style={[typography.bodyStrong, { color: selected ? colors.primary : colors.textSecondary }]}>{kind === 'audio' ? 'Audio' : 'Video'}</Text>
@@ -420,7 +428,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Duration</Text>
                   <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {[30, 60, 90].map((minutes) => <TouchableOpacity key={minutes} onPress={() => setScheduleDuration(minutes)} accessibilityRole="radio" accessibilityState={{ checked: scheduleDuration === minutes }}
+                    {[30, 60, 90].map((minutes) => <TouchableOpacity key={minutes} onPress={() => setScheduleDuration(minutes)} accessibilityRole="radio" accessibilityLabel={minutes + ' minute call duration'} accessibilityState={{ checked: scheduleDuration === minutes }}
                       style={{ minWidth: 48, minHeight: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: scheduleDuration === minutes ? hexToRgba(colors.primary, 0.2) : hexToRgba(colors.primary, 0.06), borderWidth: 1, borderColor: scheduleDuration === minutes ? colors.primary : 'transparent' }}>
                       <Text style={[typography.small, { color: scheduleDuration === minutes ? colors.primary : colors.textSecondary, fontWeight: '700' }]}>{minutes}m</Text>
                     </TouchableOpacity>)}
@@ -432,7 +440,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                     style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: spacing.md, color: colors.textPrimary, backgroundColor: hexToRgba(colors.primary, 0.07), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.18) }} />
                   {visibleScheduleContacts.slice(0, 8).map((contact) => {
                     const selected = selectedInviteeIds.includes(contact.id);
-                    return <TouchableOpacity key={contact.id} onPress={() => toggleScheduleInvitee(contact.id)} accessibilityRole="checkbox" accessibilityState={{ checked: selected }}
+                    return <TouchableOpacity key={contact.id} onPress={() => toggleScheduleInvitee(contact.id)} accessibilityRole="checkbox" accessibilityLabel={'Invite ' + (contact.name || contact.username || 'member')} accessibilityState={{ checked: selected }}
                       style={{ minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: selected ? hexToRgba(colors.primary, 0.12) : 'transparent' }}>
                       <View style={{ flex: 1 }}>
                         <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{contact.name || contact.username || 'ZannyChat member'}</Text>
@@ -477,13 +485,13 @@ export default function CallHistoryScreen({ navigation, route }) {
                     <Text style={[typography.small, { color: call.myStatus === 'invited' ? colors.accent || colors.primary : colors.textSecondary, fontWeight: '700' }]}>{call.myStatus === 'organizer' ? 'Host' : call.myStatus === 'invited' ? 'Invited' : call.myStatus === 'accepted' ? 'Accepted' : 'Declined'}</Text>
                   </View>
                   {call.myStatus === 'invited' ? <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                    <TouchableOpacity onPress={() => respondScheduledCall(call, 'accepted')} disabled={scheduleActionId === call.id} accessibilityRole="button" style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                    <TouchableOpacity onPress={() => respondScheduledCall(call, 'accepted')} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Accept invitation to ' + call.title} style={{ flex: 1, minHeight: 40, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={[typography.small, { color: '#FFFFFF', fontWeight: '700' }]}>Accept</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => respondScheduledCall(call, 'declined')} disabled={scheduleActionId === call.id} accessibilityRole="button" style={{ flex: 1, minHeight: 40, borderRadius: 11, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.3), alignItems: 'center', justifyContent: 'center' }}>
+                    <TouchableOpacity onPress={() => respondScheduledCall(call, 'declined')} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Decline invitation to ' + call.title} style={{ flex: 1, minHeight: 40, borderRadius: 11, borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.3), alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={[typography.small, { color: colors.textPrimary, fontWeight: '700' }]}>Decline</Text>
                     </TouchableOpacity>
-                  </View> : call.myStatus === 'organizer' ? <TouchableOpacity onPress={() => removeScheduledCall(call)} disabled={scheduleActionId === call.id} accessibilityRole="button" style={{ alignSelf: 'flex-end', paddingHorizontal: spacing.md, minHeight: 36, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: hexToRgba(colors.danger || colors.primary, 0.3) }}>
+                  </View> : call.myStatus === 'organizer' ? <TouchableOpacity onPress={() => removeScheduledCall(call)} disabled={scheduleActionId === call.id} accessibilityRole="button" accessibilityLabel={'Cancel scheduled call ' + call.title} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing.md, minHeight: 36, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: hexToRgba(colors.danger || colors.primary, 0.3) }}>
                     <Text style={[typography.small, { color: colors.danger || colors.primary, fontWeight: '700' }]}>Cancel call</Text>
                   </TouchableOpacity> : null}
                 </GlassCard>
