@@ -247,3 +247,25 @@ export async function getCallParticipantName(userId) {
   if (error) return 'ZannyChat contact';
   return data?.name || 'ZannyChat contact';
 }
+
+export async function listScheduledCalls() {
+  const result = await backendFetch('/calls/scheduled');
+  return Array.isArray(result?.scheduledCalls) ? result.scheduledCalls : [];
+}
+
+export async function createScheduledCall(input) {
+  if (!input || !['audio', 'video'].includes(input.callType)) throw new Error('Choose an audio or video call.');
+  return backendFetch('/calls/scheduled', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function respondToScheduledCall(scheduleId, status) {
+  if (!scheduleId || !['accepted', 'declined'].includes(status)) throw new Error('Invalid invitation response.');
+  return backendFetch(`/calls/scheduled/${encodeURIComponent(scheduleId)}/respond`, {
+    method: 'POST', body: JSON.stringify({ status }),
+  });
+}
+
+export async function cancelScheduledCall(scheduleId) {
+  if (!scheduleId) throw new Error('Invalid scheduled call.');
+  return backendFetch(`/calls/scheduled/${encodeURIComponent(scheduleId)}`, { method: 'DELETE' });
+}

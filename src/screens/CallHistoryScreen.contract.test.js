@@ -118,7 +118,7 @@ test('direct redial refuses to navigate without a valid peer identity', () => {
 
 
 test('call history resolves the signed-in viewer before rendering direction-sensitive row labels', () => {
-  assert.ok(callsScreen.includes("import { getCallUserId, hideCallHistory, listCallHistory } from '../services/calls'"));
+  assert.ok(callsScreen.includes('getCallUserId, hideCallHistory, listCallHistory'));
   assert.ok(callsScreen.includes('const [userId, setUserId] = useState(null)'));
   assert.ok(callsScreen.includes('const currentUserId = await getCallUserId()'));
   assert.ok(callsScreen.includes('setUserId(currentUserId)'));
@@ -132,13 +132,12 @@ test('call history verifies the account identity after asynchronous data loading
   assert.ok(callsScreen.indexOf('const verifiedUserId = await getCallUserId()') < callsScreen.indexOf('setCalls(history)'));
 });
 
-
 test('premium calls screen exposes four accessible sections without claiming unavailable services', () => {
   for (const section of ["key: 'call'", "key: 'schedule'", "key: 'keypad'", "key: 'favorites'"]) {
     assert.ok(callsScreen.includes(section), section);
   }
   assert.ok(callsScreen.includes("accessibilityRole=\"tab\""));
-  assert.ok(callsScreen.includes('Scheduling service not yet enabled'));
+  assert.ok(callsScreen.includes('Schedule a call'));
   assert.ok(callsScreen.includes('External phone-number dialling is not supported'));
   assert.ok(callsScreen.includes("directoryFilter: 'favorites'"));
 });
@@ -147,4 +146,23 @@ test('favourites is a first-class Calls section and opens the existing private d
   assert.ok(callsScreen.includes("onPress={() => setActiveSection(section.key)}"));
   assert.ok(callsScreen.includes('Your favourite people'));
   assert.ok(callsScreen.includes('Open favourite contacts'));
+});
+
+test('Schedule section is backed by real scheduled-call APIs and an account-scoped contact picker', () => {
+  for (const token of ['listScheduledCalls', 'createScheduledCall', 'respondToScheduledCall', 'cancelScheduledCall']) {
+    assert.ok(callsService.includes(`export async function ${token}`), token);
+    assert.ok(callsScreen.includes(token), token);
+  }
+  assert.ok(callsScreen.includes('fetchContacts()'));
+  assert.ok(callsScreen.includes('deviceTimeZone()'));
+  assert.ok(callsScreen.includes('selectedInviteeIds'));
+  assert.ok(callsScreen.includes('Upcoming calls'));
+  assert.ok(!callsScreen.includes('Scheduling service not yet enabled'));
+});
+
+test('Scheduled-call UI explains that notifications do not automatically dial participants', () => {
+  assert.ok(callsScreen.includes('Nobody will be called automatically.'));
+  assert.ok(callsScreen.includes('Invitations and reminders are queued.'));
+  assert.ok(callsScreen.includes("respondScheduledCall(call, 'accepted')"));
+  assert.ok(callsScreen.includes('removeScheduledCall(call)'));
 });
