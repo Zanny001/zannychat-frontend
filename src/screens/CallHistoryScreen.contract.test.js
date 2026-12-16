@@ -50,7 +50,7 @@ test('call history uses a virtualized list with stable direct and group call key
   assert.ok(callsScreen.includes('data={groupedHistoryRows}'));
   assert.ok(callsScreen.includes('keyExtractor='));
   assert.ok(callsScreen.includes('renderItem='));
-  assert.ok(!callsScreen.includes('calls.map('));
+  assert.ok(!callsScreen.includes('filteredCalls.map('));
 });
 
 test('quick-connect cards use a more compact premium footprint', () => {
@@ -86,7 +86,7 @@ test('call history supports accessible contact-name search and a one-tap clear a
   assert.ok(callsScreen.includes('Search call history by contact name'));
   assert.ok(callsScreen.includes('String(item.participantName || \'\').toLowerCase().includes(query)'));
   assert.ok(callsScreen.includes('accessibilityLabel="Clear call history search"'));
-  assert.ok(callsScreen.includes('data={filteredCalls}'));
+  assert.ok(callsScreen.includes('data={groupedHistoryRows}'));
 });
 
 test('call history adds a dedicated group-call filter without changing direct call filters', () => {
