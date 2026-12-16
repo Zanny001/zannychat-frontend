@@ -118,6 +118,7 @@ export default function CallHistoryScreen({ navigation, route }) {
     return () => {
       screenFocusedRef.current = false;
       historyRequestIdRef.current += 1;
+      setSelectedCall(null);
     };
   }, [load]));
 
@@ -225,6 +226,7 @@ export default function CallHistoryScreen({ navigation, route }) {
     try {
       await hideCallHistory(item);
       setCalls((current) => current.filter((call) => !(call.id === item.id && Boolean(call.isGroupCall) === Boolean(item.isGroupCall))));
+      setSelectedCall((current) => current?.id === item.id ? null : current);
     } catch (e) {
       showAppAlert('Could not delete call record', e?.message || 'Please try again.');
     } finally {
@@ -250,11 +252,11 @@ export default function CallHistoryScreen({ navigation, route }) {
       showAppAlert('Contact unavailable', 'This call record no longer has a contact to call.');
       return;
     }
-    navigation.navigate('NewChat', {
-      callType,
-      directoryFilter: 'all',
-      targetUserId: peerId,
-    });
+    try {
+      navigation.navigate('NewChat', { callType, directoryFilter: 'all', targetUserId: peerId });
+    } catch (error) {
+      showAppAlert('Could not open contact', error?.message || 'Please open the contact directory and try again.');
+    }
   };
 
   const actions = [
@@ -641,11 +643,11 @@ export default function CallHistoryScreen({ navigation, route }) {
                 ))}
               </View>
               <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <TouchableOpacity onPress={() => redialCall(selectedCall, selectedCall.direction === 'incoming' ? selectedCall.caller_id : selectedCall.callee_id, 'audio')} accessibilityRole="button" accessibilityLabel="Call this contact again" style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: hexToRgba(colors.primary, 0.16) }}>
+                <TouchableOpacity onPress={() => redialCall(selectedCall, selectedCall.direction === 'incoming' ? selectedCall.caller_id : selectedCall.callee_id, 'audio')} accessibilityRole="button" accessibilityLabel={selectedCall.isGroupCall ? 'Start group audio call again' : 'Call this contact again'} style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: hexToRgba(colors.primary, 0.16) }}>
                   <Ionicons name="call" size={17} color={colors.primary} />
                   <Text style={[typography.small, { color: colors.primary, fontWeight: '800' }]}>Call back</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => redialCall(selectedCall, selectedCall.direction === 'incoming' ? selectedCall.caller_id : selectedCall.callee_id, 'video')} accessibilityRole="button" accessibilityLabel="Video call this contact again" style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: hexToRgba(colors.accent || colors.primary, 0.16) }}>
+                <TouchableOpacity onPress={() => redialCall(selectedCall, selectedCall.direction === 'incoming' ? selectedCall.caller_id : selectedCall.callee_id, 'video')} accessibilityRole="button" accessibilityLabel={selectedCall.isGroupCall ? 'Start group video call again' : 'Video call this contact again'} style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: hexToRgba(colors.accent || colors.primary, 0.16) }}>
                   <Ionicons name="videocam" size={17} color={colors.accent || colors.primary} />
                   <Text style={[typography.small, { color: colors.accent || colors.primary, fontWeight: '800' }]}>Video</Text>
                 </TouchableOpacity>
