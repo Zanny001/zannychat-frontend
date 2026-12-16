@@ -154,7 +154,7 @@ export default function CallHistoryScreen({ navigation, route }) {
   const visibleScheduleContacts = scheduleContacts.filter((contact) => {
     const query = scheduleSearch.trim().toLowerCase();
     return !query || [contact.name, contact.username].some((value) => String(value || '').toLowerCase().includes(query));
-  }).slice(0, 15);
+  }).slice(0, 30);
   const toggleScheduleInvitee = (id) => setSelectedInviteeIds((current) => current.includes(id)
     ? current.filter((value) => value !== id) : current.length < 15 ? [...current, id] : current);
 
