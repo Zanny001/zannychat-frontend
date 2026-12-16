@@ -132,3 +132,12 @@ test('local token-cache cleanup failure does not undo a successful server-side p
   assert.match(implementation, /Server revocation already succeeded/);
   assert.match(implementation, /return true;\s*\} catch \(err\)/);
 });
+
+
+test('scheduled-call invitation and reminder taps open the Schedule tab', () => {
+  assert.ok(notifications.includes("'scheduled_call_invite'"));
+  assert.ok(notifications.includes("'scheduled_call_reminder'"));
+  assert.ok(notifications.includes("'scheduled_call_cancelled'"));
+  assert.ok(notifications.includes("'scheduled_call_response'"));
+  assert.ok(notifications.includes("navigationRef.navigate('Main', { screen: 'Calls', params: { initialSection: 'schedule', scheduledCallId } })"));
+});

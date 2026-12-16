@@ -31,12 +31,12 @@ function formatScheduledTime(call) {
   catch (_) { return new Date(call.startsAt).toLocaleString(); }
 }
 
-export default function CallHistoryScreen({ navigation }) {
+export default function CallHistoryScreen({ navigation, route }) {
   const { colors, spacing, typography, radii, layout } = useTheme();
   const [calls, setCalls] = useState([]);
   const [userId, setUserId] = useState(null);
   const [historyFilter, setHistoryFilter] = useState('all');
-  const [activeSection, setActiveSection] = useState('call');
+  const [activeSection, setActiveSection] = useState(route?.params?.initialSection === 'schedule' ? 'schedule' : 'call');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

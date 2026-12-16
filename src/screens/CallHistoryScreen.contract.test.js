@@ -175,3 +175,9 @@ test('Keypad performs privacy-aware ZannyChat profile lookup and starts only in-
   assert.ok(callsScreen.includes("callType: 'video'"));
   assert.ok(callsScreen.includes('External phone-number dialling is not supported.'));
 });
+
+
+test('scheduled-call notification navigation opens and consumes the Schedule tab route params', () => {
+  assert.ok(callsScreen.includes("route?.params?.initialSection === 'schedule'"));
+  assert.ok(callsScreen.includes("navigation.setParams({ initialSection: undefined, scheduledCallId: undefined })"));
+});
