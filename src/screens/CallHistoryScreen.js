@@ -185,9 +185,11 @@ export default function CallHistoryScreen({ navigation, route }) {
     setScheduleActionId(call.id);
     try {
       const result = await startScheduledCall(call.id);
-      if (!result?.conversationId) throw new Error('The shared call room could not be prepared.');
+      if (!result?.conversationId || !result?.roomId) throw new Error('The shared call room could not be prepared.');
       navigation.navigate('GroupCall', {
         conversationId: result.conversationId,
+        roomId: result.roomId,
+        connection: result.connection || null,
         conversationName: result.conversationName || call.title || 'Scheduled call',
         callType: result.callType || call.callType,
       });

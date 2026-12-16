@@ -272,5 +272,17 @@ export async function cancelScheduledCall(scheduleId) {
 
 export async function startScheduledCall(scheduleId) {
   if (!scheduleId) throw new Error('Invalid scheduled call.');
-  return backendFetch(`/calls/scheduled/${encodeURIComponent(scheduleId)}/start`, { method: 'POST' });
+  const result = await backendFetch(`/calls/scheduled/${encodeURIComponent(scheduleId)}/start`, { method: 'POST' });
+  if (result?.shouldCreateRoom) {
+    const connection = await backendFetch('/group-calls', {
+      method: 'POST',
+      body: JSON.stringify({ conversationId: result.conversationId, callType: result.callType || 'audio' }),
+    });
+    if (!connection?.room?.id || !connection?.token || !connection?.livekitUrl) {
+      throw new Error('The scheduled call room could not be started. Please try again.');
+    }
+    return { ...result, roomId: connection.room.id, connection };
+  }
+  if (!result?.roomId) throw new Error('The organizer has not started this call yet.');
+  return result;
 }
