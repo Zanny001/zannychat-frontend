@@ -156,7 +156,7 @@ export default function CallHistoryScreen({ navigation, route }) {
     return !query || [contact.name, contact.username].some((value) => String(value || '').toLowerCase().includes(query));
   }).slice(0, 30);
   const toggleScheduleInvitee = (id) => setSelectedInviteeIds((current) => current.includes(id)
-    ? current.filter((value) => value !== id) : current.length < 30 ? [...current, id] : current);
+    ? current.filter((value) => value !== id) : current.length < 15 ? [...current, id] : current);
 
   const submitScheduledCall = async () => {
     const localStart = new Date(`${scheduleDate}T${scheduleTime}:00`);
@@ -496,7 +496,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                   </View>
                 </View>
                 <View style={{ gap: spacing.xs }}>
-                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Invite people <Text style={{ color: colors.textSecondary }}>({selectedInviteeIds.length}/30)</Text></Text>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Invite people <Text style={{ color: colors.textSecondary }}>({selectedInviteeIds.length}/15)</Text></Text>
                   <TextInput value={scheduleSearch} onChangeText={setScheduleSearch} placeholder="Search your existing connections" placeholderTextColor={colors.textSecondary}
                     style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: spacing.md, color: colors.textPrimary, backgroundColor: hexToRgba(colors.primary, 0.07), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.18) }} />
                   {visibleScheduleContacts.slice(0, 8).map((contact) => {
