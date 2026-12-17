@@ -30,6 +30,7 @@ export default function ContactDiscoveryScreen({ navigation }) {
   // A generation token prevents requests started on a previous screen focus
   // from repopulating sensitive contact data after the user returns.
   const screenEpoch = useRef(0);
+  const openingChatRef = useRef(false);
   const liveReady = BACKEND_ENABLED && SUPABASE_ENABLED;
 
   const loadSettings = useCallback(async () => {
@@ -61,6 +62,7 @@ export default function ContactDiscoveryScreen({ navigation }) {
       setMatches([]);
       setHasSearched(false);
       setOpeningChatId(null);
+      openingChatRef.current = false;
       setImporting(false);
       setMatching(false);
       setSaving(false);
@@ -105,10 +107,13 @@ export default function ContactDiscoveryScreen({ navigation }) {
   }
 
   function toggleImportedContact(id) {
+    setHasSearched(false);
+    setMatches([]);
     setImportedContacts((current) => current.map((row) => row.id === id ? { ...row, selected: !row.selected } : row));
   }
 
   async function runMatch() {
+    if (!settings?.verifiedPhone) { setError('Verify a phone number on your account before matching contacts.'); return; }
     const selectedImported = selectedPhoneNumbers(importedContacts);
     const manual = normalizeSelectedPhoneInput(phones);
     const selected = [...new Set([...manual.valid, ...selectedImported])];
@@ -128,7 +133,8 @@ export default function ContactDiscoveryScreen({ navigation }) {
   }
 
   async function startChat(profile) {
-    if (!profile?.id || openingChatId) return;
+    if (!profile?.id || openingChatRef.current) return;
+    openingChatRef.current = true;
     setOpeningChatId(profile.id);
     try {
       const conversation = await createConversation(profile.id, profile);
@@ -136,6 +142,7 @@ export default function ContactDiscoveryScreen({ navigation }) {
       navigation.replace('Chat', { conversation });
     } catch (err) {
       Alert.alert('Could not start chat', err?.message || 'Please try again.');
+      openingChatRef.current = false;
       setOpeningChatId(null);
     }
   }
