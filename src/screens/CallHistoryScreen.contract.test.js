@@ -168,7 +168,11 @@ test('Scheduled-call UI explains that notifications do not automatically dial pa
 });
 
 test('Keypad performs privacy-aware ZannyChat profile lookup and starts only in-app calls', () => {
-  assert.ok(callsScreen.includes('searchPublicProfiles(query, { limit: 10, offset: 0 })'));
+  assert.ok(callsScreen.includes('lookupPublicProfileByZannyChatId(query)'));
+  assert.ok(callsScreen.includes("/^\\d{10}$/.test(query)"));
+  assert.ok(callsScreen.includes('editable={false}'));
+  assert.ok(callsScreen.includes('slice(0, 10)'));
+  assert.ok(callsScreen.includes('Enter a member’s 10-digit ZannyChat ID'));
   assert.ok(callsScreen.includes('lookupZannyChatId'));
   assert.ok(callsScreen.includes("targetUserId: profile.id"));
   assert.ok(callsScreen.includes("callType: 'audio'"));
