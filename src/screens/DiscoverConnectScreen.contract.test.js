@@ -25,7 +25,7 @@ test('Screen 07 uses exact ten-digit ID lookup and does not add a custom keypad'
 
 test('Screen 07 uses the trusted conversation API and guards duplicate actions', () => {
   assert.match(screen, /createConversation\(result\.id, result\)/);
-  assert.match(screen, /if \(!result\?\.id \|\| openingChat \|\| !screenActive\.current\) return/);
+  assert.match(screen, /if \(!result\?\.id \|\| openingChatRef\.current \|\| !screenActive\.current\) return/);
   assert.match(screen, /accessibilityState=\{\{ disabled: openingChat, busy: openingChat \}\}/);
 });
 
