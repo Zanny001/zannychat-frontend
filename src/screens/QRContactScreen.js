@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
+import Avatar from '../components/Avatar';
 import { createConversation, fetchContactById, getCurrentUser, lookupPublicProfileByZannyChatId } from '../services/api';
 import { BACKEND_ENABLED } from '../services/backendClient';
 import { SUPABASE_ENABLED } from '../services/supabaseClient';
@@ -18,6 +19,7 @@ export default function QRContactScreen({ navigation, route }) {
   const [loadingUser, setLoadingUser] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [scannedProfile, setScannedProfile] = useState(null);
   const [permission, requestPermission] = useCameraPermissions();
   const handledRef = useRef(false);
   const liveReady = SUPABASE_ENABLED && BACKEND_ENABLED;
@@ -43,10 +45,11 @@ export default function QRContactScreen({ navigation, route }) {
       }
     }
     handledRef.current = false;
+    setScannedProfile(null);
     setScanning(true);
   }
 
-  async function connectToUser(userId) {
+  async function resolveContact(userId) {
     if (processing) return;
     setProcessing(true);
     setScanning(false);
@@ -56,12 +59,24 @@ export default function QRContactScreen({ navigation, route }) {
         : userId;
       if (!resolvedUserId) throw new Error('That ZannyChat ID is not visible or does not exist.');
       const contact = await fetchContactById(resolvedUserId);
-      const conversation = await createConversation(contact.id, contact);
+      setScannedProfile(contact);
+    } catch (error) {
+      handledRef.current = false;
+      Alert.alert('Could not verify this contact', error.message || 'Check the QR code and try again.');
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function startConversation() {
+    if (!scannedProfile?.id || processing) return;
+    setProcessing(true);
+    try {
+      const conversation = await createConversation(scannedProfile.id, scannedProfile);
       if (!conversation?.id) throw new Error('A conversation could not be created. Please try again.');
       navigation.replace('Chat', { conversation });
     } catch (error) {
-      handledRef.current = false;
-      Alert.alert('Could not connect to contact', error.message || 'Check the QR code and try again.');
+      Alert.alert('Could not start conversation', error.message || 'Please try again.');
       setProcessing(false);
     }
   }
@@ -77,7 +92,7 @@ export default function QRContactScreen({ navigation, route }) {
       return;
     }
     handledRef.current = true;
-    await connectToUser(userId);
+    await resolveContact(userId);
   }
 
   // Also handle a QR opened by the phone's built-in camera or another QR app.
@@ -86,7 +101,7 @@ export default function QRContactScreen({ navigation, route }) {
     const userId = route?.params?.userId;
     if (!userId || handledRef.current) return;
     handledRef.current = true;
-    void connectToUser(userId);
+    void resolveContact(userId);
   }, [route?.params?.userId]);
 
   return (
@@ -103,7 +118,7 @@ export default function QRContactScreen({ navigation, route }) {
               <Text style={[typography.heading, { color: colors.textPrimary, fontSize: 21 }]}>Make the introduction effortless.</Text>
             </View>
           </View>
-          <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Share your personal ZannyChat code or scan someone else's to start a conversation. The code contains only your public profile ID — never a recovery link or session token.</Text>
+          <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Share your personal ZannyChat code or scan someone else's to preview their profile before starting a conversation. The code contains only your public profile ID — never a recovery link or session token.</Text>
         </GlassCard>
         <GlassCard style={{ width: '100%', alignItems: 'center', marginBottom: spacing.lg }}>
           {liveReady && user?.zannychatId ? (
@@ -139,9 +154,26 @@ export default function QRContactScreen({ navigation, route }) {
             accessibilityState={{ disabled: processing || loadingUser, busy: processing }}
             style={[styles.actionButton, { backgroundColor: colors.primary, borderRadius: radii.pill, opacity: processing || loadingUser ? 0.55 : 1 }]}
           >
-            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{processing ? 'Connecting…' : scanning ? 'Stop scanning' : 'Open camera scanner'}</Text>
+            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{processing ? 'Checking identity…' : scanning ? 'Stop scanning' : 'Open camera scanner'}</Text>
           </TouchableOpacity>
         </GlassCard>
+        {scannedProfile ? (
+          <GlassCard glow style={{ width: '100%', marginTop: spacing.md, borderWidth: 1, borderColor: colors.border }} contentStyle={{ padding: spacing.md, gap: spacing.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Avatar name={scannedProfile.name || 'ZannyChat member'} color={scannedProfile.avatarColor} imageUrl={scannedProfile.avatarUrl} online={scannedProfile.online} size={56} />
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1 }]}>CONTACT VERIFIED</Text>
+                <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{scannedProfile.name || 'ZannyChat member'}</Text>
+                {scannedProfile.username ? <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>@{String(scannedProfile.username).replace(/^@/, '')}</Text> : null}
+                {scannedProfile.status ? <Text numberOfLines={2} style={[typography.caption, { color: colors.textSecondary }]}>{scannedProfile.status}</Text> : null}
+              </View>
+            </View>
+            <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>Review this profile before opening a conversation. Their privacy settings are checked again when the conversation is created.</Text>
+            <TouchableOpacity onPress={startConversation} disabled={processing} accessibilityRole="button" accessibilityLabel={'Message ' + (scannedProfile.name || 'ZannyChat member')} accessibilityState={{ disabled: processing, busy: processing }} style={[styles.actionButton, { backgroundColor: colors.primary, borderRadius: radii.pill, opacity: processing ? 0.6 : 1 }]}>
+              <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{processing ? 'Opening conversation…' : 'Message this person'}</Text>
+            </TouchableOpacity>
+          </GlassCard>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
