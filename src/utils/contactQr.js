@@ -5,7 +5,7 @@ export function isContactUuid(value) {
 }
 
 export function isContactIdentity(value) {
-  return isContactUuid(value) || (typeof value === 'string' && /^\\d{10}$/.test(value));
+  return isContactUuid(value) || (typeof value === 'string' && /^\d{10}$/.test(value));
 }
 
 export function buildContactQr(identity) {
