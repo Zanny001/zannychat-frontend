@@ -7,7 +7,7 @@ const source = readFileSync(new URL('./QRContactScreen.js', import.meta.url), 'u
 test('QR contact screen presents a premium identity-sharing introduction', () => {
   assert.ok(source.includes('YOUR IDENTITY, IN ONE SCAN'));
   assert.ok(source.includes('Make the introduction effortless.'));
-  assert.ok(source.includes('The code contains only your public profile ID'));
+  assert.ok(source.includes('The code contains only your public ZannyChat identity handle'));
   assert.ok(source.includes('buildContactQr(user.zannychatId)'));
   assert.ok(source.includes('user.zannychatId'));
 });
@@ -20,7 +20,7 @@ test('QR contact flow retains camera permission and secure contact lookup', () =
   assert.ok(source.includes('fetchContactById(resolvedUserId)'));
   assert.ok(source.includes('createConversation(scannedProfile.id, scannedProfile)'));
   assert.ok(source.includes('setScannedProfile(contact)'));
-  assert.ok(source.includes('CONTACT VERIFIED'));
+  assert.ok(source.includes('PROFILE FOUND'));
   assert.ok(source.includes('Message this person'));
   assert.ok(source.includes("navigation.replace('Chat', { conversation })"));
 });
