@@ -70,6 +70,7 @@ export default function DiscoverConnectScreen({ navigation }) {
   const requestEpoch = useRef(0);
   const screenActive = useRef(false);
   const openingChatRef = useRef(false);
+  const lookupRef = useRef(false);
   const liveReady = BACKEND_ENABLED && SUPABASE_ENABLED;
   const canLookup = liveReady && Boolean(user?.id) && !loadingUser;
 
@@ -95,17 +96,19 @@ export default function DiscoverConnectScreen({ navigation }) {
       setLookingUp(false);
       setOpeningChat(false);
       openingChatRef.current = false;
+      lookupRef.current = false;
     };
   }, []));
 
   const lookupById = useCallback(async () => {
-    if (!canLookup || lookingUp || openingChat) return;
+    if (!canLookup || lookupRef.current || openingChatRef.current) return;
     if (!/^\d{10}$/.test(idQuery)) {
       setLookupError('Enter all 10 digits of the ZannyChat ID. You can paste the ID here.');
       setResult(null);
       return;
     }
     const epoch = requestEpoch.current;
+    lookupRef.current = true;
     setLookingUp(true);
     setLookupError('');
     setChatError('');
@@ -121,9 +124,12 @@ export default function DiscoverConnectScreen({ navigation }) {
       if (!screenActive.current || requestEpoch.current !== epoch) return;
       setLookupError(safeLookupError(error));
     } finally {
-      if (screenActive.current && requestEpoch.current === epoch) setLookingUp(false);
+      if (screenActive.current && requestEpoch.current === epoch) {
+        lookupRef.current = false;
+        setLookingUp(false);
+      }
     }
-  }, [idQuery, canLookup, lookingUp, openingChat]);
+  }, [idQuery, canLookup]);
 
   const startConversation = useCallback(async () => {
     if (!result?.id || openingChatRef.current || !screenActive.current) return;
