@@ -134,16 +134,20 @@ export default function ContactDiscoveryScreen({ navigation }) {
 
   async function startChat(profile) {
     if (!profile?.id || openingChatRef.current) return;
+    const requestEpoch = screenEpoch.current;
     openingChatRef.current = true;
     setOpeningChatId(profile.id);
     try {
       const conversation = await createConversation(profile.id, profile);
+      if (!screenActive.current || screenEpoch.current !== requestEpoch) return;
       if (!conversation?.id) throw new Error('Conversation could not be opened.');
       navigation.replace('Chat', { conversation });
     } catch (err) {
-      Alert.alert('Could not start chat', err?.message || 'Please try again.');
-      openingChatRef.current = false;
-      setOpeningChatId(null);
+      if (screenActive.current && screenEpoch.current === requestEpoch) {
+        Alert.alert('Could not start chat', err?.message || 'Please try again.');
+        openingChatRef.current = false;
+        setOpeningChatId(null);
+      }
     }
   }
 
