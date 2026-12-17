@@ -8,6 +8,7 @@ const screen = fs.readFileSync(path.join(here, '../screens/ContactDiscoveryScree
 const api = fs.readFileSync(path.join(here, '../services/api.js'), 'utf8');
 const navigator = fs.readFileSync(path.join(here, '../navigation/AppNavigator.js'), 'utf8');
 const newChat = fs.readFileSync(path.join(here, '../screens/NewChatScreen.js'), 'utf8');
+const discoverConnect = fs.readFileSync(path.join(here, '../screens/DiscoverConnectScreen.js'), 'utf8');
 
 test('phone discovery screen is opt-in, bounded, and clears raw phone input after matching', () => {
   assert.match(screen, /setPhoneDiscoverability\(!settings\.discoverable\)/);
@@ -22,7 +23,9 @@ test('phone discovery API sends explicit batches to the authenticated backend', 
   assert.match(api, /backendFetch\('\/discovery\/enrollment'/);
 });
 
-test('find friends screen is reachable from new chat navigation', () => {
+test('phone discovery remains reachable through the Screen 07 connection hub', () => {
   assert.match(navigator, /name="ContactDiscovery" component=\{ContactDiscoveryScreen\}/);
-  assert.match(newChat, /navigation\.navigate\('ContactDiscovery'\)/);
+  assert.match(navigator, /name="DiscoverConnect" component=\{DiscoverConnectScreen\}/);
+  assert.match(newChat, /navigation\.navigate\('DiscoverConnect'\)/);
+  assert.match(discoverConnect, /navigation\.navigate\('ContactDiscovery'\)/);
 });
