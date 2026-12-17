@@ -38,3 +38,11 @@ test('QR contact flow confirms identity before creating a conversation', () => {
   assert.ok(source.includes('Review this profile before opening a conversation'));
   assert.ok(source.includes('Camera access needed'));
 });
+
+
+test('QR scanner clears transient identity and ignores stale work after blur', () => {
+  assert.ok(source.includes('useFocusEffect(useCallback('));
+  assert.ok(source.includes('screenEpoch.current += 1'));
+  assert.ok(source.includes('setScannedProfile(null)'));
+  assert.ok(source.includes('screenEpoch.current !== requestEpoch'));
+});
