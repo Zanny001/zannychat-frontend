@@ -69,3 +69,11 @@ test('profile search keeps destination routes and grouped headings intact for ma
   assert.ok(profile.includes('YOUR CONTENT & COMMUNITY'));
   assert.ok(profile.includes('SUPPORT & STORAGE'));
 });
+
+
+test('profile exposes the permanent numeric ZannyChat ID and a share action', () => {
+  assert.ok(profile.includes('YOUR PERMANENT ZANNYCHAT ID'));
+  assert.ok(profile.includes('user.zannychatId'));
+  assert.ok(profile.includes('Share.share'));
+  assert.ok(profile.includes('Share your ZannyChat ID'));
+});

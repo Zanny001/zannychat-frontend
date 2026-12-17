@@ -4,9 +4,13 @@ export function isContactUuid(value) {
   return typeof value === 'string' && UUID_PATTERN.test(value);
 }
 
-export function buildContactQr(userId) {
-  if (!isContactUuid(userId)) return null;
-  return `zannychat://contact/${userId}`;
+export function isContactIdentity(value) {
+  return isContactUuid(value) || (typeof value === 'string' && /^\d{10}$/.test(value));
+}
+
+export function buildContactQr(identity) {
+  if (!isContactIdentity(identity)) return null;
+  return `zannychat://contact/${identity}`;
 }
 
 export function parseContactQr(value) {
@@ -15,7 +19,7 @@ export function parseContactQr(value) {
     const parsed = new URL(value);
     if (parsed.protocol !== 'zannychat:' || parsed.hostname !== 'contact') return null;
     const id = parsed.pathname.replace(/^\//, '');
-    return isContactUuid(id) ? id : null;
+    return isContactIdentity(id) ? id : null;
   } catch (_) {
     return null;
   }

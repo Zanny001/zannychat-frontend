@@ -8,7 +8,7 @@ import Avatar from '../components/Avatar';
 import GlassCard from '../components/GlassCard';
 import { useTheme } from '../theme/ThemeContext';
 import { getCallUserId, hideCallHistory, listCallHistory, listScheduledCalls, createScheduledCall, respondToScheduledCall, cancelScheduledCall, startScheduledCall } from '../services/calls';
-import { fetchContacts, searchPublicProfiles } from '../services/api';
+import { fetchContacts, lookupPublicProfileByZannyChatId } from '../services/api';
 import { getCallHistoryLabel } from '../utils/callHistory';
 import { hexToRgba } from '../utils/color';
 import { confirmAction, showAppAlert } from '../utils/appDialogs';
@@ -211,14 +211,14 @@ export default function CallHistoryScreen({ navigation, route }) {
 
   const lookupZannyChatId = async () => {
     const query = keypadValue.trim();
-    if (query.length < 2) { setKeypadError('Enter at least two characters to search.'); return; }
+    if (!/^\d{10}$/.test(query)) { setKeypadError('Enter all 10 digits of the ZannyChat ID.'); return; }
     setKeypadLoading(true); setKeypadError(''); setKeypadResults([]);
-    try { setKeypadResults(await searchPublicProfiles(query, { limit: 10, offset: 0 })); }
+    try { setKeypadResults(await lookupPublicProfileByZannyChatId(query)); }
     catch (error) { setKeypadError(error?.message || 'ZannyChat ID lookup failed.'); }
     finally { setKeypadLoading(false); }
   };
-  const appendKeypadDigit = (digit) => setKeypadValue((current) => (current + digit).slice(0, 40));
-  const deleteKeypadDigit = () => setKeypadValue((current) => current.slice(0, -1));
+  const appendKeypadDigit = (digit) => { setKeypadError(''); setKeypadResults([]); setKeypadValue((current) => (current + digit).slice(0, 10)); };
+  const deleteKeypadDigit = () => { setKeypadError(''); setKeypadResults([]); setKeypadValue((current) => current.slice(0, -1)); };
 
   const isMissedCall = (item) => item.status === 'missed' || (item.status === 'ringing' && Number.isFinite(Date.parse(item.expires_at)) && Date.parse(item.expires_at) <= Date.now());
   const missedCount = calls.filter(isMissedCall).length;
@@ -582,10 +582,10 @@ export default function CallHistoryScreen({ navigation, route }) {
                   <Ionicons name="keypad-outline" size={26} color={colors.primary} />
                 </View>
                 <Text style={[typography.title, { color: colors.textPrimary }]}>Connect by ZannyChat ID</Text>
-                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Find a member by their public ZannyChat ID or username. Only profiles visible to you can appear.</Text>
-                <TextInput value={keypadValue} onChangeText={(value) => setKeypadValue(value.slice(0, 40))}
-                  placeholder="Enter ZannyChat ID or username" placeholderTextColor={colors.textSecondary} autoCapitalize="none" autoCorrect={false}
-                  accessibilityLabel="ZannyChat ID or username" style={{ width: '100%', minHeight: 52, borderRadius: 14, paddingHorizontal: spacing.md, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', letterSpacing: 1, backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.25) }} />
+                <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Enter a member’s 10-digit ZannyChat ID. Only profiles visible to you can appear.</Text>
+                <TextInput value={keypadValue} onChangeText={(value) => { setKeypadError(''); setKeypadResults([]); setKeypadValue(value.replace(/\D/g, '').slice(0, 10)); }} editable={false} showSoftInputOnFocus={false}
+                  placeholder="10-digit ZannyChat ID" placeholderTextColor={colors.textSecondary} keyboardType="number-pad"
+                  accessibilityLabel="10-digit ZannyChat ID" style={{ width: '100%', minHeight: 52, borderRadius: 14, paddingHorizontal: spacing.md, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', letterSpacing: 1, backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.25) }} />
                 <View style={{ width: '100%', maxWidth: 270, gap: spacing.sm }}>
                   {['1,2,3', '4,5,6', '7,8,9'].map((row) => <View key={row} style={{ flexDirection: 'row', gap: spacing.sm }}>
                     {row.split(',').map((digit) => <TouchableOpacity key={digit} onPress={() => appendKeypadDigit(digit)} accessibilityRole="button" accessibilityLabel={'Enter ' + digit}
@@ -599,15 +599,15 @@ export default function CallHistoryScreen({ navigation, route }) {
                       style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
                       <Text style={[typography.title, { color: colors.textPrimary }]}>0</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={deleteKeypadDigit} accessibilityRole="button" accessibilityLabel="Delete last character"
+                    <TouchableOpacity onPress={deleteKeypadDigit} accessibilityRole="button" accessibilityLabel="Delete last digit"
                       style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.16) }}>
                       <Ionicons name="backspace-outline" size={21} color={colors.textSecondary} />
                     </TouchableOpacity>
                   </View>
                 </View>
                 {keypadError ? <Text style={[typography.small, { color: colors.danger || colors.primary }]}>{keypadError}</Text> : null}
-                <TouchableOpacity onPress={lookupZannyChatId} disabled={keypadLoading || keypadValue.trim().length < 2} accessibilityRole="button" accessibilityLabel="Search ZannyChat ID"
-                  style={{ width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, opacity: keypadLoading || keypadValue.trim().length < 2 ? 0.55 : 1 }}>
+                <TouchableOpacity onPress={lookupZannyChatId} disabled={keypadLoading || keypadValue.trim().length !== 10} accessibilityRole="button" accessibilityLabel="Search ZannyChat ID"
+                  style={{ width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, opacity: keypadLoading || keypadValue.trim().length !== 10 ? 0.55 : 1 }}>
                   {keypadLoading ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="search" size={18} color="#FFFFFF" />}
                   <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{keypadLoading ? 'Searching…' : 'Find ZannyChat ID'}</Text>
                 </TouchableOpacity>
@@ -622,6 +622,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                     <View style={{ flex: 1 }}>
                       <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{profile.name || profile.username || 'ZannyChat member'}</Text>
                       {profile.username ? <Text style={[typography.small, { color: colors.textSecondary }]}>@{profile.username}</Text> : null}
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>Matched ZannyChat ID · {keypadValue}</Text>
                     </View>
                     <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || colors.primary} />
                   </View>
@@ -637,7 +638,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                   </View>
                 </GlassCard>
               ))}
-              {!keypadLoading && keypadValue.trim().length >= 2 && !keypadError && !keypadResults.length ? <GlassCard contentStyle={{ padding: spacing.md, alignItems: 'center' }}>
+              {!keypadLoading && keypadValue.trim().length === 10 && !keypadError && !keypadResults.length ? <GlassCard contentStyle={{ padding: spacing.md, alignItems: 'center' }}>
                 <Text style={[typography.small, { color: colors.textSecondary }]}>No visible ZannyChat profile matched that ID.</Text>
               </GlassCard> : null}
             </ScrollView>

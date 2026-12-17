@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, StyleSheet, ScrollView, TextInput } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet, ScrollView, TextInput, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -77,6 +77,12 @@ export default function ProfileScreen({ navigation }) {
     }, [reloadKey])
   );
 
+  const shareZannyChatId = async () => {
+    if (!user?.zannychatId) return;
+    try { await Share.share({ message: 'Add me on ZannyChat with my ID: ' + user.zannychatId }); }
+    catch (_) { /* The native share sheet can be dismissed without changing profile state. */ }
+  };
+
   const matchesMenuItem = (label, description = '') => !profileSearch.trim() || (label + ' ' + description).toLowerCase().includes(profileSearch.trim().toLowerCase());
   const hasProfileMatches = [
     ['Appearance & theme', 'Colours, motion and comfortable reading'],
@@ -135,6 +141,15 @@ export default function ProfileScreen({ navigation }) {
               <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]} numberOfLines={2}>{user?.status || 'Hey there, I’m using ZannyChat'}</Text>
             </View>
           </View>
+          {user?.zannychatId ? <View style={{ minHeight: 58, marginTop: spacing.md, paddingHorizontal: spacing.sm, borderRadius: 15, backgroundColor: hexToRgba(mood.signal, 0.08), borderWidth: 1, borderColor: hexToRgba(mood.signal, 0.22), flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>YOUR PERMANENT ZANNYCHAT ID</Text>
+              <Text selectable style={[typography.bodyStrong, { color: colors.textPrimary, letterSpacing: 2 }]}>{user.zannychatId}</Text>
+            </View>
+            <Pressable onPress={shareZannyChatId} accessibilityRole="button" accessibilityLabel="Share your ZannyChat ID" accessibilityHint="Opens your device share options" style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: hexToRgba(mood.signal, 0.15) }, pressed && { opacity: 0.72 }]}>
+              <Ionicons name="share-outline" size={20} color={mood.signal} />
+            </Pressable>
+          </View> : null}
           <View style={[styles.profileDivider, { backgroundColor: colors.border }]} />
           <View style={styles.profileActions}>
             <Pressable

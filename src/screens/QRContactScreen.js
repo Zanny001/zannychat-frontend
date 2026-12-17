@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
-import { createConversation, fetchContactById, getCurrentUser } from '../services/api';
+import { createConversation, fetchContactById, getCurrentUser, lookupPublicProfileByZannyChatId } from '../services/api';
 import { BACKEND_ENABLED } from '../services/backendClient';
 import { SUPABASE_ENABLED } from '../services/supabaseClient';
 import { buildContactQr, parseContactQr } from '../utils/contactQr';
@@ -51,7 +51,11 @@ export default function QRContactScreen({ navigation, route }) {
     setProcessing(true);
     setScanning(false);
     try {
-      const contact = await fetchContactById(userId);
+      const resolvedUserId = /^\d{10}$/.test(String(userId || ''))
+        ? (await lookupPublicProfileByZannyChatId(userId))[0]?.id
+        : userId;
+      if (!resolvedUserId) throw new Error('That ZannyChat ID is not visible or does not exist.');
+      const contact = await fetchContactById(resolvedUserId);
       const conversation = await createConversation(contact.id, contact);
       if (!conversation?.id) throw new Error('A conversation could not be created. Please try again.');
       navigation.replace('Chat', { conversation });
@@ -102,15 +106,16 @@ export default function QRContactScreen({ navigation, route }) {
           <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Share your personal ZannyChat code or scan someone else's to start a conversation. The code contains only your public profile ID — never a recovery link or session token.</Text>
         </GlassCard>
         <GlassCard style={{ width: '100%', alignItems: 'center', marginBottom: spacing.lg }}>
-          {liveReady && user?.id ? (
-            <View style={styles.qrWrap}><QRCode value={buildContactQr(user.id)} size={208} backgroundColor="#FFFFFF" color="#15111C" /></View>
+          {liveReady && user?.zannychatId ? (
+            <View style={styles.qrWrap}><QRCode value={buildContactQr(user.zannychatId)} size={208} backgroundColor="#FFFFFF" color="#15111C" /></View>
           ) : (
             <View style={[styles.unavailable, { borderColor: colors.border }]}>
               <Ionicons name="qr-code-outline" size={32} color={colors.textSecondary} />
-              <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm }]}>{loadingUser ? 'Loading account…' : 'Connect a live account and backend to create your QR code.'}</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm }]}>{loadingUser ? 'Loading account…' : 'Your permanent numeric ZannyChat ID will appear here when your account is ready.'}</Text>
             </View>
           )}
           <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.textPrimary, marginTop: spacing.md, textAlign: 'center', maxWidth: '100%' }]}>{user?.name || 'Your ZannyChat profile'}</Text>
+          {user?.zannychatId ? <Text selectable style={[typography.bodyStrong, { color: colors.primary, letterSpacing: 2, marginTop: spacing.xs }]}>{user.zannychatId}</Text> : null}
         </GlassCard>
 
         <GlassCard style={{ width: '100%' }}>
