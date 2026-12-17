@@ -29,6 +29,8 @@ test('Screen 07 uses the trusted conversation API and guards duplicate actions',
   assert.match(screen, /createConversation\(result\.id, result\)/);
   assert.match(screen, /if \(!result\?\.id \|\| openingChatRef\.current \|\| !screenActive\.current\) return/);
   assert.match(screen, /accessibilityState=\{\{ disabled: openingChat, busy: openingChat \}\}/);
+  assert.match(screen, /const epoch = requestEpoch\.current/);
+  assert.match(screen, /requestEpoch\.current !== epoch/);
 });
 
 test('Screen 07 preserves existing QR, phone discovery, name search and ID sharing flows', () => {
