@@ -192,7 +192,7 @@ export default function DiscoverConnectScreen({ navigation }) {
           ) : user?.zannychatId ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
               <Text selectable style={[typography.heading, { color: colors.textPrimary, fontSize: 24, letterSpacing: 2, flex: 1 }]}>{user.zannychatId}</Text>
-              <TouchableOpacity onPress={shareMyId} accessibilityRole="button" accessibilityLabel="Share my ZannyChat ID" style={{ minHeight: 46, minWidth: 46, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.xs }}>
+              <TouchableOpacity onPress={shareMyId} accessibilityRole="button" accessibilityLabel="Share my ZannyChat ID" style={{ minHeight: 48, minWidth: 48, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.xs }}>
                 <Ionicons name="share-social-outline" size={17} color={colors.onPrimary} />
                 <Text style={[typography.caption, { color: colors.onPrimary, fontWeight: '700' }]}>Share</Text>
               </TouchableOpacity>
@@ -202,7 +202,7 @@ export default function DiscoverConnectScreen({ navigation }) {
               {liveReady ? 'Your permanent ID is not available yet. Reopen this screen after your profile finishes loading.' : 'Sign in to view and share your live ZannyChat identity.'}
             </Text>
           )}
-          <TouchableOpacity onPress={() => navigation.navigate('QRContact')} accessibilityRole="button" accessibilityLabel="Open my ZannyChat QR code" style={{ minHeight: 46, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}>
+          <TouchableOpacity onPress={() => navigation.navigate('QRContact')} accessibilityRole="button" accessibilityLabel="Open my ZannyChat QR code" style={{ minHeight: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}>
             <Ionicons name="qr-code-outline" size={18} color={colors.accent} />
             <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>View or scan a QR code</Text>
             <Ionicons name="chevron-forward" size={17} color={colors.textSecondary} />
@@ -240,7 +240,7 @@ export default function DiscoverConnectScreen({ navigation }) {
               style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1, minWidth: 0, paddingVertical: spacing.sm, letterSpacing: 1.4 }]}
             />
             {idQuery.length > 0 ? (
-              <TouchableOpacity onPress={() => { setIdQuery(''); setResult(null); setLookupError(''); }} accessibilityRole="button" accessibilityLabel="Clear ZannyChat ID" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <TouchableOpacity onPress={() => { setIdQuery(''); setResult(null); setLookupError(''); }} accessibilityRole="button" accessibilityLabel="Clear ZannyChat ID" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close-circle" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             ) : null}
