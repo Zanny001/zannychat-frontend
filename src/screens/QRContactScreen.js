@@ -144,7 +144,7 @@ export default function QRContactScreen({ navigation, route }) {
               <Text style={[typography.heading, { color: colors.textPrimary, fontSize: 21 }]}>Make the introduction effortless.</Text>
             </View>
           </View>
-          <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Share your personal ZannyChat code or scan someone else's to preview their profile before starting a conversation. The code contains only your public profile ID — never a recovery link or session token.</Text>
+          <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Share your personal ZannyChat code or scan someone else's to preview their profile before starting a conversation. The code contains only your public ZannyChat identity handle — never a recovery link or session token.</Text>
         </GlassCard>
         <GlassCard style={{ width: '100%', alignItems: 'center', marginBottom: spacing.lg }}>
           {liveReady && user?.zannychatId ? (
@@ -188,7 +188,7 @@ export default function QRContactScreen({ navigation, route }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
               <Avatar name={scannedProfile.name || 'ZannyChat member'} color={scannedProfile.avatarColor} imageUrl={scannedProfile.avatarUrl} online={scannedProfile.online} size={56} />
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1 }]}>CONTACT VERIFIED</Text>
+                <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1 }]}>PROFILE FOUND</Text>
                 <Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{scannedProfile.name || 'ZannyChat member'}</Text>
                 {scannedProfile.username ? <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>@{String(scannedProfile.username).replace(/^@/, '')}</Text> : null}
                 {scannedProfile.status ? <Text numberOfLines={2} style={[typography.caption, { color: colors.textSecondary }]}>{scannedProfile.status}</Text> : null}
