@@ -133,16 +133,17 @@ export default function DiscoverConnectScreen({ navigation }) {
 
   const startConversation = useCallback(async () => {
     if (!result?.id || openingChatRef.current || !screenActive.current) return;
+    const epoch = requestEpoch.current;
     openingChatRef.current = true;
     setOpeningChat(true);
     setChatError('');
     try {
       const conversation = await createConversation(result.id, result);
-      if (!screenActive.current) return;
+      if (!screenActive.current || requestEpoch.current !== epoch) return;
       if (!conversation?.id) throw new Error('The conversation could not be opened. Please try again.');
       navigation.replace('Chat', { conversation });
     } catch (error) {
-      if (screenActive.current) {
+      if (screenActive.current && requestEpoch.current === epoch) {
         setChatError(safeConversationError(error));
         openingChatRef.current = false;
         setOpeningChat(false);
