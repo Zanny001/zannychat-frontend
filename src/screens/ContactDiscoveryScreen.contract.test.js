@@ -33,3 +33,17 @@ test('Contact Discovery keeps accessible review and match controls', () => {
   assert.match(screen, /accessibilityRole="checkbox"/);
   assert.match(screen, /accessibilityRole="alert"/);
 });
+
+
+test('Contact Discovery matches only after phone verification and reports a real empty result', () => {
+  assert.match(screen, /if \(!settings\?\.verifiedPhone\)/);
+  assert.match(screen, /disabled=\{!liveReady \|\| !settings\?\.verifiedPhone \|\| matching\}/);
+  assert.match(screen, /hasSearched && matches\.length === 0 && !error/);
+  assert.match(screen, /No visible matches were found for this search/);
+});
+
+test('Contact Discovery uses shared avatars and guards duplicate conversation starts', () => {
+  assert.match(screen, /<Avatar name=\{profile\.name/);
+  assert.match(screen, /openingChatRef\.current/);
+  assert.match(screen, /disabled=\{!!openingChatId\}/);
+});
