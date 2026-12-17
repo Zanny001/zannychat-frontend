@@ -36,6 +36,7 @@ export default function QRContactScreen({ navigation, route }) {
       handledRef.current = false;
       setScanning(false);
       setProcessing(false);
+      setScannedProfile(null);
     };
   }, []));
 
