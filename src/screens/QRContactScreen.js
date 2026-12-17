@@ -25,6 +25,7 @@ export default function QRContactScreen({ navigation, route }) {
   const handledRef = useRef(false);
   const screenActive = useRef(false);
   const screenEpoch = useRef(0);
+  const processingRef = useRef(false);
   const liveReady = SUPABASE_ENABLED && BACKEND_ENABLED;
 
   useFocusEffect(useCallback(() => {
@@ -37,6 +38,7 @@ export default function QRContactScreen({ navigation, route }) {
       setScanning(false);
       setProcessing(false);
       setScannedProfile(null);
+      processingRef.current = false;
     };
   }, []));
 
@@ -49,7 +51,7 @@ export default function QRContactScreen({ navigation, route }) {
   }, []);
 
   async function beginScan() {
-    if (!screenActive.current || processing) return;
+    if (!screenActive.current || processingRef.current) return;
     const requestEpoch = screenEpoch.current;
     if (!liveReady) {
       Alert.alert('Live account required', 'QR contact discovery needs a connected Supabase account and ZannyChat backend.');
@@ -69,8 +71,9 @@ export default function QRContactScreen({ navigation, route }) {
   }
 
   async function resolveContact(userId) {
-    if (processing || !screenActive.current) return;
+    if (processingRef.current || !screenActive.current) return;
     const requestEpoch = screenEpoch.current;
+    processingRef.current = true;
     setProcessing(true);
     setScanning(false);
     try {
@@ -87,13 +90,17 @@ export default function QRContactScreen({ navigation, route }) {
         Alert.alert('Could not verify this contact', error.message || 'Check the QR code and try again.');
       }
     } finally {
-      if (screenActive.current && screenEpoch.current === requestEpoch) setProcessing(false);
+      if (screenActive.current && screenEpoch.current === requestEpoch) {
+        processingRef.current = false;
+        setProcessing(false);
+      }
     }
   }
 
   async function startConversation() {
-    if (!scannedProfile?.id || processing || !screenActive.current) return;
+    if (!scannedProfile?.id || processingRef.current || !screenActive.current) return;
     const requestEpoch = screenEpoch.current;
+    processingRef.current = true;
     setProcessing(true);
     try {
       const conversation = await createConversation(scannedProfile.id, scannedProfile);
@@ -103,12 +110,15 @@ export default function QRContactScreen({ navigation, route }) {
     } catch (error) {
       if (screenActive.current && screenEpoch.current === requestEpoch) Alert.alert('Could not start conversation', error.message || 'Please try again.');
     } finally {
-      if (screenActive.current && screenEpoch.current === requestEpoch) setProcessing(false);
+      if (screenActive.current && screenEpoch.current === requestEpoch) {
+        processingRef.current = false;
+        setProcessing(false);
+      }
     }
   }
 
   async function handleBarcode({ data }) {
-    if (!screenActive.current || handledRef.current || processing) return;
+    if (!screenActive.current || handledRef.current || processingRef.current) return;
     const userId = parseContactQr(data);
     if (!userId) {
       handledRef.current = true;
