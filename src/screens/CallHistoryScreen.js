@@ -211,7 +211,7 @@ export default function CallHistoryScreen({ navigation, route }) {
 
   const lookupZannyChatId = async () => {
     const query = keypadValue.trim();
-    if (!/^\\d{10}$/.test(query)) { setKeypadError('Enter all 10 digits of the ZannyChat ID.'); return; }
+    if (!/^\d{10}$/.test(query)) { setKeypadError('Enter all 10 digits of the ZannyChat ID.'); return; }
     setKeypadLoading(true); setKeypadError(''); setKeypadResults([]);
     try { setKeypadResults(await lookupPublicProfileByZannyChatId(query)); }
     catch (error) { setKeypadError(error?.message || 'ZannyChat ID lookup failed.'); }
@@ -583,7 +583,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                 </View>
                 <Text style={[typography.title, { color: colors.textPrimary }]}>Connect by ZannyChat ID</Text>
                 <Text style={[typography.small, { color: colors.textSecondary, textAlign: 'center' }]}>Enter a member’s 10-digit ZannyChat ID. Only profiles visible to you can appear.</Text>
-                <TextInput value={keypadValue} onChangeText={(value) => { setKeypadError(''); setKeypadResults([]); setKeypadValue(value.replace(/\\D/g, '').slice(0, 10)); }} editable={false} showSoftInputOnFocus={false}
+                <TextInput value={keypadValue} onChangeText={(value) => { setKeypadError(''); setKeypadResults([]); setKeypadValue(value.replace(/\D/g, '').slice(0, 10)); }} editable={false} showSoftInputOnFocus={false}
                   placeholder="10-digit ZannyChat ID" placeholderTextColor={colors.textSecondary} keyboardType="number-pad"
                   accessibilityLabel="10-digit ZannyChat ID" style={{ width: '100%', minHeight: 52, borderRadius: 14, paddingHorizontal: spacing.md, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', letterSpacing: 1, backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: hexToRgba(colors.primary, 0.25) }} />
                 <View style={{ width: '100%', maxWidth: 270, gap: spacing.sm }}>
@@ -622,6 +622,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                     <View style={{ flex: 1 }}>
                       <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{profile.name || profile.username || 'ZannyChat member'}</Text>
                       {profile.username ? <Text style={[typography.small, { color: colors.textSecondary }]}>@{profile.username}</Text> : null}
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>Matched ZannyChat ID · {keypadValue}</Text>
                     </View>
                     <Ionicons name="shield-checkmark-outline" size={19} color={colors.accent || colors.primary} />
                   </View>
