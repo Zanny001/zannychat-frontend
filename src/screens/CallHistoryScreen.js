@@ -607,7 +607,7 @@ export default function CallHistoryScreen({ navigation, route }) {
                 </View>
                 {keypadError ? <Text style={[typography.small, { color: colors.danger || colors.primary }]}>{keypadError}</Text> : null}
                 <TouchableOpacity onPress={lookupZannyChatId} disabled={keypadLoading || keypadValue.trim().length !== 10} accessibilityRole="button" accessibilityLabel="Search ZannyChat ID"
-                  style={{ width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, opacity: keypadLoading || keypadValue.trim().length < 2 ? 0.55 : 1 }}>
+                  style={{ width: '100%', minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, opacity: keypadLoading || keypadValue.trim().length !== 10 ? 0.55 : 1 }}>
                   {keypadLoading ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="search" size={18} color="#FFFFFF" />}
                   <Text style={[typography.bodyStrong, { color: '#FFFFFF' }]}>{keypadLoading ? 'Searching…' : 'Find ZannyChat ID'}</Text>
                 </TouchableOpacity>
