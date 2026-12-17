@@ -45,4 +45,5 @@ test('QR scanner clears transient identity and ignores stale work after blur', (
   assert.ok(source.includes('screenEpoch.current += 1'));
   assert.ok(source.includes('setScannedProfile(null)'));
   assert.ok(source.includes('screenEpoch.current !== requestEpoch'));
+  assert.ok(source.includes('processingRef.current'));
 });
