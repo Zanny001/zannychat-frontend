@@ -1,6 +1,6 @@
 # Screen 07 — Discover & Connect | Crown Aurora
 
-**Status:** Source and service-contract audit completed; implementation plan approved for the Screen 07 workstream. This document is an audit/implementation contract, not evidence of visual acceptance or production release.  
+**Status:** Source and service-contract audit completed; initial vertical slice implemented in draft PR #465. CI and preview validation are in progress. This document is not evidence of physical-device acceptance or production release.  
 **Baseline:** Frontend `main` `eea46a6a6d0b5e4222b9c942bb6b2b1898ea717a`; backend `main` `ae130ceaeea561b5812c0800c6fc6a50f8101a01`.  
 **Scope:** A single premium discovery entry point that orchestrates existing member search, exact ZannyChat ID lookup, QR contact exchange, shared-contact directory and opt-in phone matching.  
 **Budget:** Reuse existing Expo, Supabase, backend and theme infrastructure. No paid SDK, new provider, production migration or paid plan.
@@ -52,7 +52,7 @@ Screen 07 is not a new primary tab. It is a root-stack destination reached from 
 ### P1 — QR flow polish and trust
 **Finding:** QR sharing/scanning already works in source, but the scanner is a separate route and currently proceeds directly from a valid scan to conversation creation. The screen lacks a polished confirmation/identity review step and clear recovery for camera settings/permission denial.
 
-**Upgrade:** Screen 07 should make QR a prominent alternate path, clearly state that the QR contains a public ZannyChat identity handle (not a credential), and provide a clean handoff to the existing scanner. The QR subflow should show identity confirmation before opening a chat in the later implementation slice; preserve old UUID links during migration. Camera access remains opt-in at scan time only.
+**Upgrade:** Screen 07 should make QR a prominent alternate path, clearly state that the QR contains a public ZannyChat identity handle (not a credential), and provide a clean handoff to the existing scanner. The QR subflow now resolves and previews the visible profile before the user chooses Message; preserve old UUID links. The scanner clears transient preview state on blur and ignores stale async results. Camera access remains opt-in at scan time only.
 
 ### P1 — phone matching consent and empty/error states
 **Finding:** The current contact-import flow is privacy-conscious, but the import/match controls are not fully coordinated with verified-phone eligibility. The results empty-state copy appears before a match has been attempted; a matching error exposes a settings-refresh action that does not retry matching. Imported contacts can include up to 1,000 review rows while only the first 100 are displayed.
@@ -144,3 +144,15 @@ Screen 07 is not a new primary tab. It is a root-stack destination reached from 
 - No new paid SDK, third-party directory, external SMS provider or paid hosting.
 - No direct client-side database writes for conversation membership.
 - No claim of real-device acceptance from source tests or a web preview.
+
+
+## 10. Initial implementation slice (PR #465)
+
+- Added `DiscoverConnectScreen` as a root-stack route and made New Chat's discovery entry point lead to it.
+- Added exact ten-digit ID lookup, paste-friendly digit filtering, leading-zero-safe string handling, neutral no-visible-result copy, authenticated-session gating and a guarded Message action through `createConversation`.
+- Added a native share-sheet action for the current user's ID and retained the existing QR, phone-contact and name-directory routes.
+- QR scan and deep-link resolution now stop at a profile confirmation card; the user explicitly chooses whether to start a conversation. Numeric IDs and legacy UUID QR links remain accepted. Focus cleanup stops camera preview, clears the scanned profile and invalidates stale async work.
+- Phone matching is disabled until the account phone is verified. Empty states now distinguish not-yet-searched from a completed no-match result; match retry is contextual; result rows use the shared Avatar component; duplicate/stale conversation starts are guarded.
+- Added Screen 07, phone discovery and QR contract tests. No backend code, schema migration, new dependency or production setting was changed.
+
+**Still required before merge:** green checks on the final PR head, successful Vercel preview build, source review, and confirmation that existing navigation/QR deep links remain intact. **Still required before release acceptance:** physical Android/iOS camera and QR testing, two-account ID/QR conversation checks, screen-reader/text-scaling checks and responsive visual review across themes.
