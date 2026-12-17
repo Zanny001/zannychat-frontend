@@ -107,6 +107,7 @@ function normalizeProfile(row) {
     status: row.status,
     online: row.online,
     username: row.username || null,
+    zannychatId: row.zannychat_id || row.zannychatId || null,
   };
 }
 
@@ -287,12 +288,16 @@ export async function getCurrentUser() {
   const { data: authData } = await supabase.auth.getUser();
   if (!authData?.user) return null;
 
-  const { data, error } = await supabase.rpc('get_my_profile');
+  const [{ data, error }, { data: zannychatId, error: idError }] = await Promise.all([
+    supabase.rpc('get_my_profile'),
+    supabase.rpc('get_my_zannychat_id'),
+  ]);
   if (error) throw error;
+  if (idError) throw idError;
   const profile = Array.isArray(data) ? data[0] : data;
   if (!profile) throw new Error('Your profile is still being set up. Please try again.');
   const [resolved] = await resolveProfileAvatarUrls([profile]);
-  return normalizeProfile(resolved || profile);
+  return { ...normalizeProfile(resolved || profile), zannychatId: typeof zannychatId === 'string' ? zannychatId : null };
 }
 
 // Edits made in mock mode persist on mockUser for the session but
@@ -1051,6 +1056,23 @@ export async function searchPublicProfiles(query, { limit = 20, offset = 0 } = {
     p_query: normalizedQuery,
     p_limit: safeLimit,
     p_offset: safeOffset,
+  });
+  if (error) throw error;
+  const resolved = await resolveProfileAvatarUrls(Array.isArray(data) ? data : []);
+  return resolved.map(normalizeProfile);
+}
+
+// Resolve one exact ten-digit ZannyChat ID. Unlike general people search, this
+// never falls back to names or usernames and returns at most one visible profile.
+export async function lookupPublicProfileByZannyChatId(value) {
+  const zannychatId = String(value || '').trim();
+  if (!/^\\d{10}$/.test(zannychatId)) throw new Error('Enter the full 10-digit ZannyChat ID.');
+  if (!SUPABASE_ENABLED) {
+    const match = MOCK_CONTACTS.find((member) => String(member.zannychatId || '') === zannychatId);
+    return match ? [match] : [];
+  }
+  const { data, error } = await supabase.rpc('lookup_public_profile_by_zannychat_id', {
+    p_zannychat_id: zannychatId,
   });
   if (error) throw error;
   const resolved = await resolveProfileAvatarUrls(Array.isArray(data) ? data : []);
