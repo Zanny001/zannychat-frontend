@@ -18,3 +18,11 @@ test('rejects invalid UUIDs, other schemes, and unrelated QR codes', () => {
   assert.equal(parseContactQr('zannychat://contact/not-a-uuid'), null);
   assert.equal(parseContactQr(null), null);
 });
+
+
+test('builds and parses numeric ZannyChat IDs without exposing account UUIDs', () => {
+  const payload = buildContactQr('0123456789');
+  assert.equal(payload, 'zannychat://contact/0123456789');
+  assert.equal(parseContactQr(payload), '0123456789');
+  assert.equal(buildContactQr('12345'), null);
+});
