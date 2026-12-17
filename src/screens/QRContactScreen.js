@@ -51,7 +51,7 @@ export default function QRContactScreen({ navigation, route }) {
     setProcessing(true);
     setScanning(false);
     try {
-      const resolvedUserId = /^\\d{10}$/.test(String(userId || ''))
+      const resolvedUserId = /^\d{10}$/.test(String(userId || ''))
         ? (await lookupPublicProfileByZannyChatId(userId))[0]?.id
         : userId;
       if (!resolvedUserId) throw new Error('That ZannyChat ID is not visible or does not exist.');
