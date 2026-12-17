@@ -18,7 +18,10 @@ test('QR contact flow retains camera permission and secure contact lookup', () =
   assert.ok(source.includes('parseContactQr(data)'));
   assert.ok(source.includes('lookupPublicProfileByZannyChatId(userId)'));
   assert.ok(source.includes('fetchContactById(resolvedUserId)'));
-  assert.ok(source.includes('createConversation(contact.id, contact)'));
+  assert.ok(source.includes('createConversation(scannedProfile.id, scannedProfile)'));
+  assert.ok(source.includes('setScannedProfile(contact)'));
+  assert.ok(source.includes('CONTACT VERIFIED'));
+  assert.ok(source.includes('Message this person'));
   assert.ok(source.includes("navigation.replace('Chat', { conversation })"));
 });
 
@@ -26,4 +29,12 @@ test('QR scan action remains accessible and processing-aware', () => {
   assert.ok(source.includes('accessibilityLabel={scanning ? \'Stop scanning\' : \'Scan a contact QR code\'}'));
   assert.ok(source.includes('accessibilityState={{ disabled: processing || loadingUser, busy: processing }}'));
   assert.ok(source.includes('Meet someone new'));
+});
+
+
+test('QR contact flow confirms identity before creating a conversation', () => {
+  assert.ok(source.includes('async function resolveContact(userId)'));
+  assert.ok(source.includes('async function startConversation()'));
+  assert.ok(source.includes('Review this profile before opening a conversation'));
+  assert.ok(source.includes('Camera access needed'));
 });
