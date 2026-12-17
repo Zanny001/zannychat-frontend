@@ -68,7 +68,9 @@ export default function DiscoverConnectScreen({ navigation }) {
   const [chatError, setChatError] = useState('');
   const requestEpoch = useRef(0);
   const screenActive = useRef(false);
+  const openingChatRef = useRef(false);
   const liveReady = BACKEND_ENABLED && SUPABASE_ENABLED;
+  const canLookup = liveReady && Boolean(user?.id) && !loadingUser;
 
   useEffect(() => {
     let active = true;
@@ -91,11 +93,12 @@ export default function DiscoverConnectScreen({ navigation }) {
       setChatError('');
       setLookingUp(false);
       setOpeningChat(false);
+      openingChatRef.current = false;
     };
   }, []));
 
   const lookupById = useCallback(async () => {
-    if (!liveReady || lookingUp || openingChat) return;
+    if (!canLookup || lookingUp || openingChat) return;
     if (!/^\d{10}$/.test(idQuery)) {
       setLookupError('Enter all 10 digits of the ZannyChat ID. You can paste the ID here.');
       setResult(null);
@@ -119,10 +122,11 @@ export default function DiscoverConnectScreen({ navigation }) {
     } finally {
       if (screenActive.current && requestEpoch.current === epoch) setLookingUp(false);
     }
-  }, [idQuery, liveReady, lookingUp, openingChat]);
+  }, [idQuery, canLookup, lookingUp, openingChat]);
 
   const startConversation = useCallback(async () => {
-    if (!result?.id || openingChat || !screenActive.current) return;
+    if (!result?.id || openingChatRef.current || !screenActive.current) return;
+    openingChatRef.current = true;
     setOpeningChat(true);
     setChatError('');
     try {
@@ -133,6 +137,7 @@ export default function DiscoverConnectScreen({ navigation }) {
     } catch (error) {
       if (screenActive.current) {
         setChatError(safeConversationError(error));
+        openingChatRef.current = false;
         setOpeningChat(false);
       }
     }
@@ -214,7 +219,7 @@ export default function DiscoverConnectScreen({ navigation }) {
                 setLookupError('');
                 setChatError('');
               }}
-              editable={liveReady && !lookingUp && !openingChat}
+              editable={canLookup && !lookingUp && !openingChat}
               maxLength={10}
               keyboardType="default"
               autoCapitalize="none"
@@ -235,16 +240,16 @@ export default function DiscoverConnectScreen({ navigation }) {
           </View>
           <TouchableOpacity
             onPress={lookupById}
-            disabled={!liveReady || idQuery.length !== 10 || lookingUp || openingChat}
+            disabled={!canLookup || idQuery.length !== 10 || lookingUp || openingChat}
             accessibilityRole="button"
             accessibilityLabel="Find this ZannyChat member"
-            accessibilityState={{ disabled: !liveReady || idQuery.length !== 10 || lookingUp || openingChat, busy: lookingUp }}
-            style={{ minHeight: 50, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm, opacity: !liveReady || idQuery.length !== 10 || lookingUp || openingChat ? 0.55 : 1 }}
+            accessibilityState={{ disabled: !canLookup || idQuery.length !== 10 || lookingUp || openingChat, busy: lookingUp }}
+            style={{ minHeight: 50, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm, opacity: !canLookup || idQuery.length !== 10 || lookingUp || openingChat ? 0.55 : 1 }}
           >
             {lookingUp ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="search" size={18} color={colors.onPrimary} />}
             <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{lookingUp ? 'Finding member…' : 'Find member'}</Text>
           </TouchableOpacity>
-          {!liveReady ? <Text style={[typography.caption, { color: colors.textSecondary }]}>A connected account and live backend are required for real member lookup.</Text> : null}
+          {!canLookup ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{liveReady ? 'Sign in to search real ZannyChat members.' : 'A connected account and live backend are required for real member lookup.'}</Text> : null}
           {lookupError ? <Text accessibilityRole="alert" style={[typography.caption, { color: colors.danger, lineHeight: 19 }]}>{lookupError}</Text> : null}
           {result ? (
             <GlassCard style={{ borderColor: colors.border, borderWidth: 1 }} contentStyle={{ padding: spacing.md, gap: spacing.sm }}>
