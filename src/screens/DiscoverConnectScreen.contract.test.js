@@ -11,6 +11,7 @@ test('Screen 07 is a dedicated Crown Aurora discovery hub using semantic theme c
   assert.match(screen, /useTheme()/);
   assert.match(screen, /GlassCard/);
   assert.match(screen, /Avatar/);
+  assert.match(screen, /<Knot size=\{46\}[^>]*animated/);
   assert.match(screen, /YOUR PEOPLE, YOUR WAY/);
   assert.match(screen, /Discover & Connect/);
 });
