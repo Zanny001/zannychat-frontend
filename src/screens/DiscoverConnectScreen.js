@@ -14,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
 import Avatar from '../components/Avatar';
+import Knot from '../components/Knot';
 import { useTheme } from '../theme/ThemeContext';
 import { createConversation, getCurrentUser, lookupPublicProfileByZannyChatId } from '../services/api';
 import { BACKEND_ENABLED } from '../services/backendClient';
@@ -57,7 +58,7 @@ function ActionCard({ icon, title, description, onPress, colors, spacing, radii,
 }
 
 export default function DiscoverConnectScreen({ navigation }) {
-  const { colors, spacing, typography, radii, layout } = useTheme();
+  const { colors, spacing, typography, radii, layout, mood } = useTheme();
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const [idQuery, setIdQuery] = useState('');
@@ -161,8 +162,8 @@ export default function DiscoverConnectScreen({ navigation }) {
       >
         <GlassCard glow contentStyle={{ padding: spacing.md, gap: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={{ width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-              <Ionicons name="sparkles-outline" size={27} color={colors.primary} />
+            <View style={{ width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+              <Knot size={46} signalColor={mood.signal} threadColor={mood.thread} strokeWidth={11} animated />
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.2 }]}>YOUR PEOPLE, YOUR WAY</Text>
