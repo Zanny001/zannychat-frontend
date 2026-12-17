@@ -32,6 +32,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import HelpScreen from '../screens/HelpScreen';
 import QRContactScreen from '../screens/QRContactScreen';
 import ContactDiscoveryScreen from '../screens/ContactDiscoveryScreen';
+import DiscoverConnectScreen from '../screens/DiscoverConnectScreen';
 import ForwardMessageScreen from '../screens/ForwardMessageScreen';
 import DataStorageScreen from '../screens/DataStorageScreen';
 import DataExportScreen from '../screens/DataExportScreen';
@@ -618,6 +619,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
           <RootStack.Screen name="NewChat" component={NewChatScreen} options={{ presentation: 'modal' }} />
           <RootStack.Screen name="QRContact" component={QRContactScreen} options={{ presentation: 'modal' }} />
           <RootStack.Screen name="ContactDiscovery" component={ContactDiscoveryScreen} options={{ presentation: 'modal' }} />
+          <RootStack.Screen name="DiscoverConnect" component={DiscoverConnectScreen} options={{ animation: 'slide_from_right' }} />
           <RootStack.Screen name="ForwardMessage" component={ForwardMessageScreen} options={{ presentation: 'modal' }} />
           <RootStack.Screen name="CreateGroup" component={CreateGroupScreen} options={{ presentation: 'modal' }} />
           <RootStack.Screen name="Settings" component={SettingsScreen} />

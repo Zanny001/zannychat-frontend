@@ -7,6 +7,7 @@ import * as Contacts from 'expo-contacts/legacy';
 import { buildReviewableContacts, MAX_MATCH_PHONE_NUMBERS, normalizeSelectedPhoneInput, selectedPhoneNumbers } from '../utils/contactImport';
 import Header from '../components/Header';
 import GlassCard from '../components/GlassCard';
+import Avatar from '../components/Avatar';
 import { useTheme } from '../theme/ThemeContext';
 import { createConversation, getPhoneDiscoverySettings, matchPhoneContacts, setPhoneDiscoverability } from '../services/api';
 import { BACKEND_ENABLED } from '../services/backendClient';
@@ -19,6 +20,8 @@ export default function ContactDiscoveryScreen({ navigation }) {
   const [importedContacts, setImportedContacts] = useState([]);
   const [importing, setImporting] = useState(false);
   const [matches, setMatches] = useState([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [openingChatId, setOpeningChatId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [matching, setMatching] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -27,6 +30,7 @@ export default function ContactDiscoveryScreen({ navigation }) {
   // A generation token prevents requests started on a previous screen focus
   // from repopulating sensitive contact data after the user returns.
   const screenEpoch = useRef(0);
+  const openingChatRef = useRef(false);
   const liveReady = BACKEND_ENABLED && SUPABASE_ENABLED;
 
   const loadSettings = useCallback(async () => {
@@ -56,6 +60,9 @@ export default function ContactDiscoveryScreen({ navigation }) {
       setPhones('');
       setImportedContacts([]);
       setMatches([]);
+      setHasSearched(false);
+      setOpeningChatId(null);
+      openingChatRef.current = false;
       setImporting(false);
       setMatching(false);
       setSaving(false);
@@ -100,10 +107,13 @@ export default function ContactDiscoveryScreen({ navigation }) {
   }
 
   function toggleImportedContact(id) {
+    setHasSearched(false);
+    setMatches([]);
     setImportedContacts((current) => current.map((row) => row.id === id ? { ...row, selected: !row.selected } : row));
   }
 
   async function runMatch() {
+    if (!settings?.verifiedPhone) { setError('Verify a phone number on your account before matching contacts.'); return; }
     const selectedImported = selectedPhoneNumbers(importedContacts);
     const manual = normalizeSelectedPhoneInput(phones);
     const selected = [...new Set([...manual.valid, ...selectedImported])];
@@ -111,7 +121,7 @@ export default function ContactDiscoveryScreen({ navigation }) {
     if (selected.length > MAX_MATCH_PHONE_NUMBERS) { setError(`For privacy and reliability, match up to ${MAX_MATCH_PHONE_NUMBERS} numbers per search.`); return; }
     const inputWarning = manual.invalid.length ? `${manual.invalid.length} manually entered number(s) were skipped. Use + and country code; no country is guessed. Valid selected numbers will still be checked.` : '';
     const requestEpoch = screenEpoch.current;
-    setMatching(true); setError(inputWarning); setMatches([]);
+    setMatching(true); setError(inputWarning); setMatches([]); setHasSearched(true);
     try {
       const result = await matchPhoneContacts(selected);
       if (!screenActive.current || screenEpoch.current !== requestEpoch) return;
@@ -123,10 +133,22 @@ export default function ContactDiscoveryScreen({ navigation }) {
   }
 
   async function startChat(profile) {
+    if (!profile?.id || openingChatRef.current) return;
+    const requestEpoch = screenEpoch.current;
+    openingChatRef.current = true;
+    setOpeningChatId(profile.id);
     try {
       const conversation = await createConversation(profile.id, profile);
+      if (!screenActive.current || screenEpoch.current !== requestEpoch) return;
+      if (!conversation?.id) throw new Error('Conversation could not be opened.');
       navigation.replace('Chat', { conversation });
-    } catch (err) { Alert.alert('Could not start chat', err?.message || 'Please try again.'); }
+    } catch (err) {
+      if (screenActive.current && screenEpoch.current === requestEpoch) {
+        Alert.alert('Could not start chat', err?.message || 'Please try again.');
+        openingChatRef.current = false;
+        setOpeningChatId(null);
+      }
+    }
   }
 
   return (
@@ -181,16 +203,16 @@ export default function ContactDiscoveryScreen({ navigation }) {
         <GlassCard contentStyle={{ gap: spacing.sm }}>
           <Text style={[typography.heading, { color: colors.textPrimary }]}>Or enter selected numbers</Text>
           <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 20 }]}>Enter only the contacts you want to check, one per line or separated by commas. Use international E.164 format (for example, +2348012345678). Maximum 100 per search.</Text>
-          <TextInput value={phones} onChangeText={setPhones} editable={!matching} multiline autoCapitalize="none" autoCorrect={false} keyboardType="phone-pad" placeholder={'+2348012345678\n+14155552671'} placeholderTextColor={colors.textSecondary} accessibilityLabel="Selected contact phone numbers in international format" style={[typography.body, { minHeight: 110, width: '100%', textAlignVertical: 'top', color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
-          <TouchableOpacity onPress={runMatch} disabled={!liveReady || matching} accessibilityRole="button" accessibilityLabel="Match selected phone numbers" accessibilityState={{ disabled: !liveReady || matching, busy: matching }} style={{ minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm, opacity: !liveReady || matching ? 0.55 : 1 }}>
+          <TextInput value={phones} onChangeText={(value) => { setPhones(value); setHasSearched(false); setMatches([]); }} editable={!matching} multiline autoCapitalize="none" autoCorrect={false} keyboardType="phone-pad" placeholder={'+2348012345678\n+14155552671'} placeholderTextColor={colors.textSecondary} accessibilityLabel="Selected contact phone numbers in international format" style={[typography.body, { minHeight: 110, width: '100%', textAlignVertical: 'top', color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md }]} />
+          <TouchableOpacity onPress={runMatch} disabled={!liveReady || !settings?.verifiedPhone || matching} accessibilityRole="button" accessibilityLabel="Match selected phone numbers" accessibilityState={{ disabled: !liveReady || !settings?.verifiedPhone || matching, busy: matching }} style={{ minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm, opacity: !liveReady || !settings?.verifiedPhone || matching ? 0.55 : 1 }}>
             {matching ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="search-outline" size={19} color={colors.onPrimary} />}
-            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{matching ? 'Matching securely…' : `Match selected numbers (${Math.min(MAX_MATCH_PHONE_NUMBERS, new Set([...normalizeSelectedPhoneInput(phones).valid, ...selectedPhoneNumbers(importedContacts)]).size)})`}</Text>
+            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>{matching ? 'Matching securely…' : !settings?.verifiedPhone ? 'Verify phone to match' : `Match selected numbers (${Math.min(MAX_MATCH_PHONE_NUMBERS, new Set([...normalizeSelectedPhoneInput(phones).valid, ...selectedPhoneNumbers(importedContacts)]).size)})`}</Text>
           </TouchableOpacity>
         </GlassCard>
 
-        {!!error && <GlassCard contentStyle={{ gap: spacing.sm }}><Text accessibilityRole="alert" style={[typography.body, { color: colors.textPrimary }]}>{error}</Text><TouchableOpacity onPress={loadSettings} accessibilityRole="button" accessibilityLabel="Refresh phone discovery settings" style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.primary }]}>Refresh settings</Text></TouchableOpacity></GlassCard>}
-        {matches.length > 0 && <View style={{ gap: spacing.sm }}><Text style={[typography.heading, { color: colors.textPrimary }]}>On ZannyChat · {matches.length}</Text>{matches.map((profile) => <GlassCard key={profile.id} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: profile.avatarColor || colors.surface, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{(profile.name || 'Z').slice(0, 1).toUpperCase()}</Text></View><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{profile.name}</Text>{profile.status ? <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>{profile.status}</Text> : null}</View><TouchableOpacity onPress={() => startChat(profile)} accessibilityRole="button" accessibilityLabel={`Chat with ${profile.name}`} style={{ minWidth: 76, minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.small, { color: colors.onPrimary }]}>Message</Text></TouchableOpacity></GlassCard>)}</View>}
-        {!matching && matches.length === 0 && <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', paddingVertical: spacing.sm }]}>No matches shown yet. Matching is private and never reveals which phone numbers were checked.</Text>}
+        {!!error && <GlassCard contentStyle={{ gap: spacing.sm }}><Text accessibilityRole="alert" style={[typography.body, { color: colors.textPrimary }]}>{error}</Text><TouchableOpacity onPress={() => { if (settings?.verifiedPhone) runMatch(); else loadSettings(); }} accessibilityRole="button" accessibilityLabel={settings?.verifiedPhone ? "Retry contact matching" : "Refresh phone discovery settings"} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={[typography.bodyStrong, { color: colors.primary }]}>{settings?.verifiedPhone ? 'Try matching again' : 'Refresh settings'}</Text></TouchableOpacity></GlassCard>}
+        {matches.length > 0 && <View style={{ gap: spacing.sm }}><Text style={[typography.heading, { color: colors.textPrimary }]}>On ZannyChat · {matches.length}</Text>{matches.map((profile) => <GlassCard key={profile.id} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><Avatar name={profile.name || 'ZannyChat member'} color={profile.avatarColor} imageUrl={profile.avatarUrl} online={profile.online} size={44} /><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>{profile.name}</Text>{profile.status ? <Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>{profile.status}</Text> : null}</View><TouchableOpacity onPress={() => startChat(profile)} disabled={!!openingChatId} accessibilityRole="button" accessibilityLabel={`Chat with ${profile.name}`} accessibilityState={{ disabled: !!openingChatId, busy: openingChatId === profile.id }} style={{ minWidth: 76, minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: openingChatId ? 0.55 : 1 }}><Text style={[typography.small, { color: colors.onPrimary }]}>{openingChatId === profile.id ? 'Opening…' : 'Message'}</Text></TouchableOpacity></GlassCard>)}</View>}
+        {!matching && hasSearched && matches.length === 0 && !error ? <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', paddingVertical: spacing.sm }]}>No visible matches were found for this search.</Text> : null}
       </ScrollView>
     </SafeAreaView>
   );
