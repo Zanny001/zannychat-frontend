@@ -19,6 +19,22 @@ import { createConversation, getCurrentUser, lookupPublicProfileByZannyChatId } 
 import { BACKEND_ENABLED } from '../services/backendClient';
 import { SUPABASE_ENABLED } from '../services/supabaseClient';
 
+function safeLookupError(error) {
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('rate limit') || message.includes('429')) return 'Too many lookups in a short time. Please wait a moment and try again.';
+  if (message.includes('network') || message.includes('fetch') || message.includes('offline')) return 'Connection problem. Check your internet and try again.';
+  return 'We could not complete that lookup. Check the ID and your connection, then try again.';
+}
+
+function safeConversationError(error) {
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('contacts only') || message.includes('existing contacts')) return 'This member only accepts new conversations from existing contacts.';
+  if (message.includes('not accepting') || message.includes('profile visibility')) return 'This member is not accepting new conversations right now.';
+  if (message.includes('cannot start') || message.includes('blocked')) return 'A conversation cannot be started with this member.';
+  if (message.includes('network') || message.includes('fetch') || message.includes('offline')) return 'Connection problem. Check your internet and try again.';
+  return 'Could not start this conversation. Please try again.';
+}
+
 function ActionCard({ icon, title, description, onPress, colors, spacing, radii, typography }) {
   return (
     <TouchableOpacity
@@ -99,7 +115,7 @@ export default function DiscoverConnectScreen({ navigation }) {
       }
     } catch (error) {
       if (!screenActive.current || requestEpoch.current !== epoch) return;
-      setLookupError(error?.message || 'Member lookup is temporarily unavailable. Please try again.');
+      setLookupError(safeLookupError(error));
     } finally {
       if (screenActive.current && requestEpoch.current === epoch) setLookingUp(false);
     }
@@ -116,7 +132,7 @@ export default function DiscoverConnectScreen({ navigation }) {
       navigation.replace('Chat', { conversation });
     } catch (error) {
       if (screenActive.current) {
-        setChatError(error?.message || 'Could not start this conversation. Please try again.');
+        setChatError(safeConversationError(error));
         setOpeningChat(false);
       }
     }
