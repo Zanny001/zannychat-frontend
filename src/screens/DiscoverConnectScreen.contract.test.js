@@ -18,6 +18,7 @@ test('Screen 07 is a dedicated Crown Aurora discovery hub using semantic theme c
 
 test('Screen 07 uses exact ten-digit ID lookup and does not add a custom keypad', () => {
   assert.match(screen, /lookupPublicProfileByZannyChatId\(idQuery\)/);
+  assert.match(screen, /lookupRef\.current/);
   assert.match(screen, /\^\\d\{10\}\$/);
   assert.match(screen, /replace\(\/\\D\/g, ''\)/);
   assert.match(screen, /keyboardType="default"/);
