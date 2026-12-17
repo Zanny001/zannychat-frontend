@@ -30,7 +30,8 @@ test('QR contact resolution uses public profile lookup, not shared-conversation 
 
 test('QR scanner validates payload, resolves a profile, and starts a conversation', () => {
   assert.match(qrScreen, /parseContactQr\(data\)/);
-  assert.match(qrScreen, /fetchContactById\(userId\)/);
+  assert.match(qrScreen, /lookupPublicProfileByZannyChatId\(userId\)/);
+  assert.match(qrScreen, /fetchContactById\(resolvedUserId\)/);
   assert.match(qrScreen, /createConversation\(contact\.id, contact\)/);
   assert.match(qrScreen, /navigation\.replace\('Chat', \{ conversation \}\)/);
   assert.match(qrScreen, /handledRef\.current/);
