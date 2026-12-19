@@ -32,7 +32,9 @@ test('QR scanner validates payload, resolves a profile, and starts a conversatio
   assert.match(qrScreen, /parseContactQr\(data\)/);
   assert.match(qrScreen, /lookupPublicProfileByZannyChatId\(userId\)/);
   assert.match(qrScreen, /fetchContactById\(resolvedUserId\)/);
-  assert.match(qrScreen, /createConversation\(contact\.id, contact\)/);
+  assert.match(qrScreen, /createConversation\(scannedProfile\.id, scannedProfile\)/);
+  assert.match(qrScreen, /setScannedProfile\(contact\)/);
+  assert.match(qrScreen, /Message this person/);
   assert.match(qrScreen, /navigation\.replace\('Chat', \{ conversation \}\)/);
   assert.match(qrScreen, /handledRef\.current/);
 });
@@ -42,7 +44,7 @@ test('QR deep links from the native camera route into the contact resolver', () 
   const navigator = fs.readFileSync(path.join(root, 'src/navigation/AppNavigator.js'), 'utf8');
   assert.match(navigator, /QRContact:\s*'contact\/:userId'/);
   assert.match(qrScreen, /route\?\.params\?\.userId/);
-  assert.match(qrScreen, /connectToUser\(userId\)/);
+  assert.match(qrScreen, /resolveContact\(userId\)/);
 });
 
 
