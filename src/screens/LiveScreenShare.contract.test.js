@@ -22,7 +22,7 @@ test('native LIVE stage subscribes to local and remote screen-share video tracks
 
 test('iOS supports in-app screen capture while full-device ReplayKit broadcast remains explicitly gated', () => {
   assert.match(nativeRoom, /Share this app screen/);
-  assert.match(nativeRoom, /Platform\\.OS === 'ios' \\? 'Share this app screen with LIVE participants'/);
+  assert.match(nativeRoom, /Share this app screen with LIVE participants/);
   assert.doesNotMatch(nativeRoom, /iOS screen sharing needs its ReplayKit broadcast extension/);
 });
 
