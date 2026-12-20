@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getLiveStageTileFrame } from './liveStageLayout.js';
 
-function assertFramesFitAndDoNotOverlap(count, width, height) {
-  const frames = Array.from({ length: count }, (_, index) => getLiveStageTileFrame({ index, count, width, height }));
+function assertFramesFitAndDoNotOverlap(count, width, height, layoutMode = 'auto') {
+  const frames = Array.from({ length: count }, (_, index) => getLiveStageTileFrame({ index, count, width, height, layoutMode }));
   for (const frame of frames) {
     assert.ok(frame.x >= 0 && frame.y >= 0);
     assert.ok(frame.x + frame.width <= width);
@@ -56,7 +56,7 @@ for (const layoutMode of ['auto', 'gallery', 'sidebar']) {
 
 test('LIVE gallery and sidebar layouts adapt to a wide stage', () => {
   for (const layoutMode of ['gallery', 'sidebar']) {
-    assertFramesFitAndDoNotOverlap(6, 1180, 520);
+    assertFramesFitAndDoNotOverlap(6, 1180, 520, layoutMode);
     const frames = Array.from({ length: 6 }, (_, index) => getLiveStageTileFrame({ index, count: 6, width: 1180, height: 520, layoutMode }));
     assert.ok(frames.every((frame) => frame.width > 0 && frame.height > 0));
   }
