@@ -638,7 +638,7 @@ test('native creator has a visible END LIVE control with confirmation; viewers o
 test('native LIVE guest video tiles use an adaptive non-overlapping stage layout', () => {
   assert.ok(screen.includes("from '../utils/liveStageLayout'"));
   assert.ok(screen.includes('count={floatingGuestVideos.length}'));
-  assert.ok(screen.includes('getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height })'));
+  assert.ok(screen.includes('getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
 
