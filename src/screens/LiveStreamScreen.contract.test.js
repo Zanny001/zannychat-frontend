@@ -84,8 +84,8 @@ test('LIVE publishers can independently disable camera while keeping microphone 
 
 test('LIVE stage uses an edge-to-edge creator canvas with floating, focusable guest video tiles', () => {
   assert.ok(screen.includes('StyleSheet.absoluteFillObject'));
-  assert.ok(screen.includes('const mainStageVideo = themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null'));
-  assert.ok(screen.includes('const floatingGuestVideos = themedVideoChat ? videos : mainStageVideo'));
+  assert.ok(screen.includes('const mainStageVideo = themedVideoChat || galleryStage ? null : stageLayoutMode === \'spotlight\''));
+  assert.ok(screen.includes('const floatingGuestVideos = themedVideoChat || galleryStage ? videos : mainStageVideo'));
   assert.ok(screen.includes('floatingGuestVideos.slice(0, 5)'));
   assert.ok(screen.includes('function NativeFloatingGuestTile'));
   assert.ok(screen.includes('PanResponder.create'));
@@ -767,5 +767,5 @@ test('native LIVE exposes Auto, Spotlight, Gallery and Sidebar stage layout mode
 
 test('native LIVE stage layout changes preserve spotlight priority and existing participant focus', () => {
   assert.ok(screen.includes('spotlightVideo || focusedStageVideo || creatorVideo'));
-  assert.ok(screen.includes('focusedStageVideo || creatorVideo || spotlightVideo'));
+  assert.ok(screen.includes('focusedStageVideo || spotlightVideo || creatorVideo'));
 });
