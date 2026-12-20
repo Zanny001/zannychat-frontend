@@ -6,7 +6,7 @@
 
 | # | Experience | Canonical implementation | Status / boundary |
 |---:|---|---|---|
-| 1 | LIVE Presentation Studio | `LivePresentationStudioScreen` + Android/web screen sharing | Added: select local images/PDFs/slide decks while the broadcast screen-share track is active. Files stay on-device; PDF/slide viewers open through the platform share sheet. iOS supports app-only capture and in-app image presentation; full-device/background capture and external PDF/slide viewers remain gated pending ReplayKit Broadcast Upload Extension integration. No private file upload or chat/replay storage reuse. |
+| 1 | LIVE Presentation Studio | `LivePresentationStudioScreen` + Android/web and iOS in-app screen sharing | Added: select local images/PDFs/slide decks while the broadcast screen-share track is active. Files stay on-device; PDF/slide viewers open through the platform share sheet. iOS supports app-only capture and in-app image presentation; full-device/background capture and external PDF/slide viewers remain gated pending ReplayKit Broadcast Upload Extension integration. No private file upload or chat/replay storage reuse. |
 | 2 | LIVE Creator Command Centre | `LiveCommandCentreScreen` | Added to the canonical LIVE navigation; it routes to existing creator operations without granting permissions. |
 | 3 | LIVE Events Centre | \`LiveEventsScreen\` | Existing scheduling, RSVP, invitations and reminders. |
 | 4 | LIVE Green Room | \`LivePreflightScreen\` | Existing pre-broadcast readiness and device-permission flow. |
