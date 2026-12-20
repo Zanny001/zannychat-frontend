@@ -128,8 +128,8 @@ test('web LIVE uses the participant supplied by LiveKit TrackSubscribed instead 
 });
 
 test('web LIVE renders creator and remote guests together in one responsive stage', () => {
-  assert.ok(web.includes("const mainRemoteTrack = publisherMode || experienceMode === 'video_chat' ? null :"));
-  assert.ok(web.includes("const floatingRemoteTracks = experienceMode === 'video_chat' ? orderedRemoteTracks : orderedRemoteTracks.filter("));
+  assert.ok(web.includes("const mainRemoteTrack = publisherMode || galleryStage || (experienceMode === 'video_chat' && stageLayoutMode === 'auto') ? null : ("));
+  assert.ok(web.includes("const floatingRemoteTracks = galleryStage || (experienceMode === 'video_chat' && stageLayoutMode === 'auto') ? orderedRemoteTracks : orderedRemoteTracks.filter("));
   assert.ok(web.includes('ref={localRef}'));
   assert.ok(web.includes("creatorMode ? 'YOU · HOST' : 'YOU · GUEST'"));
   assert.ok(web.includes('<RemoteVideoTile'));
@@ -139,7 +139,7 @@ test('web LIVE renders creator and remote guests together in one responsive stag
   assert.ok(web.includes('height: mainStage ? \'100%\' : floating ? frame.height : undefined'));
   assert.ok(web.includes('width: mainStage ? \'100%\' : floating ? frame.width :'));
   assert.ok(web.includes('PanResponder.create'));
-  assert.ok(web.includes('floatingIndex={floatingIndex}'));
+  assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
 test('web LIVE renders separate category-themed video chat and chair-based audio room experiences', () => {
@@ -147,7 +147,7 @@ test('web LIVE renders separate category-themed video chat and chair-based audio
   assert.ok(web.includes("experienceMode === 'audio_room'"));
   assert.ok(web.includes('LiveCategoryBackdrop'));
   assert.ok(web.includes('FloatingLocalVideoTile'));
-  assert.ok(web.includes('x: Math.min(12, Math.max(0, bounds.width - 156))'));
+  assert.ok(web.includes('getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode })'));
   assert.ok(web.includes('💺'));
   assert.ok(web.includes('mediaVideoEnabled'));
 });
@@ -218,8 +218,8 @@ test('web creator has a visible END LIVE control with confirmation; viewers only
 
 test('web LIVE guest video tiles use the adaptive non-overlapping stage layout', () => {
   assert.ok(web.includes("from '../utils/liveStageLayout'"));
-  assert.ok(web.includes('floatingCount={floatingRemoteTracks.length}'));
-  assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height })'));
+  assert.ok(web.includes('floatingCount={floatingRemoteTracks.length + (publisherMode && floatingLocalStage ? 1 : 0)}'));
+  assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
 
@@ -319,4 +319,21 @@ test('web LIVE room exposes a feature-detected browser picture-in-picture minimi
   assert.ok(web.includes('document.exitPictureInPicture()'));
   assert.ok(web.includes('label="Minimize LIVE · Picture-in-picture"'));
   assert.ok(web.includes('Picture-in-picture is not supported by this browser.'));
+});
+
+
+test('web LIVE exposes the same Auto, Spotlight, Gallery and Sidebar stage layout modes', () => {
+  assert.ok(web.includes("const [stageLayoutMode, setStageLayoutMode] = useState('auto')"));
+  assert.ok(web.includes("const modes = ['auto', 'spotlight', 'gallery', 'sidebar']"));
+  assert.ok(web.includes('Stage layout ·'));
+  assert.ok(web.includes('layoutMode={stageLayoutMode}'));
+  assert.ok(web.includes("const galleryStage = stageLayoutMode === 'gallery'"));
+});
+
+
+test('web LIVE includes the local publisher in gallery geometry and offsets remote tiles to avoid overlap', () => {
+  assert.ok(web.includes('floatingLocalCount = floatingRemoteTracks.length + 1'));
+  assert.ok(web.includes('layoutMode={stageLayoutMode} index={0} count={floatingLocalCount}'));
+  assert.ok(web.includes('floatingIndex={floatingIndex + (publisherMode && floatingLocalStage ? 1 : 0)}'));
+  assert.ok(web.includes('floatingCount={floatingRemoteTracks.length + (publisherMode && floatingLocalStage ? 1 : 0)}'));
 });

@@ -77,3 +77,13 @@ test('LIVE stage gift moments are read from the authenticated server feed, never
   assert.ok(panel.includes('No gifts have been sent in this LIVE yet.'));
   assert.ok(panel.includes('setInterval(() => { refreshBattle(); refreshGiftFeed(); }, 5000)'));
 });
+
+
+test('LIVE economy actions use shared semantic theme colors and accessible 48-point targets', () => {
+  assert.ok(panel.includes('const backgroundColor = selected ? colors.primary : colors.surface'));
+  assert.ok(panel.includes('const borderColor = tone === \'danger\' ? colors.danger : selected ? colors.primary : colors.border'));
+  assert.ok(panel.includes('const labelColor = tone === \'danger\' ? colors.danger : selected ? colors.onPrimary : colors.textPrimary'));
+  assert.ok(panel.includes('minHeight: 48'));
+  assert.equal(panel.includes("'rgba(157,120,255,0.28)'"), false);
+  assert.equal(panel.includes("'#A88AFF'"), false);
+});

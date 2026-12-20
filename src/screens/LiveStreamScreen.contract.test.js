@@ -84,8 +84,8 @@ test('LIVE publishers can independently disable camera while keeping microphone 
 
 test('LIVE stage uses an edge-to-edge creator canvas with floating, focusable guest video tiles', () => {
   assert.ok(screen.includes('StyleSheet.absoluteFillObject'));
-  assert.ok(screen.includes('const mainStageVideo = themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null'));
-  assert.ok(screen.includes('const floatingGuestVideos = themedVideoChat ? videos : mainStageVideo'));
+  assert.ok(screen.includes('const mainStageVideo = galleryStage ? null : stageLayoutMode === \'spotlight\' || stageLayoutMode === \'sidebar\''));
+  assert.ok(screen.includes("const floatingGuestVideos = galleryStage || (themedVideoChat && stageLayoutMode === 'auto') ? videos : mainStageVideo"));
   assert.ok(screen.includes('floatingGuestVideos.slice(0, 5)'));
   assert.ok(screen.includes('function NativeFloatingGuestTile'));
   assert.ok(screen.includes('PanResponder.create'));
@@ -638,7 +638,7 @@ test('native creator has a visible END LIVE control with confirmation; viewers o
 test('native LIVE guest video tiles use an adaptive non-overlapping stage layout', () => {
   assert.ok(screen.includes("from '../utils/liveStageLayout'"));
   assert.ok(screen.includes('count={floatingGuestVideos.length}'));
-  assert.ok(screen.includes('getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height })'));
+  assert.ok(screen.includes('getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
 
@@ -755,4 +755,17 @@ test('native and web LIVE rooms open the gifts PK and translation panel from a c
   assert.ok(screen.includes('setEconomyOpen(true)'));
   assert.ok(webScreen.includes('route.params?.openLiveEconomy'));
   assert.ok(webScreen.includes('setEconomyOpen(true)'));
+});
+
+test('native LIVE exposes Auto, Spotlight, Gallery and Sidebar stage layout modes', () => {
+  assert.ok(screen.includes("const [stageLayoutMode, setStageLayoutMode] = useState('auto')"));
+  assert.ok(screen.includes("const modes = ['auto', 'spotlight', 'gallery', 'sidebar']"));
+  assert.ok(screen.includes('Stage layout ·'));
+  assert.ok(screen.includes('layoutMode={stageLayoutMode}'));
+  assert.ok(screen.includes('const galleryStage = stageLayoutMode === \'gallery\''));
+});
+
+test('native LIVE stage layout changes preserve spotlight priority and existing participant focus', () => {
+  assert.ok(screen.includes('spotlightVideo || focusedStageVideo || creatorVideo'));
+  assert.ok(screen.includes('focusedStageVideo || spotlightVideo || creatorVideo'));
 });

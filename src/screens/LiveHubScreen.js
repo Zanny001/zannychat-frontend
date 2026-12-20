@@ -79,6 +79,7 @@ export default function LiveHubScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
+  const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showComposer, setShowComposer] = useState(false);
   const handledLiveNotificationRef = useRef(null);
@@ -115,6 +116,7 @@ export default function LiveHubScreen({ navigation, route }) {
 
   const visibleStreams = filterLiveStreams(streams, {
     filter: activeFilter,
+    category: activeCategory,
     followingIds,
     query: searchQuery,
   });
@@ -208,6 +210,7 @@ export default function LiveHubScreen({ navigation, route }) {
       setAllowGuests(false);
       setSearchQuery('');
       setActiveFilter('all');
+      setActiveCategory('all');
       setShowComposer(false);
       setLoading(Boolean(nextUserId));
       setError('');
@@ -735,6 +738,22 @@ export default function LiveHubScreen({ navigation, route }) {
                 );
               })}
             </ScrollView>
+
+            <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.xs, gap: 7 }}>
+              <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '800', letterSpacing: 0.8 }]}>TOPICS IN THIS FEED</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs, paddingBottom: spacing.xs }}>
+                {[{ value: 'all', label: 'All topics', icon: 'apps-outline' }, ...LIVE_CATEGORIES].map((topic) => {
+                  const selected = activeCategory === topic.value;
+                  return (
+                    <TouchableOpacity key={topic.value} onPress={() => setActiveCategory(topic.value)} accessibilityRole="radio" accessibilityLabel={`Show ${topic.label} LIVE streams`} accessibilityState={{ checked: selected }} style={{ minHeight: 48, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? hexToRgba(colors.primary, 0.14) : colors.surface, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name={topic.icon || 'pricetag-outline'} size={15} color={selected ? colors.primary : colors.textSecondary} />
+                      <Text style={[typography.caption, { color: selected ? colors.primary : colors.textSecondary, fontWeight: '800' }]}>{topic.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+              <Text style={[typography.caption, { color: colors.textSecondary, fontSize: 10 }]}>Topics filter the LIVE streams currently loaded in this feed.</Text>
+            </View>
 
             {loading && <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />}
             {!!error && <Text accessibilityRole="alert" style={[typography.caption, { color: colors.danger, paddingHorizontal: spacing.md, paddingBottom: spacing.sm }]}>{error}</Text>}

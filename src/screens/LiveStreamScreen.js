@@ -100,15 +100,15 @@ function FloatingReaction({ item, index, onComplete }) {
   );
 }
 
-function NativeFloatingGuestTile({ track, colors, focused, spotlighted, onFocus, index = 0, count = 1, creatorId }) {
+function NativeFloatingGuestTile({ track, colors, focused, spotlighted, onFocus, index = 0, count = 1, creatorId, layoutMode = 'auto' }) {
   const viewport = useWindowDimensions();
   const bounds = { width: Math.max(180, viewport.width - 24), height: Math.max(180, viewport.height - 370) };
-  const [frame, setFrame] = useState(() => getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height }));
+  const [frame, setFrame] = useState(() => getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode }));
   const frameRef = useRef(frame); frameRef.current = frame;
   const boundsRef = useRef(bounds); boundsRef.current = bounds;
   useEffect(() => {
-    setFrame(getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height }));
-  }, [bounds.width, bounds.height, index, count]);
+    setFrame(getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode }));
+  }, [bounds.width, bounds.height, index, count, layoutMode]);
   const dragOrigin = useRef(frame); const resizeOrigin = useRef(frame);
   const drag = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -184,6 +184,11 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const room = useRoomContext();
   const [showOverlayMenu, setShowOverlayMenu] = useState(false);
   const [qualityMode, setQualityMode] = useState('auto');
+  const [stageLayoutMode, setStageLayoutMode] = useState('auto');
+  const cycleStageLayout = () => {
+    const modes = ['auto', 'spotlight', 'gallery', 'sidebar'];
+    setStageLayoutMode((current) => modes[(modes.indexOf(current) + 1) % modes.length]);
+  };
 
   useEffect(() => {
     const onDataReceived = (payload, _participant, _kind, topic) => {
@@ -277,8 +282,11 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const focusedStageVideo = videos.find((track) => track.participant.identity === focusedStageIdentity);
   const themedVideoChat = experienceMode === 'video_chat';
   const audioRoom = experienceMode === 'audio_room';
-  const mainStageVideo = themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null;
-  const floatingGuestVideos = themedVideoChat ? videos : mainStageVideo
+  const galleryStage = stageLayoutMode === 'gallery';
+  const mainStageVideo = galleryStage ? null : stageLayoutMode === 'spotlight' || stageLayoutMode === 'sidebar'
+    ? spotlightVideo || focusedStageVideo || creatorVideo || videos[0] || null
+    : themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null;
+  const floatingGuestVideos = galleryStage || (themedVideoChat && stageLayoutMode === 'auto') ? videos : mainStageVideo
     ? videos.filter((track) => track.participant.identity !== mainStageVideo.participant.identity)
     : [];
   const videoIdentities = new Set(videos.map((track) => track.participant.identity));
@@ -353,6 +361,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             {moderatorMode && onOpenReports ? <LiveMenuAction icon="flag-outline" label="Reports" accessibilityLabel="Open LIVE safety reports workspace" onPress={onOpenReports} colors={colors} /> : null}
             <LiveMenuAction icon={showComments ? 'chatbubbles-outline' : 'chatbubble-outline'} label={showComments ? 'Clean mode' : 'Exit clean mode'} accessibilityLabel={showComments ? 'Hide LIVE comments and reactions with clean mode' : 'Restore LIVE comments and reactions'} onPress={() => setShowComments((value) => !value)} colors={colors} />
             <LiveMenuAction icon="share-social-outline" label="Share LIVE" accessibilityLabel="Share this LIVE stream" onPress={onShare} colors={colors} />
+            {!audioRoom ? <LiveMenuAction icon="grid-outline" label={`Stage layout · ${stageLayoutMode}`} accessibilityLabel={`Change LIVE stage layout, currently ${stageLayoutMode}`} onPress={cycleStageLayout} colors={colors} /> : null}
             <LiveMenuAction icon="speedometer-outline" label={`Quality · ${qualityMode.toUpperCase()}`} accessibilityLabel={`Change LIVE video quality, currently ${qualityMode}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); }} colors={colors} />
             {!creatorMode ? <LiveMenuAction icon="eye-off-outline" label="Not interested" accessibilityLabel="Show fewer LIVE streams from this creator" onPress={() => { setShowOverlayMenu(false); onNotInterested?.(); }} colors={colors} /> : null}
             {!creatorMode ? <LiveMenuAction icon="ban-outline" label="Block creator" accessibilityLabel="Block this LIVE creator and leave the room" onPress={() => { setShowOverlayMenu(false); onBlockCreator?.(); }} colors={colors} /> : null}
@@ -400,7 +409,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, top: themedVideoChat ? 174 : 120, bottom: 250 }}>
               {floatingGuestVideos.slice(0, 5).map((item, index) => (
                 <NativeFloatingGuestTile key={item.participant.identity} track={item} colors={colors} creatorId={creatorId}
-                  index={index} count={floatingGuestVideos.length} focused={focusedStageIdentity === item.participant.identity}
+                  index={index} count={floatingGuestVideos.length} layoutMode={stageLayoutMode} focused={focusedStageIdentity === item.participant.identity}
                   spotlighted={spotlightUserId === item.participant.identity}
                   onFocus={() => setFocusedStageIdentity(item.participant.identity)} />
               ))}

@@ -227,3 +227,18 @@ test('LIVE PK challenge push notifications reopen the invited stream and surface
   assert.ok(screen.includes("joinLive({ id: streamId }, ['live_pk_challenge', 'live_pk_accepted'].includes(type))"));
   assert.ok(screen.includes("'live_pk_accepted'"));
 });
+
+test('LIVE Hub exposes category topic filters and scopes them to the loaded discovery feed', () => {
+  assert.ok(screen.includes("const [activeCategory, setActiveCategory] = useState('all')"));
+  assert.ok(screen.includes('category: activeCategory'));
+  assert.ok(screen.includes('TOPICS IN THIS FEED'));
+  assert.ok(screen.includes('Topics filter the LIVE streams currently loaded in this feed.'));
+  assert.ok(screen.includes('setActiveCategory(topic.value)'));
+  assert.ok(screen.includes("setActiveCategory('all')"));
+});
+
+test('LIVE Hub category discovery uses accessible touch targets and the shared theme', () => {
+  assert.ok(screen.includes('minHeight: 48, paddingHorizontal: spacing.md, borderRadius: 16'));
+  assert.ok(screen.includes('accessibilityRole="radio"'));
+  assert.ok(screen.includes('accessibilityState={{ checked: selected }}'));
+});
