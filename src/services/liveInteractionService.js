@@ -18,3 +18,7 @@ export function voteLivePoll(pollId, optionIndex) {
 export function endLivePoll(pollId) {
   return backendFetch('/live/polls/' + encodeURIComponent(pollId) + '/end', { method: 'POST' });
 }
+export function getLiveQuestions(streamId) { return backendFetch('/live/questions/stream/' + encodeURIComponent(streamId)); }
+export function askLiveQuestion(streamId, question) { return backendFetch('/live/questions/stream/' + encodeURIComponent(streamId), { method: 'POST', body: JSON.stringify({ question }) }); }
+export function updateLiveQuestion(questionId, patch) { return backendFetch('/live/questions/' + encodeURIComponent(questionId), { method: 'PATCH', body: JSON.stringify(patch) }); }
+export function deleteLiveQuestion(questionId) { return backendFetch('/live/questions/' + encodeURIComponent(questionId), { method: 'DELETE' }); }
