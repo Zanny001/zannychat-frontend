@@ -25,6 +25,7 @@ const GROUPS = [
     ['LiveCreatorPayout', 'Creator payouts', 'cash-outline', 'Manage payout verification and requests.'],
   ]},
   { title: 'Preferences', items: [
+    ['LiveLanguageAccessibility', 'Accessibility & language', 'accessibility-outline', 'Review language support and accessible LIVE controls.'],
     ['LiveSettings', 'LIVE settings', 'options-outline', 'Set defaults for future broadcasts.'],
   ]},
 ];
