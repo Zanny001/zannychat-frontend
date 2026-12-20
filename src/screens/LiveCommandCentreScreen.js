@@ -10,6 +10,7 @@ const GROUPS = [
     ['LivePresentationStudio', 'Presentation Studio', 'easel-outline', 'Present local files through an active screen-share session.'],
     ['LiveEvents', 'Events Centre', 'calendar-outline', 'Schedule, invite and manage LIVE events.'],
     ['LiveReplayLibrary', 'Replay Library', 'play-circle-outline', 'Review recordings and replay availability.'],
+    ['LiveHighlightsStudio', 'Highlights & Clips', 'bookmark-outline', 'Save and revisit timecoded moments from your LIVE replays.'],
   ]},
   { title: 'Audience & community', items: [
     ['LiveLeaderboard', 'Creator leaderboard', 'trophy-outline', 'Explore privacy-filtered creator rankings.'],

@@ -54,7 +54,9 @@ test('private replay playback is revoked from the visible player when the auth o
   assert.ok(screen.includes('setPlaybackUrl(null)'));
   assert.ok(screen.includes("setError(nextUserId ? '' : 'Sign in to access this LIVE replay.')"));
   assert.ok(screen.includes('if (!currentUserId)'));
-  assert.ok(screen.includes('}, [replayId, attempt, player, currentUserId])'));
+  assert.ok(screen.includes('requestedStartSeconds'));
+  assert.ok(screen.includes('replay?.durationSeconds'));
+  assert.ok(screen.includes('}, [replayId, attempt, player, currentUserId, requestedStartSeconds, replay?.durationSeconds])'));
   assert.ok(screen.includes('data?.subscription?.unsubscribe?.()'));
 });
 

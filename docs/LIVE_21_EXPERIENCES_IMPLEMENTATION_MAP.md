@@ -7,13 +7,13 @@
 | # | Experience | Canonical implementation | Status / boundary |
 |---:|---|---|---|
 | 1 | LIVE Presentation Studio | `LivePresentationStudioScreen` + Android/web screen sharing | Added: select local images/PDFs/slide decks while the broadcast screen-share track is active. Files stay on-device; PDF/slide viewers open through the platform share sheet. iOS remains gated pending ReplayKit. No private file upload or chat/replay storage reuse. |
-| 2 | LIVE Creator Command Centre | \`LiveCommandCentreScreen\` | Added in this branch. It routes to existing canonical creator operations and does not grant permissions. |
+| 2 | LIVE Creator Command Centre | `LiveCommandCentreScreen` | Added to the canonical LIVE navigation; it routes to existing creator operations without granting permissions. |
 | 3 | LIVE Events Centre | \`LiveEventsScreen\` | Existing scheduling, RSVP, invitations and reminders. |
 | 4 | LIVE Green Room | \`LivePreflightScreen\` | Existing pre-broadcast readiness and device-permission flow. |
-| 5 | LIVE Audience Interaction Centre | \`LiveStreamScreen\` + \`LiveEconomyPanel\` | Existing comments, reactions, gifts, PK and on-demand text translation. A standalone Q&A/polls/quizzes product is not yet available and must not be represented as live. |
+| 5 | LIVE Audience Interaction Centre | `LiveAudienceInteractionScreen` + `LiveStreamScreen` | Added server-authoritative polls with creator/moderator controls, joined-participant voting and aggregate results. Existing comments, reactions, gifts, PK and on-demand translation remain in-room; dedicated Q&A/quizzes are not yet available. |
 | 6 | LIVE Safety & Trust Centre | \`LiveModerationScreen\` + \`LiveReportsScreen\` | Existing role-gated participant moderation and report adjudication. |
 | 7 | LIVE Creator Partnerships | `LiveCreatorPartnershipsScreen` | Added a shareable media kit from the authenticated creator profile metrics. Brand discovery, campaign negotiation, contracts and sponsorship payouts remain unavailable until a secure partner API and agreement lifecycle exist. |
-| 8 | LIVE Highlights & Clips Studio | \`LiveReplayLibraryScreen\` + \`LiveReplayScreen\` | Existing replay lifecycle. Clip trimming/editing/publishing is not yet implemented; preserve current replay quota and retention limits. |
+| 8 | LIVE Highlights & Clips Studio | `LiveHighlightsStudioScreen` + `LiveReplayScreen` | Added private timecoded markers (up to 60 seconds; 20 per replay) with creator-only save/delete and replay seeking. Markers reference existing replay files; no duplicate video or processing job is created. Actual clip rendering/export remains unavailable. |
 | 9 | LIVE Accessibility & Language Centre | \`LiveSettingsScreen\` + LIVE captions/translation service | Existing account defaults and on-demand text-segment translation. Automatic speech recognition captions are not claimed. |
 | 10 | LIVE Connection & Broadcast Health | \`LivePreflightScreen\` + broadcast quality controls | Existing device readiness and in-room quality controls; deeper diagnostics remain a separate improvement. |
 | 11 | LIVE Gift Store | \`LiveGiftStoreScreen\` | Added: server catalogue, verified wallet balance, search, price bands, gift detail and safe send context. |
