@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const screen=fs.readFileSync(new URL('./LiveCreatorPartnershipsScreen.js',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../navigation/AppNavigator.js',import.meta.url),'utf8');
 test('Creator Partnerships media kit uses authenticated server creator metrics',()=>{
- assert.match(screen,/backendFetch\('\\/live\\/creators\\/me\\/profile'/);
+ assert.ok(screen.includes("backendFetch('/live/creators/me/profile'"));
  assert.match(screen,/impact\.impact_score/);
  assert.match(screen,/impact\.total_reactions/);
  assert.match(screen,/summary\.followers/);
