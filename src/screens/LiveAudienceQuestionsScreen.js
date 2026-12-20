@@ -9,7 +9,7 @@ function Surface({ children, colors, style }) {
   return <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 15 }, style]}>{children}</View>;
 }
 function Action({ label, onPress, colors, disabled = false, secondary = false }) {
-  return <TouchableOpacity onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }} style={{ minHeight: 44, paddingHorizontal: 13, borderRadius: 12, backgroundColor: secondary ? colors.background : colors.primary, borderWidth: secondary ? 1 : 0, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}><Text style={{ color: secondary ? colors.textPrimary : (colors.onPrimary || '#FFFFFF'), fontWeight: '900' }}>{label}</Text></TouchableOpacity>;
+  return <TouchableOpacity onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} style={{ minHeight: 44, paddingHorizontal: 13, borderRadius: 12, backgroundColor: secondary ? colors.background : colors.primary, borderWidth: secondary ? 1 : 0, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}><Text style={{ color: secondary ? colors.textPrimary : (colors.onPrimary || '#FFFFFF'), fontWeight: '900' }}>{label}</Text></TouchableOpacity>;
 }
 export default function LiveAudienceQuestionsScreen({ navigation, route }) {
   const { colors, typography } = useTheme();
