@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { backendFetch } from '../services/backendClient';
+import { getLiveQuestions, askLiveQuestion, updateLiveQuestion, deleteLiveQuestion } from '../services/liveInteractionService';
 import { useTheme } from '../theme/ThemeContext';
 
 function Surface({ children, colors, style }) {
@@ -28,7 +28,7 @@ export default function LiveAudienceQuestionsScreen({ navigation, route }) {
     if (!streamId) { setLoading(false); return; }
     setLoading(true); setError('');
     try {
-      const result = await backendFetch('/live/questions/stream/' + encodeURIComponent(streamId));
+      const result = await getLiveQuestions(streamId);
       setQuestions(Array.isArray(result?.questions) ? result.questions : []);
       setCanManage(result?.canManage === true);
       setCanAsk(result?.canAsk === true);
@@ -42,7 +42,7 @@ export default function LiveAudienceQuestionsScreen({ navigation, route }) {
     if (!question || question.length > 500 || busy) return;
     setBusy('ask'); setError(''); setNotice('');
     try {
-      await backendFetch('/live/questions/stream/' + encodeURIComponent(streamId), { method: 'POST', body: JSON.stringify({ question }) });
+      await askLiveQuestion(streamId, question);
       setDraft(''); setNotice('Your question has been sent to the host and moderators.'); await load();
     } catch (err) { setError(err?.message || 'Your question could not be sent.'); }
     finally { setBusy(''); }
@@ -51,7 +51,7 @@ export default function LiveAudienceQuestionsScreen({ navigation, route }) {
     if (busy) return;
     setBusy(key); setError(''); setNotice('');
     try {
-      await backendFetch('/live/questions/' + encodeURIComponent(item.id), { method: 'PATCH', body: JSON.stringify(patch) });
+      await updateLiveQuestion(item.id, patch);
       setNotice(patch.pinned === undefined ? 'The host response has been updated.' : (patch.pinned ? 'Question pinned.' : 'Question unpinned.'));
       await load();
     } catch (err) { setError(err?.message || 'The question could not be updated.'); }
@@ -61,7 +61,7 @@ export default function LiveAudienceQuestionsScreen({ navigation, route }) {
     if (busy) return;
     setBusy('delete:' + item.id); setError(''); setNotice('');
     try {
-      await backendFetch('/live/questions/' + encodeURIComponent(item.id), { method: 'DELETE' });
+      await deleteLiveQuestion(item.id);
       setNotice('Question removed.'); await load();
     } catch (err) { setError(err?.message || 'The question could not be removed.'); }
     finally { setBusy(''); }
