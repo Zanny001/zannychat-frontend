@@ -14,6 +14,10 @@ const PRESENTATION_TYPES = [
 function isImage(asset) {
   return String(asset?.mimeType || '').startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(asset?.name || '');
 }
+function isDeckImage(asset) {
+  const mime = String(asset?.mimeType || '').toLowerCase();
+  return ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime) || /\.(png|jpe?g|webp|gif)$/i.test(asset?.name || '');
+}
 function fileSize(value) {
   const size = Number(value);
   if (!Number.isFinite(size) || size <= 0) return 'Size unavailable';
@@ -24,9 +28,13 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
   const streamId = route?.params?.streamId || null;
   const screenShareEnabled = route?.params?.screenShareEnabled === true;
   const [asset, setAsset] = useState(null);
+  const [imageDeck, setImageDeck] = useState([]);
+  const [deckIndex, setDeckIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const canPresent = Boolean(streamId && screenShareEnabled);
+  const activeDeckImage = imageDeck[deckIndex] || null;
+  const deckSize = imageDeck.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
 
   const chooseFile = async () => {
     if (!canPresent || busy) return;
@@ -37,9 +45,35 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
         copyToCacheDirectory: true,
         multiple: false,
       });
-      if (!result.canceled && result.assets?.[0]) setAsset(result.assets[0]);
+      if (!result.canceled && result.assets?.[0]) { setAsset(result.assets[0]); setImageDeck([]); setDeckIndex(0); }
     } catch (err) {
       setError(err?.message || 'The presentation file could not be opened.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const chooseImageDeck = async () => {
+    if (!canPresent || busy) return;
+    setBusy(true); setError('');
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+        copyToCacheDirectory: true,
+        multiple: true,
+      });
+      if (!result.canceled) {
+        const selected = (result.assets || []).filter(isDeckImage);
+        const accepted = selected.filter((item) => !Number.isFinite(Number(item.size)) || Number(item.size) <= 20 * 1024 * 1024).slice(0, 20);
+        if (!accepted.length) {
+          setError('Choose up to 20 PNG, JPG, WebP or GIF images, each no larger than 20 MB.');
+        } else {
+          setAsset(null); setImageDeck(accepted); setDeckIndex(0);
+          if (accepted.length < selected.length) setError('Only PNG, JPG, WebP or GIF images up to 20 MB are supported, with a 20-slide maximum. Unsupported or excess files were not added.');
+        }
+      }
+    } catch (err) {
+      setError(err?.message || 'The image deck could not be opened.');
     } finally {
       setBusy(false);
     }
@@ -107,23 +141,40 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
               <Ionicons name="radio-outline" size={18} color={colors.primary} />
               <Text style={{ color: colors.textPrimary, fontWeight: '800', flex: 1 }}>Screen sharing is active for this LIVE session.</Text>
             </View>
-            <TouchableOpacity onPress={chooseFile} disabled={busy} accessibilityRole="button" accessibilityLabel="Choose a presentation file" style={{ minHeight: 52, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, opacity: busy ? 0.6 : 1 }}>
-              {busy ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Ionicons name="folder-open-outline" size={19} color={colors.onPrimary || '#FFFFFF'} />}
-              <Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>Choose presentation file</Text>
-            </TouchableOpacity>
+            <View style={{ gap: 9 }}>
+              <TouchableOpacity onPress={chooseFile} disabled={busy} accessibilityRole="button" accessibilityLabel="Choose a presentation file" style={{ minHeight: 52, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, opacity: busy ? 0.6 : 1 }}>
+                {busy ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Ionicons name="folder-open-outline" size={19} color={colors.onPrimary || '#FFFFFF'} />}
+                <Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>Choose presentation file</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={chooseImageDeck} disabled={busy} accessibilityRole="button" accessibilityLabel="Choose a multi-image presentation deck" style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: busy ? 0.6 : 1 }}>
+                <Ionicons name="albums-outline" size={18} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontWeight: '900' }}>Choose image deck · up to 20 slides</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
         {error ? <Text accessibilityRole="alert" style={{ color: colors.danger || '#D65A72' }}>{error}</Text> : null}
 
-        {asset ? (
+        {asset || imageDeck.length > 0 ? (
           <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' }}>
             <View style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Ionicons name={isImage(asset) ? 'image-outline' : 'document-text-outline'} size={22} color={colors.primary} />
-              <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: colors.textPrimary, fontWeight: '900' }}>{asset.name || 'Presentation file'}</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{fileSize(asset.size)} · Local device file</Text></View>
-              <TouchableOpacity onPress={() => setAsset(null)} accessibilityRole="button" accessibilityLabel="Remove selected presentation" style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
+              <Ionicons name={imageDeck.length || isImage(asset) ? 'image-outline' : 'document-text-outline'} size={22} color={colors.primary} />
+              <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: colors.textPrimary, fontWeight: '900' }}>{imageDeck.length ? imageDeck.length + ' image slides' : (asset?.name || 'Presentation file')}</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{fileSize(imageDeck.length ? deckSize : asset?.size)} · Local device file</Text></View>
+              <TouchableOpacity onPress={() => { setAsset(null); setImageDeck([]); setDeckIndex(0); }} accessibilityRole="button" accessibilityLabel="Remove selected presentation" style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}><Ionicons name="close" size={18} color={colors.textSecondary} /></TouchableOpacity>
             </View>
-            {isImage(asset) ? <Image source={{ uri: asset.uri }} resizeMode="contain" accessibilityLabel="Selected presentation image preview" style={{ width: '100%', height: 420, backgroundColor: '#070812' }} /> : (
+            {imageDeck.length > 0 && activeDeckImage ? (
+              <View>
+                <Image source={{ uri: activeDeckImage.uri }} resizeMode="contain" accessibilityLabel={'Presentation slide ' + (deckIndex + 1) + ' of ' + imageDeck.length} style={{ width: '100%', height: 420, backgroundColor: '#070812' }} />
+                <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 10 }}>
+                  <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, fontWeight: '800', textAlign: 'center' }}>Slide {deckIndex + 1} of {imageDeck.length} · visible to the LIVE audience</Text>
+                  <View style={{ flexDirection: 'row', gap: 9 }}>
+                    <TouchableOpacity onPress={() => setDeckIndex((current) => Math.max(0, current - 1))} disabled={deckIndex === 0} accessibilityRole="button" accessibilityLabel="Show previous presentation slide" accessibilityState={{ disabled: deckIndex === 0 }} style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: deckIndex === 0 ? 0.4 : 1 }}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Previous</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => setDeckIndex((current) => Math.min(imageDeck.length - 1, current + 1))} disabled={deckIndex === imageDeck.length - 1} accessibilityRole="button" accessibilityLabel="Show next presentation slide" accessibilityState={{ disabled: deckIndex === imageDeck.length - 1 }} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: deckIndex === imageDeck.length - 1 ? 0.4 : 1 }}><Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>Next slide</Text></TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            ) : asset && isImage(asset) ? <Image source={{ uri: asset.uri }} resizeMode="contain" accessibilityLabel="Selected presentation image preview" style={{ width: '100%', height: 420, backgroundColor: '#070812' }} /> : (
               <View style={{ padding: 22, alignItems: 'center', gap: 8 }}>
                 <Ionicons name="documents-outline" size={42} color={colors.primary} />
                 <Text style={{ color: colors.textPrimary, fontWeight: '900', textAlign: 'center' }}>Open in a compatible viewer</Text>
@@ -131,7 +182,7 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
                 <TouchableOpacity onPress={openExternalViewer} disabled={busy} accessibilityRole="button" accessibilityLabel="Open presentation in a compatible viewer" style={{ minHeight: 46, paddingHorizontal: 18, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 6 }}><Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>{busy ? 'Opening…' : 'Open presentation'}</Text></TouchableOpacity>
               </View>
             )}
-            <View style={{ padding: 13, borderTopWidth: 1, borderTopColor: colors.border }}><Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18 }}>The file is selected locally; this workflow does not upload it to ZannyChat storage. Screen sharing transmits the visible screen only. Stop sharing in the LIVE room when the presentation ends.</Text></View>
+            <View style={{ padding: 13, borderTopWidth: 1, borderTopColor: colors.border }}><Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18 }}>Files remain on-device; this workflow does not upload them to ZannyChat storage. The presenter controls change the visible slide for the LIVE audience through the active screen-share track. Stop sharing in the LIVE room when the presentation ends.</Text></View>
           </View>
         ) : null}
       </ScrollView>

@@ -18,6 +18,16 @@ test('Presentation Studio requires confirmed screen-share state and gates iOS to
 test('Presentation Studio selects local media and does not upload private files to backend storage',()=>{
  assert.match(screen,/DocumentPicker\.getDocumentAsync/);
  assert.match(screen,/Sharing\.shareAsync/);
- assert.match(screen,/The file is selected locally/);
+ assert.match(screen,/Files remain on-device/);
  assert.doesNotMatch(screen,/backendFetch|uploadToStorage|supabase\.storage/);
+});
+
+test('Presentation Studio supports bounded local image decks with presenter page controls',()=>{
+ assert.match(screen,/multiple: true/);
+ assert.match(screen,/slice\(0, 20\)/);
+ assert.match(screen,/20 \* 1024 \* 1024/);
+ assert.match(screen,/setDeckIndex/);
+ assert.match(screen,/Slide \{deckIndex \+ 1\} of \{imageDeck\.length\}/);
+ assert.match(screen,/Show next presentation slide/);
+ assert.match(screen,/Files remain on-device/);
 });
