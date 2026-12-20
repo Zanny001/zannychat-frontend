@@ -106,7 +106,7 @@ function RemoteVideoTile({ track, participant, colors, creatorId, spotlight = fa
   const frameRef = useRef(frame); frameRef.current = frame;
   const boundsRef = useRef(bounds); boundsRef.current = bounds;
   useEffect(() => {
-    if (floating) setFrame(getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height }));
+    if (floating) setFrame(getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode }));
   }, [bounds.width, bounds.height, floating, floatingIndex, floatingCount, layoutMode]);
   const gestureOrigin = useRef(frame); const resizeOrigin = useRef(frame);
   const dragResponder = useRef(PanResponder.create({
@@ -1165,8 +1165,8 @@ export default function LiveStreamScreen({ route, navigation }) {
         || orderedRemoteTracks[0]
         || null
       : orderedRemoteTracks.find((item) => item.participant.identity === focusedStageIdentity)
-        || orderedRemoteTracks.find((item) => item.participant.identity === stream.creator_id)
         || orderedRemoteTracks.find((item) => item.participant.attributes?.zannychat_spotlight === 'true')
+        || orderedRemoteTracks.find((item) => item.participant.identity === stream.creator_id)
         || orderedRemoteTracks[0]
         || null
   );
