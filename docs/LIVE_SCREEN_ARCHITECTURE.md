@@ -20,12 +20,12 @@ No new LIVE screen is to be added merely to create another menu item. Add a dest
 | Community identity | LIVE Creator Profile (reuses `PeerProfileScreen`) | Public creator identity, follow state, current LIVE entry | A second bespoke profile implementation |
 | Creator workspace | Creator Studio | Current/recent broadcasts, replay status, creator-level quick actions | Time-series analytics |
 | Creator insights | Analytics | Verified creator impact and measured aggregate metrics | Invented watch-time, revenue, or trend metrics |
-| Creator economy | LIVE Wallet | Sparks balance, server-confirmed purchases/receipts and transaction history | Creator cash earnings or PK score accounting |
-| Creator finance | Creator Earnings | Server-confirmed NGN creator earnings and settlement status | Sparks balance or speculative projections |
-| Creator finance | Creator Payouts | Beneficiary verification, withdrawal requests and payout status | Admin verification decisions or provider settlement execution |
-| Economy administration | Payout Review | Authorized review of creator verification evidence and payout holds | Creator self-service beneficiary management |
-| Economy administration | Reward Policy Admin | Authorized inactive policy drafts and gated policy administration | Automatic activation or client-side settlement changes |
-| Economy administration | Sparks Catalogue Admin | Authorized package catalogue administration and audit history | Client-side purchases or wallet crediting |
+| Creator economy | LIVE Wallet (`LiveWallet`) | Sparks balance, server-confirmed purchases/receipts and transaction history | Creator cash earnings or PK score accounting |
+| Creator finance | Creator Earnings (`LiveCreatorEarnings`) | Server-confirmed NGN creator earnings and settlement status | Sparks balance or speculative projections |
+| Creator finance | Creator Payouts (`LiveCreatorPayout`) | Beneficiary verification, withdrawal requests and payout status | Admin verification decisions or provider settlement execution |
+| Economy administration | Payout Review (`LivePayoutReview`) | Authorized review of creator verification evidence and payout holds | Creator self-service beneficiary management |
+| Economy administration | Reward Policy Admin (`LiveRewardPolicyAdmin`) | Authorized inactive policy drafts and gated policy administration | Automatic activation or client-side settlement changes |
+| Economy administration | Sparks Catalogue Admin (`LiveSparkCatalogueAdmin`) | Authorized package catalogue administration and audit history | Client-side purchases or wallet crediting |
 | Event planning | LIVE Events | Schedule, discover, edit, RSVP, invite and cancel upcoming Events | A duplicate generic calendar |
 | Archive | Replay Library | Browse owned/authorized recordings and recording states | Playback controls |
 | Archive | Replay Player | Secure signed playback, owner-only deletion and expiry messaging | Replay discovery |
