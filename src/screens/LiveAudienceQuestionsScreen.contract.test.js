@@ -10,6 +10,8 @@ test('LIVE audience Q&A uses the shared authenticated service and role-derived c
   assert.match(service, /deleteLiveQuestion/);
   assert.match(screen, /canManage/);
   assert.match(screen, /canAsk/);
+  assert.match(screen, /setInterval\(\(\) => load\(true\), 10000\)/);
+  assert.match(screen, /clearInterval\(refresh\)/);
 });
 test('LIVE audience Q&A provides bounded question and answer input', () => {
   assert.match(screen, /maxLength=\{500\}/);
