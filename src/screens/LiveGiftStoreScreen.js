@@ -208,7 +208,7 @@ export default function LiveGiftStoreScreen({ navigation, route }) {
           {FILTERS.map((item) => {
             const active = filter === item.key;
             return (
-              <TouchableOpacity key={item.key} onPress={() => setFilter(item.key)} accessibilityRole="button" accessibilityState={{ selected: active }}
+              <TouchableOpacity key={item.key} onPress={() => setFilter(item.key)} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }}
                 style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 13, justifyContent: 'center', backgroundColor: active ? colors.primary : colors.surface, borderWidth: 1, borderColor: active ? colors.primary : colors.border }}>
                 <Text style={{ color: active ? '#FFFFFF' : colors.textPrimary, fontWeight: '800', fontSize: 12 }}>{item.label}</Text>
               </TouchableOpacity>
