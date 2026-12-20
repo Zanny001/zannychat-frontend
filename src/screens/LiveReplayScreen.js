@@ -174,7 +174,7 @@ export default function LiveReplayScreen({ route, navigation }) {
         ) : null}
 />
 
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 22, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 22, gap: 18 }}>
         {playbackUrl && !error ? (
           <VideoView
             player={player}
