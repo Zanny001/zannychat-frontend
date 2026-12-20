@@ -10,10 +10,10 @@ test('Presentation Studio is reachable from native and web broadcast menus only 
  assert.match(web,/label="Presentation Studio"/);
  assert.match(app,/name="LivePresentationStudio"/);
 });
-test('Presentation Studio requires confirmed screen-share state and keeps iOS unavailable',()=>{
+test('Presentation Studio requires confirmed screen-share state and gates iOS to in-app image presentation',()=>{
  assert.match(screen,/screenShareEnabled === true/);
- assert.match(screen,/Platform\.OS !== 'ios'/);
- assert.match(screen,/iOS presentation sharing is not enabled yet/);
+ assert.match(screen,/type: Platform\.OS === 'ios' \? \['image\/\*'\] : PRESENTATION_TYPES/);
+ assert.match(screen,/iOS app-only sharing/);
 });
 test('Presentation Studio selects local media and does not upload private files to backend storage',()=>{
  assert.match(screen,/DocumentPicker\.getDocumentAsync/);

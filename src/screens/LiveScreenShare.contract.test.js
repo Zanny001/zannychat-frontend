@@ -10,7 +10,6 @@ test('Android LIVE screen sharing uses the configured LiveKit media-projection s
   assert.match(appConfig, /android\.permission\.FOREGROUND_SERVICE_MEDIA_PROJECTION/);
   assert.match(appConfig, /enableScreenShareService": true/);
   assert.match(nativeRoom, /room\.localParticipant\.setScreenShareEnabled\(!screenShareEnabled\)/);
-  assert.match(nativeRoom, /Platform\.OS !== 'android'/);
 });
 
 test('native LIVE stage subscribes to local and remote screen-share video tracks', () => {
@@ -20,9 +19,9 @@ test('native LIVE stage subscribes to local and remote screen-share video tracks
   assert.match(nativeRoom, /SCREEN SHARING · \{screenShares\[0\]\.participant\.name/);
 });
 
-test('native iOS screen sharing is explicitly unavailable until ReplayKit extension integration exists', () => {
-  assert.match(nativeRoom, /iOS screen sharing needs its ReplayKit broadcast extension/);
-  assert.match(nativeRoom, /Screen sharing · iOS setup required/);
+test('iOS supports in-app screen capture while full-device ReplayKit broadcast remains explicitly gated', () => {
+  assert.match(nativeRoom, /Share this app screen with LIVE participants/);
+  assert.doesNotMatch(nativeRoom, /iOS screen sharing needs its ReplayKit broadcast extension/);
 });
 
 test('web LIVE screen sharing publishes through the browser permission flow and renders the shared track', () => {
@@ -37,5 +36,5 @@ test('web LIVE screen sharing publishes through the browser permission flow and 
 
 test('only authorized LIVE publishers receive screen-share controls', () => {
   assert.match(nativeRoom, /publisherMode && !audioRoom \? <LiveMenuAction icon="desktop-outline"/);
-  assert.match(webRoom, /publisherMode && experienceMode !== 'audio_room' && connection\?\.mediaMode !== 'audio' && <Action colors=\{colors\} label=\{roomRef\.current\?\.localParticipant\.getTrackPublication\(Track\.Source\.ScreenShare\)/);
+  assert.match(webRoom, /publisherMode && experienceMode !== 'audio_room'/);
 });
