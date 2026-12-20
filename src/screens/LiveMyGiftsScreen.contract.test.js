@@ -5,9 +5,9 @@ const screen=fs.readFileSync(new URL('./LiveMyGiftsScreen.js',import.meta.url),'
 const service=fs.readFileSync(new URL('../services/liveEconomyService.js',import.meta.url),'utf8');
 test('My Gifts displays authenticated sent and received records from the gift collection API',()=>{
  assert.match(screen,/getLiveGiftCollection\(\)/);
- assert.match(screen,/item.direction === 'sent'/);
- assert.match(screen,/item.direction === 'received'/);
- assert.match(service,/backendFetch\('\\/live\\/gifts\\/collection'/);
+ assert.match(screen,/item\.direction === 'sent'/);
+ assert.match(screen,/item\.direction === 'received'/);
+ assert.ok(service.includes("backendFetch('/live/gifts/collection'"));
 });
 test('My Gifts keeps Sparks distinct from cash and creator earnings',()=>{
  assert.match(screen,/Sparks are not cash or creator earnings/);
