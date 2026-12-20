@@ -98,16 +98,16 @@ function FloatingLocalVideoTile({ containerRef, colors, role }) {
     <View {...resize.panHandlers} accessibilityRole="adjustable" accessibilityLabel="Resize your LIVE video frame" style={{ position: 'absolute', right: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 12, backgroundColor: 'rgba(0,0,0,0.78)' }}><Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>↘</Text></View>
   </View>;
 }
-function RemoteVideoTile({ track, participant, colors, creatorId, spotlight = false, single = false, mainStage = false, floating = false, focused = false, onFocus, floatingIndex = 0, floatingCount = 1 }) {
+function RemoteVideoTile({ track, participant, colors, creatorId, spotlight = false, single = false, mainStage = false, floating = false, focused = false, onFocus, floatingIndex = 0, floatingCount = 1, layoutMode = 'auto' }) {
   const containerRef = useRef(null);
   const viewport = useWindowDimensions();
   const bounds = { width: Math.max(180, viewport.width - 28), height: Math.max(220, viewport.height - 238) };
-  const [frame, setFrame] = useState(() => getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height }));
+  const [frame, setFrame] = useState(() => getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode }));
   const frameRef = useRef(frame); frameRef.current = frame;
   const boundsRef = useRef(bounds); boundsRef.current = bounds;
   useEffect(() => {
     if (floating) setFrame(getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height }));
-  }, [bounds.width, bounds.height, floating, floatingIndex, floatingCount]);
+  }, [bounds.width, bounds.height, floating, floatingIndex, floatingCount, layoutMode]);
   const gestureOrigin = useRef(frame); const resizeOrigin = useRef(frame);
   const dragResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -256,6 +256,12 @@ export default function LiveStreamScreen({ route, navigation }) {
     navigation.setParams?.({ openLiveEconomy: undefined });
   }, [route.params?.openLiveEconomy, navigation]);
   const [qualityMode, setQualityMode] = useState('auto');
+  const [stageLayoutMode, setStageLayoutMode] = useState('auto');
+  const cycleStageLayout = () => {
+    const modes = ['auto', 'spotlight', 'gallery', 'sidebar'];
+    setStageLayoutMode((current) => modes[(modes.indexOf(current) + 1) % modes.length]);
+    setShowOverlayMenu(false);
+  };
   const qualityModeRef = useRef('auto');
   qualityModeRef.current = qualityMode;
   const [commentsVisible, setCommentsVisible] = useState(true);
@@ -1150,14 +1156,21 @@ export default function LiveStreamScreen({ route, navigation }) {
   const orderedRemoteTracks = [...remoteVideoTracks].sort((a, b) =>
     Number(b.participant.attributes?.zannychat_spotlight === 'true') - Number(a.participant.attributes?.zannychat_spotlight === 'true')
   );
-  const mainRemoteTrack = publisherMode || experienceMode === 'video_chat' ? null : (
-    orderedRemoteTracks.find((item) => item.participant.identity === focusedStageIdentity)
-    || orderedRemoteTracks.find((item) => item.participant.attributes?.zannychat_spotlight === 'true')
-    || orderedRemoteTracks.find((item) => item.participant.identity === stream.creator_id)
-    || orderedRemoteTracks[0]
-    || null
+  const galleryStage = stageLayoutMode === 'gallery';
+  const mainRemoteTrack = publisherMode || experienceMode === 'video_chat' || galleryStage ? null : (
+    stageLayoutMode === 'spotlight'
+      ? orderedRemoteTracks.find((item) => item.participant.attributes?.zannychat_spotlight === 'true')
+        || orderedRemoteTracks.find((item) => item.participant.identity === focusedStageIdentity)
+        || orderedRemoteTracks.find((item) => item.participant.identity === stream.creator_id)
+        || orderedRemoteTracks[0]
+        || null
+      : orderedRemoteTracks.find((item) => item.participant.identity === focusedStageIdentity)
+        || orderedRemoteTracks.find((item) => item.participant.identity === stream.creator_id)
+        || orderedRemoteTracks.find((item) => item.participant.attributes?.zannychat_spotlight === 'true')
+        || orderedRemoteTracks[0]
+        || null
   );
-  const floatingRemoteTracks = experienceMode === 'video_chat' ? orderedRemoteTracks : orderedRemoteTracks.filter((item) => item.track.sid !== mainRemoteTrack?.track.sid);
+  const floatingRemoteTracks = experienceMode === 'video_chat' || galleryStage ? orderedRemoteTracks : orderedRemoteTracks.filter((item) => item.track.sid !== mainRemoteTrack?.track.sid);
 
   return <View style={{ flex: 1, minHeight: '100%', backgroundColor: '#05050B', position: 'relative', overflow: 'hidden' }}>
     <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }}>
@@ -1203,6 +1216,7 @@ export default function LiveStreamScreen({ route, navigation }) {
             floating
             floatingIndex={floatingIndex}
             floatingCount={floatingRemoteTracks.length}
+            layoutMode={stageLayoutMode}
             focused={focusedStageIdentity === item.participant.identity}
             spotlight={item.participant.attributes?.zannychat_spotlight === 'true'}
             onFocus={() => setFocusedStageIdentity(item.participant.identity)}
@@ -1286,6 +1300,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       <Action colors={colors} label={commentsVisible ? 'Clean mode' : 'Exit clean mode'} onPress={() => { setCommentsVisible((value) => !value); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Share LIVE" onPress={() => { shareLiveStream(); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Minimize LIVE · Picture-in-picture" onPress={enterPictureInPicture} />
+      <Action colors={colors} label={`Stage layout · ${stageLayoutMode}`} onPress={cycleStageLayout} />
       <Action colors={colors} label={`Quality · ${qualityMode.toUpperCase()}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Audio output" onPress={() => { chooseWebAudioOutput(); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Gifts · PK · Translate" onPress={() => { setEconomyOpen(true); setShowOverlayMenu(false); }} />
