@@ -16,7 +16,7 @@ function isImage(asset) {
 }
 function isDeckImage(asset) {
   const mime = String(asset?.mimeType || '').toLowerCase();
-  return ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime) || /\\.(png|jpe?g|webp|gif)$/i.test(asset?.name || '');
+  return ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime) || /\.(png|jpe?g|webp|gif)$/i.test(asset?.name || '');
 }
 function fileSize(value) {
   const size = Number(value);
