@@ -756,3 +756,16 @@ test('native and web LIVE rooms open the gifts PK and translation panel from a c
   assert.ok(webScreen.includes('route.params?.openLiveEconomy'));
   assert.ok(webScreen.includes('setEconomyOpen(true)'));
 });
+
+test('native LIVE exposes Auto, Spotlight, Gallery and Sidebar stage layout modes', () => {
+  assert.ok(screen.includes("const [stageLayoutMode, setStageLayoutMode] = useState('auto')"));
+  assert.ok(screen.includes("const modes = ['auto', 'spotlight', 'gallery', 'sidebar']"));
+  assert.ok(screen.includes('Stage layout ·'));
+  assert.ok(screen.includes('layoutMode={stageLayoutMode}'));
+  assert.ok(screen.includes('const galleryStage = stageLayoutMode === \'gallery\''));
+});
+
+test('native LIVE stage layout changes preserve spotlight priority and existing participant focus', () => {
+  assert.ok(screen.includes('spotlightVideo || focusedStageVideo || creatorVideo'));
+  assert.ok(screen.includes('focusedStageVideo || creatorVideo || spotlightVideo'));
+});
