@@ -7,6 +7,7 @@ const GROUPS = [
   { title: 'Go live & create', items: [
     ['LivePreflight', 'Start a LIVE', 'camera-outline', 'Prepare your camera, microphone and broadcast.'],
     ['LiveCreatorStudio', 'Creator Studio', 'videocam-outline', 'Manage broadcasts and replay operations.'],
+    ['LivePresentationStudio', 'Presentation Studio', 'easel-outline', 'Present local files through an active screen-share session.'],
     ['LiveEvents', 'Events Centre', 'calendar-outline', 'Schedule, invite and manage LIVE events.'],
     ['LiveReplayLibrary', 'Replay Library', 'play-circle-outline', 'Review recordings and replay availability.'],
   ]},
