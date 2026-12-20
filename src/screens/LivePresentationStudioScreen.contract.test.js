@@ -18,7 +18,7 @@ test('Presentation Studio requires confirmed screen-share state and gates iOS to
 test('Presentation Studio selects local media and does not upload private files to backend storage',()=>{
  assert.match(screen,/DocumentPicker\.getDocumentAsync/);
  assert.match(screen,/Sharing\.shareAsync/);
- assert.match(screen,/The file is selected locally/);
+ assert.match(screen,/Files remain on-device/);
  assert.doesNotMatch(screen,/backendFetch|uploadToStorage|supabase\.storage/);
 });
 
