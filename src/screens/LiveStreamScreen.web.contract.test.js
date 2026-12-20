@@ -139,7 +139,7 @@ test('web LIVE renders creator and remote guests together in one responsive stag
   assert.ok(web.includes('height: mainStage ? \'100%\' : floating ? frame.height : undefined'));
   assert.ok(web.includes('width: mainStage ? \'100%\' : floating ? frame.width :'));
   assert.ok(web.includes('PanResponder.create'));
-  assert.ok(web.includes('floatingIndex={floatingIndex}'));
+  assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
 test('web LIVE renders separate category-themed video chat and chair-based audio room experiences', () => {
@@ -147,7 +147,7 @@ test('web LIVE renders separate category-themed video chat and chair-based audio
   assert.ok(web.includes("experienceMode === 'audio_room'"));
   assert.ok(web.includes('LiveCategoryBackdrop'));
   assert.ok(web.includes('FloatingLocalVideoTile'));
-  assert.ok(web.includes('x: Math.min(12, Math.max(0, bounds.width - 156))'));
+  assert.ok(web.includes('getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode })'));
   assert.ok(web.includes('💺'));
   assert.ok(web.includes('mediaVideoEnabled'));
 });
@@ -218,7 +218,7 @@ test('web creator has a visible END LIVE control with confirmation; viewers only
 
 test('web LIVE guest video tiles use the adaptive non-overlapping stage layout', () => {
   assert.ok(web.includes("from '../utils/liveStageLayout'"));
-  assert.ok(web.includes('floatingCount={floatingRemoteTracks.length}'));
+  assert.ok(web.includes('floatingCount={floatingRemoteTracks.length + (publisherMode && floatingLocalStage ? 1 : 0)}'));
   assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
