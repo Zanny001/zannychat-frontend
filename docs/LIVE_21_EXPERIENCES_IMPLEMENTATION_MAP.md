@@ -1,0 +1,38 @@
+# Screen 08 — LIVE 21-experience implementation map
+
+**Design system:** Crown Aurora — void navy, violet, cyan and restrained crown gold.  
+**Architecture rule:** one canonical LIVE Hub, one broadcast route, distinct destinations only for distinct user jobs.  
+**Financial rule:** Sparks, purchases, creator earnings and payouts remain separate server-authoritative domains.
+
+| # | Experience | Canonical implementation | Status / boundary |
+|---:|---|---|---|
+| 1 | LIVE Presentation Studio | Dedicated presentation workspace; Android/web screen sharing is available in the broadcast room | Screen sharing is merged. Private slide/PDF/image presentation is not yet implemented; it requires a dedicated authenticated private-media lifecycle and must not reuse chat or replay storage. |
+| 2 | LIVE Creator Command Centre | \`LiveCommandCentreScreen\` | Added in this branch. It routes to existing canonical creator operations and does not grant permissions. |
+| 3 | LIVE Events Centre | \`LiveEventsScreen\` | Existing scheduling, RSVP, invitations and reminders. |
+| 4 | LIVE Green Room | \`LivePreflightScreen\` | Existing pre-broadcast readiness and device-permission flow. |
+| 5 | LIVE Audience Interaction Centre | \`LiveStreamScreen\` + \`LiveEconomyPanel\` | Existing comments, reactions, gifts, PK and on-demand text translation. A standalone Q&A/polls/quizzes product is not yet available and must not be represented as live. |
+| 6 | LIVE Safety & Trust Centre | \`LiveModerationScreen\` + \`LiveReportsScreen\` | Existing role-gated participant moderation and report adjudication. |
+| 7 | LIVE Creator Partnerships | Future creator partnership workspace | Not implemented: no verified sponsor/brand campaign API or agreement lifecycle exists yet. |
+| 8 | LIVE Highlights & Clips Studio | \`LiveReplayLibraryScreen\` + \`LiveReplayScreen\` | Existing replay lifecycle. Clip trimming/editing/publishing is not yet implemented; preserve current replay quota and retention limits. |
+| 9 | LIVE Accessibility & Language Centre | \`LiveSettingsScreen\` + LIVE captions/translation service | Existing account defaults and on-demand text-segment translation. Automatic speech recognition captions are not claimed. |
+| 10 | LIVE Connection & Broadcast Health | \`LivePreflightScreen\` + broadcast quality controls | Existing device readiness and in-room quality controls; deeper diagnostics remain a separate improvement. |
+| 11 | LIVE Gift Store | \`LiveGiftStoreScreen\` | Added: server catalogue, verified wallet balance, search, price bands, gift detail and safe send context. |
+| 12 | Gift Categories & Details | Gift Store filters and gift detail modal | Added inside the store; price bands derive from server Sparks costs, not invented categories. |
+| 13 | LIVE Wallet | \`LiveWalletScreen\` | Existing server-reconciled Sparks wallet. |
+| 14 | Buy Sparks | \`LiveWalletScreen\` + native store billing | Existing verified purchase flow. No provider/package is activated by this work. |
+| 15 | Secure Gift Checkout | Gift Store detail confirmation + in-room economy panel | Uses the existing atomic, idempotent gift RPC; server confirms room membership, recipient and debit. |
+| 16 | Transactions Centre | \`LiveTransactionsScreen\` | Added: combines verified purchase history and personal gift transaction records; signed receipts only. |
+| 17 | Orders & Receipts | \`LiveWalletScreen\` + \`LiveTransactionsScreen\` | Existing receipt generation plus new unified entry point. Receipts remain owner-scoped and short-lived signed links. |
+| 18 | My Gifts | \`LiveMyGiftsScreen\` + \`GET /live/gifts/collection\` | Frontend added; backend read-only endpoint is under review in backend PR #367. |
+| 19 | Payment & Refund Resolution | \`LivePaymentResolutionScreen\` | Added: authoritative status refresh, verified receipts and support escalation. No automatic refund is claimed; provider/support process remains authoritative. |
+| 20 | Creator Earnings | \`LiveCreatorEarningsScreen\` | Existing separate NGN earnings ledger and eligibility state. |
+| 21 | Creator Payout Centre | \`LiveCreatorPayoutScreen\` | Existing verification and payout workflow. Remains gated by server policy and provider readiness. |
+
+## Release gates
+
+- Do not activate inactive Sparks packages, reward rules, or payout policies to make a screen appear complete.
+- Do not credit Sparks from a client callback or unverified provider response.
+- Do not merge the frontend gift collection screen before the authenticated backend collection endpoint is merged and verified.
+- Do not present file presentation, automatic captions, sponsor agreements, clip editing, or audience polls as supported until their complete server/platform contracts exist.
+- New routes remain behind the canonical LIVE navigation and LIVE route error boundary.
+- Release acceptance includes unit/contract CI, Vercel preview, authenticated two-account checks, and Android/iOS physical-device verification. CI alone is not physical-device acceptance.

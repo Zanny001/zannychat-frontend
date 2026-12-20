@@ -444,6 +444,9 @@ export default function LiveHubScreen({ navigation, route }) {
                   <Text style={[typography.caption, { color: colors.primary, fontWeight: '900', letterSpacing: 1.8 }]}>ZANNYCHAT</Text>
                   <Text style={[typography.small, { color: colors.textSecondary, fontWeight: '700', letterSpacing: 1.1 }]}>LIVE STAGE</Text>
                 </View> : <View style={{ flex: 1 }} />}
+                <TouchableOpacity onPress={() => navigation.navigate('LiveCommandCentre')} accessibilityRole="button" accessibilityLabel="Open LIVE Creator Command Centre" style={{ width: 48, height: 48, borderRadius: 15, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="grid-outline" size={19} color={colors.primary} />
+                </TouchableOpacity>
                 <TouchableOpacity onPress={() => navigation.navigate('LiveCreatorStudio')} accessibilityRole="button" accessibilityLabel="Open LIVE Creator Studio" style={{ minHeight: 48, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                   <Ionicons name="person-circle-outline" size={19} color={colors.primary} />
                   {!compactHeader ? <Text style={[typography.caption, { color: colors.textPrimary, fontWeight: '800' }]}>Studio</Text> : null}
@@ -453,6 +456,9 @@ export default function LiveHubScreen({ navigation, route }) {
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => navigation.navigate('LiveEvents')} accessibilityRole="button" accessibilityLabel="Open scheduled LIVE Events" style={{ width: 48, height: 48, borderRadius: 15, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="calendar-outline" size={19} color={colors.primary} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => navigation.navigate('LiveGiftStore')} accessibilityRole="button" accessibilityLabel="Open LIVE Gift Store" style={{ width: 48, height: 48, borderRadius: 15, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="gift-outline" size={19} color={colors.primary} />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => navigation.navigate('LiveWallet')} accessibilityRole="button" accessibilityLabel="Open Sparks wallet" style={{ width: 48, height: 48, borderRadius: 15, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="flash-outline" size={19} color={colors.primary} />
