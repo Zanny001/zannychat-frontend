@@ -1360,6 +1360,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       <Action colors={colors} label={commentsVisible ? 'Clean mode' : 'Exit clean mode'} onPress={() => { setCommentsVisible((value) => !value); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Share LIVE" onPress={() => { shareLiveStream(); setShowOverlayMenu(false); }} />
       {publisherMode && experienceMode !== 'audio_room' && connection?.mediaMode !== 'audio' && <Action colors={colors} label={roomRef.current?.localParticipant.getTrackPublication(Track.Source.ScreenShare) ? 'Stop screen sharing' : 'Share screen'} onPress={toggleScreenShare} />}
+      {publisherMode && experienceMode !== 'audio_room' && connection?.mediaMode !== 'audio' && <Action colors={colors} label="Presentation Studio" onPress={() => { navigation.navigate('LivePresentationStudio', { streamId: stream.id, screenShareEnabled: Boolean(roomRef.current?.localParticipant.getTrackPublication(Track.Source.ScreenShare)) }); setShowOverlayMenu(false); }} />}
       <Action colors={colors} label="Minimize LIVE · Picture-in-picture" onPress={enterPictureInPicture} />
       {experienceMode !== 'audio_room' && <Action colors={colors} label={`Stage layout · ${stageLayoutMode}`} onPress={cycleStageLayout} />}
       <Action colors={colors} label={`Quality · ${qualityMode.toUpperCase()}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); setShowOverlayMenu(false); }} />
