@@ -128,8 +128,8 @@ test('web LIVE uses the participant supplied by LiveKit TrackSubscribed instead 
 });
 
 test('web LIVE renders creator and remote guests together in one responsive stage', () => {
-  assert.ok(web.includes("const mainRemoteTrack = publisherMode || experienceMode === 'video_chat' || galleryStage ? null : ("));
-  assert.ok(web.includes("const floatingRemoteTracks = experienceMode === 'video_chat' || galleryStage ? orderedRemoteTracks : orderedRemoteTracks.filter("));
+  assert.ok(web.includes("const mainRemoteTrack = publisherMode || galleryStage || (experienceMode === 'video_chat' && stageLayoutMode === 'auto') ? null : ("));
+  assert.ok(web.includes("const floatingRemoteTracks = galleryStage || (experienceMode === 'video_chat' && stageLayoutMode === 'auto') ? orderedRemoteTracks : orderedRemoteTracks.filter("));
   assert.ok(web.includes('ref={localRef}'));
   assert.ok(web.includes("creatorMode ? 'YOU · HOST' : 'YOU · GUEST'"));
   assert.ok(web.includes('<RemoteVideoTile'));
@@ -328,4 +328,12 @@ test('web LIVE exposes the same Auto, Spotlight, Gallery and Sidebar stage layou
   assert.ok(web.includes('Stage layout ·'));
   assert.ok(web.includes('layoutMode={stageLayoutMode}'));
   assert.ok(web.includes("const galleryStage = stageLayoutMode === 'gallery'"));
+});
+
+
+test('web LIVE includes the local publisher in gallery geometry and offsets remote tiles to avoid overlap', () => {
+  assert.ok(web.includes('floatingLocalCount = floatingRemoteTracks.length + 1'));
+  assert.ok(web.includes('layoutMode={stageLayoutMode} index={0} count={floatingLocalCount}'));
+  assert.ok(web.includes('floatingIndex={floatingIndex + (publisherMode && floatingLocalStage ? 1 : 0)}'));
+  assert.ok(web.includes('floatingCount={floatingRemoteTracks.length + (publisherMode && floatingLocalStage ? 1 : 0)}'));
 });
