@@ -181,9 +181,10 @@ export default function LiveGiftStoreScreen({ navigation, route }) {
           <Text style={{ color: colors.textSecondary, lineHeight: 21, marginTop: 6 }}>
             Explore the server-published gift catalogue. Gift costs are charged in Sparks, not cash.
           </Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
             <View style={{ flex: 1 }}><Action label="Buy Sparks" onPress={() => navigation.navigate('LiveWallet')} colors={colors} /></View>
             <View style={{ flex: 1 }}><Action label="Transactions" onPress={() => navigation.navigate('LiveTransactions')} colors={colors} secondary /></View>
+            <View style={{ flex: 1 }}><Action label="My Gifts" onPress={() => navigation.navigate('LiveMyGifts')} colors={colors} secondary /></View>
           </View>
         </Surface>
 
