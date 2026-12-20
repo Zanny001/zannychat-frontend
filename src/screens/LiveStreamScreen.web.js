@@ -1229,7 +1229,8 @@ export default function LiveStreamScreen({ route, navigation }) {
   return <View style={{ flex: 1, minHeight: '100%', backgroundColor: '#05050B', position: 'relative', overflow: 'hidden' }}>
     <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }}>
       {screenShareActive ? (
-        <View ref={screenShareRef} collapsable={false} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }}>
+        <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }}>
+          <View ref={screenShareRef} collapsable={false} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }} />
           <View pointerEvents="none" style={{ position: 'absolute', top: 14 + insets.top, left: 14, zIndex: 3, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 11, backgroundColor: 'rgba(5,5,12,0.82)', borderWidth: 1, borderColor: hexToRgba(colors.accent, 0.42) }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.45 }}>SCREEN SHARING · {screenShareActive.participant?.name || screenShareActive.participant?.identity || 'LIVE participant'}</Text></View>
         </View>
       ) : publisherMode && experienceMode !== 'audio_room' && connection?.mediaMode !== 'audio' ? (
