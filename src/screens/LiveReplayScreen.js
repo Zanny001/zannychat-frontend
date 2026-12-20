@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StatusBar, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { backendFetch } from '../services/backendClient';
+import { createLiveHighlight } from '../services/liveHighlightsService';
 import { getCurrentUser } from '../services/api';
 import { supabase, SUPABASE_ENABLED } from '../services/supabaseClient';
 import { useTheme } from '../theme/ThemeContext';
@@ -21,6 +22,13 @@ export default function LiveReplayScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [highlightStart, setHighlightStart] = useState(null);
+  const [highlightEnd, setHighlightEnd] = useState(null);
+  const [highlightTitle, setHighlightTitle] = useState('');
+  const [highlightBusy, setHighlightBusy] = useState(false);
+  const [highlightError, setHighlightError] = useState('');
+  const [highlightNotice, setHighlightNotice] = useState('');
+  const requestedStartSeconds = Number(route.params?.startSeconds);
   const player = useVideoPlayer(null, (instance) => {
     instance.loop = false;
     instance.muted = false;
@@ -84,6 +92,10 @@ export default function LiveReplayScreen({ route, navigation }) {
         if (!result?.url) throw new Error('The replay link could not be created.');
         await player.replaceAsync({ uri: result.url });
         if (!active) return;
+        if (Number.isFinite(requestedStartSeconds) && requestedStartSeconds > 0) {
+          const replayDuration = Number(replay?.durationSeconds);
+          player.seekTo(Number.isFinite(replayDuration) && replayDuration > 0 ? Math.min(requestedStartSeconds, replayDuration) : requestedStartSeconds);
+        }
         setPlaybackUrl(result.url);
         if (Platform.OS !== 'web') player.play();
       } catch (e) {
@@ -100,7 +112,39 @@ export default function LiveReplayScreen({ route, navigation }) {
       active = false;
       player.pause();
     };
-  }, [replayId, attempt, player, currentUserId]);
+  }, [replayId, attempt, player, currentUserId, requestedStartSeconds, replay?.durationSeconds]);
+
+  const canCreateHighlight = Boolean(replay?.creatorId && replay.creatorId === currentUserId && replay.status === 'ready' && playbackUrl && !error);
+  const formatTimecode = (value) => {
+    if (value === null || value === undefined) return '--:--';
+    const seconds = Math.max(0, Math.floor(Number(value) || 0));
+    return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  };
+  const markHighlightPoint = (kind) => {
+    const position = Math.floor(Number(player.currentTime));
+    if (!Number.isFinite(position) || position < 0) {
+      setHighlightError('The replay position is not available yet. Start playback and try again.');
+      return;
+    }
+    setHighlightError(''); setHighlightNotice('');
+    if (kind === 'start') setHighlightStart(position);
+    else setHighlightEnd(position);
+  };
+  const saveHighlight = async () => {
+    const duration = Number(replay?.durationSeconds || player.duration);
+    if (!replayId || highlightStart === null || highlightEnd === null || highlightEnd <= highlightStart || highlightEnd - highlightStart > 60 || (Number.isFinite(duration) && duration > 0 && highlightEnd > duration)) {
+      setHighlightError('Mark a valid start and end range of up to 60 seconds.');
+      return;
+    }
+    if (!highlightTitle.trim()) { setHighlightError('Give this highlight a short title.'); return; }
+    setHighlightBusy(true); setHighlightError(''); setHighlightNotice('');
+    try {
+      await createLiveHighlight({ replayId, title: highlightTitle.trim(), startSeconds: highlightStart, endSeconds: highlightEnd });
+      setHighlightNotice('Highlight saved to your studio.');
+      setHighlightStart(null); setHighlightEnd(null); setHighlightTitle('');
+    } catch (err) { setHighlightError(err?.message || 'The highlight could not be saved.'); }
+    finally { setHighlightBusy(false); }
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -148,6 +192,23 @@ export default function LiveReplayScreen({ route, navigation }) {
             </TouchableOpacity>}
           </View>
         )}
+        {canCreateHighlight ? (
+          <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center', padding: 16, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, gap: 10 }}>
+            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>HIGHLIGHTS & CLIPS STUDIO</Text>
+            <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '900' }}>Save a memorable moment</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 19 }]}>Mark a start and end point while watching. Each saved marker can cover up to 60 seconds of this replay.</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TouchableOpacity onPress={() => markHighlightPoint('start')} accessibilityRole="button" accessibilityLabel="Mark highlight start at current replay position" style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.textPrimary, fontWeight: '800' }}>Start · {formatTimecode(highlightStart)}</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => markHighlightPoint('end')} accessibilityRole="button" accessibilityLabel="Mark highlight end at current replay position" style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.textPrimary, fontWeight: '800' }}>End · {formatTimecode(highlightEnd)}</Text></TouchableOpacity>
+            </View>
+            <TextInput value={highlightTitle} onChangeText={setHighlightTitle} maxLength={80} placeholder="Name this moment…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Highlight title" style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 12 }} />
+            {highlightError ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{highlightError}</Text> : null}
+            {highlightNotice ? <Text style={{ color: colors.primary, fontWeight: '800' }}>{highlightNotice}</Text> : null}
+            <TouchableOpacity onPress={saveHighlight} disabled={highlightBusy || !highlightTitle.trim() || highlightStart === null || highlightEnd === null || highlightEnd <= highlightStart || highlightEnd - highlightStart > 60} accessibilityRole="button" accessibilityLabel="Save timecoded LIVE highlight" style={{ minHeight: 46, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: highlightBusy || !highlightTitle.trim() || highlightStart === null || highlightEnd === null || highlightEnd <= highlightStart || highlightEnd - highlightStart > 60 ? 0.45 : 1 }}><Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>{highlightBusy ? 'Saving highlight…' : 'Save highlight marker'}</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('LiveHighlightsStudio')} accessibilityRole="button" accessibilityLabel="Open Highlights and Clips Studio" style={{ minHeight: 38, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.primary, fontWeight: '900' }}>Open Highlights Studio</Text></TouchableOpacity>
+            <Text style={[typography.caption, { color: colors.textSecondary, lineHeight: 18 }]}>This saves private timecodes only. It does not create a new video file; clip rendering/export is not enabled yet.</Text>
+          </View>
+        ) : null}
         <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 14, backgroundColor: hexToRgba(colors.primary, 0.08), borderWidth: 1, borderColor: colors.border }}>
           <Ionicons name="shield-checkmark-outline" size={16} color={colors.primary} />
           <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>Secure replay · audience access rules apply · seven-day expiry</Text>
