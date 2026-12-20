@@ -25,6 +25,7 @@ import LiveEconomyPanel from '../components/LiveEconomyPanel';
 import { formatLiveBroadcastTimeRemaining, getLiveBroadcastTimeRemaining, LIVE_BROADCAST_WARNING_MS } from '../utils/liveBroadcastTimeout';
 import { getActiveCreatorStreamId, hasLiveConnectionCredentials } from '../utils/liveCreatorRecovery';
 import { getLiveStageTileFrame } from '../utils/liveStageLayout';
+import { publishLiveCaption, decodeLiveCaptionPacket } from '../services/liveInteractionService';
 
 const LIVE_REACTION_EMOJI = Object.freeze({ heart: '❤️', clap: '👏', laugh: '😂', wow: '😮', fire: '🔥', idea: '💡', support: '🙌' });
 const isAppForeground = () => !AppState.currentState || AppState.currentState === 'active';
@@ -186,6 +187,10 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const [qualityMode, setQualityMode] = useState('auto');
   const [stageLayoutMode, setStageLayoutMode] = useState('auto');
   const [screenShareEnabled, setScreenShareEnabled] = useState(false);
+  const [liveCaption, setLiveCaption] = useState(null);
+  const [captionDraft, setCaptionDraft] = useState('');
+  const [captionBusy, setCaptionBusy] = useState(false);
+  const [showCaptionComposer, setShowCaptionComposer] = useState(false);
   const cycleStageLayout = () => {
     const modes = ['auto', 'spotlight', 'gallery', 'sidebar'];
     setStageLayoutMode((current) => modes[(modes.indexOf(current) + 1) % modes.length]);
@@ -193,6 +198,8 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
 
   useEffect(() => {
     const onDataReceived = (payload, _participant, _kind, topic) => {
+      const caption = decodeLiveCaptionPacket(payload, topic);
+      if (caption) { setLiveCaption(caption); return; }
       if (isLiveFeedInvalidation(payload, topic)) onRealtimeFeedSignal?.();
     };
     const onReconnected = () => onRealtimeFeedSignal?.();
@@ -203,6 +210,27 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
       room.off(RoomEvent.Reconnected, onReconnected);
     };
   }, [room, onRealtimeFeedSignal]);
+
+  useEffect(() => {
+    if (!liveCaption) return undefined;
+    const timer = setTimeout(() => setLiveCaption(null), Math.max(0, liveCaption.expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [liveCaption]);
+
+  const sendManualCaption = useCallback(async () => {
+    const text = captionDraft.trim();
+    if (!streamId || !text || text.length > 280 || captionBusy) return;
+    setCaptionBusy(true);
+    try {
+      await publishLiveCaption(streamId, text);
+      setCaptionDraft('');
+      setShowCaptionComposer(false);
+    } catch (error) {
+      Alert.alert('Caption not sent', error?.message || 'Your caption could not be shared with the LIVE audience.');
+    } finally {
+      setCaptionBusy(false);
+    }
+  }, [captionBusy, captionDraft, streamId]);
 
   const chooseGuestMode = () => Alert.alert('Join LIVE stage', 'Choose how you want to join.', [
     { text: 'Video Join', onPress: () => onJoinGuest?.('video') },
@@ -380,6 +408,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             {!creatorMode && onOpenCreatorProfile ? <LiveMenuAction icon="person-circle-outline" label="Creator" accessibilityLabel="Open LIVE creator profile" onPress={onOpenCreatorProfile} colors={colors} /> : null}
             {onOpenEconomy ? <LiveMenuAction icon="sparkles-outline" label="Gifts · PK · Translate" accessibilityLabel="Open LIVE gifts, PK battle and translation tools" onPress={onOpenEconomy} colors={colors} /> : null}
             {onOpenInteractions ? <LiveMenuAction icon="chatbox-ellipses-outline" label="Audience Interaction" accessibilityLabel="Open LIVE audience polls and interactions" onPress={() => { setShowOverlayMenu(false); onOpenInteractions(); }} colors={colors} /> : null}
+            {(creatorMode || moderatorMode) ? <LiveMenuAction icon="text-outline" label="Manual captions" accessibilityLabel="Open manual LIVE caption composer" onPress={() => { setShowOverlayMenu(false); setShowCaptionComposer(true); }} colors={colors} /> : null}
             {creatorMode && canManageGuests && onOpenGuestQueue ? <LiveMenuAction icon="person-add-outline" label="Guest queue" accessibilityLabel="Open full LIVE guest queue" onPress={onOpenGuestQueue} colors={colors} /> : null}
             {creatorMode && onOpenModeration ? <LiveMenuAction icon="shield-checkmark-outline" label="Moderation" accessibilityLabel="Open LIVE participant moderation" onPress={onOpenModeration} colors={colors} /> : null}
             {moderatorMode && onOpenReports ? <LiveMenuAction icon="flag-outline" label="Reports" accessibilityLabel="Open LIVE safety reports workspace" onPress={onOpenReports} colors={colors} /> : null}
@@ -568,6 +597,23 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
           {!creatorMode && <TouchableOpacity disabled={busy} onPress={onReport} accessibilityRole="button" accessibilityLabel="Report LIVE stream" style={{ backgroundColor: colors.surfaceAlt, padding: 12, borderRadius: 14 }}><Ionicons name="flag-outline" size={19} color={colors.textPrimary} /></TouchableOpacity>}
         </View>
       </View>
+      {liveCaption && !showCaptionComposer ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 18, right: 18, bottom: Math.max(insets.bottom + 82, 108), zIndex: 28, alignItems: 'center' }}>
+        <View style={{ maxWidth: 620, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 14, backgroundColor: 'rgba(4,5,12,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', textAlign: 'center', lineHeight: 23 }}>{liveCaption.text}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 9, fontWeight: '800', textAlign: 'center', marginTop: 4 }}>LIVE CAPTION · {liveCaption.language.toUpperCase()}</Text>
+        </View>
+      </View> : null}
+      {showCaptionComposer && (creatorMode || moderatorMode) ? <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom + 78, 100), zIndex: 32, padding: 13, borderRadius: 18, backgroundColor: hexToRgba(colors.surface, 0.98), borderWidth: 1, borderColor: colors.primary, gap: 9 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Manual LIVE captions</Text>
+          <TouchableOpacity onPress={() => setShowCaptionComposer(false)} accessibilityRole="button" accessibilityLabel="Close manual caption composer"><Ionicons name="close" size={20} color={colors.textSecondary} /></TouchableOpacity>
+        </View>
+        <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Type a short caption for everyone in the room. It appears for 8 seconds and is not stored.</Text>
+        <TextInput value={captionDraft} onChangeText={(value) => setCaptionDraft(value.slice(0, 280))} maxLength={280} multiline accessibilityLabel="Manual LIVE caption text" placeholder="Type the words being spoken…" placeholderTextColor={colors.textSecondary} style={{ minHeight: 54, maxHeight: 110, borderRadius: 12, padding: 11, backgroundColor: colors.background, color: colors.textPrimary, textAlignVertical: 'top' }} />
+        <TouchableOpacity onPress={sendManualCaption} disabled={captionBusy || !captionDraft.trim()} accessibilityRole="button" accessibilityLabel="Send manual LIVE caption" accessibilityState={{ disabled: captionBusy || !captionDraft.trim(), busy: captionBusy }} style={{ minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: captionBusy || !captionDraft.trim() ? 0.55 : 1 }}>
+          {captionBusy ? <ActivityIndicator color={colors.onPrimary || '#FFFFFF'} /> : <Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>Send caption</Text>}
+        </TouchableOpacity>
+      </View> : null}
     </KeyboardAvoidingView>
   );
 }
