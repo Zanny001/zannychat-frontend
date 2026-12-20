@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,19 +23,30 @@ export default function LiveAudienceQuestionsScreen({ navigation, route }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const loadingRef = useRef(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!streamId) { setLoading(false); return; }
-    setLoading(true); setError('');
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    if (!silent) setLoading(true);
+    setError('');
     try {
       const result = await getLiveQuestions(streamId);
       setQuestions(Array.isArray(result?.questions) ? result.questions : []);
       setCanManage(result?.canManage === true);
       setCanAsk(result?.canAsk === true);
     } catch (err) { setError(err?.message || 'LIVE questions are temporarily unavailable.'); }
-    finally { setLoading(false); }
+    finally {
+      if (!silent) setLoading(false);
+      loadingRef.current = false;
+    }
   }, [streamId]);
-  useFocusEffect(useCallback(() => { load(); return undefined; }, [load]));
+  useFocusEffect(useCallback(() => {
+    load();
+    const refresh = setInterval(() => load(true), 10000);
+    return () => clearInterval(refresh);
+  }, [load]));
 
   const ask = async () => {
     const question = draft.trim();
