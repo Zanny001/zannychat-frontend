@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StatusBar, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -174,7 +174,7 @@ export default function LiveReplayScreen({ route, navigation }) {
         ) : null}
 />
 
-      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 22, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 22, gap: 18 }}>
         {playbackUrl && !error ? (
           <VideoView
             player={player}
@@ -213,7 +213,7 @@ export default function LiveReplayScreen({ route, navigation }) {
           <Ionicons name="shield-checkmark-outline" size={16} color={colors.primary} />
           <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>Secure replay · audience access rules apply · seven-day expiry</Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
