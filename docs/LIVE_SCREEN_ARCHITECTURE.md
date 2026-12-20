@@ -20,6 +20,12 @@ No new LIVE screen is to be added merely to create another menu item. Add a dest
 | Community identity | LIVE Creator Profile (reuses `PeerProfileScreen`) | Public creator identity, follow state, current LIVE entry | A second bespoke profile implementation |
 | Creator workspace | Creator Studio | Current/recent broadcasts, replay status, creator-level quick actions | Time-series analytics |
 | Creator insights | Analytics | Verified creator impact and measured aggregate metrics | Invented watch-time, revenue, or trend metrics |
+| Creator economy | LIVE Wallet | Sparks balance, server-confirmed purchases/receipts and transaction history | Creator cash earnings or PK score accounting |
+| Creator finance | Creator Earnings | Server-confirmed NGN creator earnings and settlement status | Sparks balance or speculative projections |
+| Creator finance | Creator Payouts | Beneficiary verification, withdrawal requests and payout status | Admin verification decisions or provider settlement execution |
+| Economy administration | Payout Review | Authorized review of creator verification evidence and payout holds | Creator self-service beneficiary management |
+| Economy administration | Reward Policy Admin | Authorized inactive policy drafts and gated policy administration | Automatic activation or client-side settlement changes |
+| Economy administration | Sparks Catalogue Admin | Authorized package catalogue administration and audit history | Client-side purchases or wallet crediting |
 | Event planning | LIVE Events | Schedule, discover, edit, RSVP, invite and cancel upcoming Events | A duplicate generic calendar |
 | Archive | Replay Library | Browse owned/authorized recordings and recording states | Playback controls |
 | Archive | Replay Player | Secure signed playback, owner-only deletion and expiry messaging | Replay discovery |
@@ -49,7 +55,13 @@ Main tabs
     │   └── Start Event → Creator Preflight → LIVE Stream
     ├── Leaderboard → Creator Profile
     ├── Replay Library → Replay Player
+    ├── LIVE Wallet → Creator Earnings → Creator Payouts
     └── LIVE Settings
+
+Authorized LIVE economy administrators only
+├── Creator Payouts → Payout Review
+├── Creator Payouts → Reward Policy Admin
+└── Creator Payouts → Sparks Catalogue Admin
 LIVE Stream (creator/moderator-authorized actions)
 ├── Guest Queue
 ├── Moderation
@@ -66,6 +78,7 @@ The navigation hint is never an authorization grant. Creator and moderator contr
 - **Trust and safety:** comment moderation and report lifecycle.
 - **Archive:** Egress lifecycle, private storage, signed playback, ownership, retention and deletion.
 - **Creator data:** verified profile/impact aggregates and all-time leaderboard.
+- **Creator economy and finance:** server-authoritative Sparks wallet, idempotent purchase/receipt history, distinct NGN creator earnings, beneficiary verification, payout request lifecycle, and admin-only review/policy/catalogue operations. These are separate ledgers and authorization domains; the UI must never infer a balance or payout state from another ledger.
 - **Events:** authenticated scheduling, audience visibility, RSVP/capacity, private invitations, stream attachment and reminder delivery.
 - **Preferences:** account-scoped defaults used only by the next broadcast.
 
@@ -90,4 +103,4 @@ Screens call the existing service/API boundaries; screen components must not wri
 
 Cross-platform screen sharing is not yet complete. Android requires the configured LiveKit media-projection foreground service, web requires browser display-capture permission, and iOS requires the ReplayKit Broadcast Upload Extension plus the LiveKit ScreenCapturePickerView integration. Do not show an iOS share action or claim iOS support until that extension is integrated and native-build verified. All authorized participants, including the sharer, must receive the screen-share video track in the stage.
 
-Gift monetization, wallet, payouts, battles/duels, paid boosts and earnings screens remain out of scope until there is a real server-authoritative ledger, payment provider, idempotency, receipts/refunds, fraud controls, legal/KYC readiness and user safeguards. Do not add decorative screens for these capabilities before their services exist.
+Wallet, creator earnings, payout and economy-admin surfaces are already registered routes and must be documented as such; their existence does not mean monetization is operationally enabled. Keep checkout, settlement, withdrawals, reward-policy activation and package activation fail-closed until provider/business readiness, KYC, idempotency, receipts/refunds, fraud controls, legal review and user safeguards are independently verified. Never fabricate amounts or change provider/finance settings as part of visual work.
