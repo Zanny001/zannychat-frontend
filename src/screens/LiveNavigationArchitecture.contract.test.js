@@ -6,6 +6,7 @@ const navigator = fs.readFileSync(new URL('../navigation/AppNavigator.js', impor
 const stream = fs.readFileSync(new URL('./LiveStreamScreen.js', import.meta.url), 'utf8');
 const webStream = fs.readFileSync(new URL('./LiveStreamScreen.web.js', import.meta.url), 'utf8');
 const summary = fs.readFileSync(new URL('./LivePostStreamSummaryScreen.js', import.meta.url), 'utf8');
+const architecture = fs.readFileSync(new URL('../../docs/LIVE_SCREEN_ARCHITECTURE.md', import.meta.url), 'utf8');
 
 test('LIVE has one canonical Hub entry and no duplicate root-stack Hub route', () => {
   assert.equal((navigator.match(/MainTabs\.Screen name="LIVE" component={LiveHubRoute}/g) || []).length, 1);
@@ -77,4 +78,14 @@ test('LIVE destinations are reachable through their owning user journeys', () =>
     assert.ok(routes[owner].includes(`navigate('${destination}'`) || routes[owner].includes(`replace('${destination}'`),
       `Expected ${owner} to provide a route to ${destination}`);
   }
+});
+
+
+test('LIVE architecture documents registered creator finance and economy administration routes', () => {
+  for (const route of ['LiveWallet', 'LiveCreatorEarnings', 'LiveCreatorPayout', 'LivePayoutReview', 'LiveRewardPolicyAdmin', 'LiveSparkCatalogueAdmin']) {
+    assert.ok(architecture.includes(route), 'Architecture inventory is missing ' + route);
+  }
+  assert.match(architecture, /server-authoritative Sparks wallet/);
+  assert.match(architecture, /fail-closed until provider\/business readiness/);
+  assert.match(architecture, /Authorized LIVE economy administrators only/);
 });
