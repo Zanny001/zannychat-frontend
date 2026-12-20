@@ -185,6 +185,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const [showOverlayMenu, setShowOverlayMenu] = useState(false);
   const [qualityMode, setQualityMode] = useState('auto');
   const [stageLayoutMode, setStageLayoutMode] = useState('auto');
+  const [screenShareEnabled, setScreenShareEnabled] = useState(false);
   const cycleStageLayout = () => {
     const modes = ['auto', 'spotlight', 'gallery', 'sidebar'];
     setStageLayoutMode((current) => modes[(modes.indexOf(current) + 1) % modes.length]);
@@ -275,18 +276,21 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
     return () => room.off(RoomEvent.ParticipantPermissionsChanged, onParticipantPermissionsChanged);
   }, [room, onDemoteToViewer]);
   const tracks = useTracks([Track.Source.Camera]);
+  const screenShareTracks = useTracks([Track.Source.ScreenShare]);
   const audioTracks = useTracks([Track.Source.Microphone]);
   const videos = tracks.filter(isTrackReference);
-  const spotlightVideo = videos.find((track) => track.participant.identity === spotlightUserId);
-  const creatorVideo = videos.find((track) => track.participant.identity === creatorId);
-  const focusedStageVideo = videos.find((track) => track.participant.identity === focusedStageIdentity);
+  const screenShares = screenShareTracks.filter(isTrackReference);
+  const stageVideos = screenShares.length ? screenShares : videos;
+  const spotlightVideo = stageVideos.find((track) => track.participant.identity === spotlightUserId);
+  const creatorVideo = stageVideos.find((track) => track.participant.identity === creatorId);
+  const focusedStageVideo = stageVideos.find((track) => track.participant.identity === focusedStageIdentity);
   const themedVideoChat = experienceMode === 'video_chat';
   const audioRoom = experienceMode === 'audio_room';
   const galleryStage = stageLayoutMode === 'gallery';
-  const mainStageVideo = galleryStage ? null : stageLayoutMode === 'spotlight' || stageLayoutMode === 'sidebar'
-    ? spotlightVideo || focusedStageVideo || creatorVideo || videos[0] || null
-    : themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null;
-  const floatingGuestVideos = galleryStage || (themedVideoChat && stageLayoutMode === 'auto') ? videos : mainStageVideo
+  const mainStageVideo = screenShares[0] || (galleryStage ? null : stageLayoutMode === 'spotlight' || stageLayoutMode === 'sidebar'
+    ? spotlightVideo || focusedStageVideo || creatorVideo || stageVideos[0] || null
+    : themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || stageVideos[0] || null);
+  const floatingGuestVideos = screenShares.length ? [] : galleryStage || (themedVideoChat && stageLayoutMode === 'auto') ? videos : mainStageVideo
     ? videos.filter((track) => track.participant.identity !== mainStageVideo.participant.identity)
     : [];
   const videoIdentities = new Set(videos.map((track) => track.participant.identity));
@@ -314,6 +318,29 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
       Alert.alert('Microphone unavailable', error?.message || 'Microphone permission is unavailable.');
     }
   }, [microphoneEnabled, onToggleMicrophone, room]);
+  useEffect(() => {
+    const syncScreenShare = () => setScreenShareEnabled(Boolean(room.localParticipant.getTrackPublication(Track.Source.ScreenShare)));
+    room.on(RoomEvent.LocalTrackPublished, syncScreenShare);
+    room.on(RoomEvent.LocalTrackUnpublished, syncScreenShare);
+    syncScreenShare();
+    return () => {
+      room.off(RoomEvent.LocalTrackPublished, syncScreenShare);
+      room.off(RoomEvent.LocalTrackUnpublished, syncScreenShare);
+    };
+  }, [room]);
+  const handleToggleScreenShare = useCallback(async () => {
+    if (Platform.OS !== 'android') {
+      Alert.alert('Screen sharing unavailable', 'iOS screen sharing needs its ReplayKit broadcast extension before it can be enabled safely.');
+      return;
+    }
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenShareEnabled);
+      setScreenShareEnabled(!screenShareEnabled);
+      setShowOverlayMenu(false);
+    } catch (error) {
+      Alert.alert('Screen share unavailable', error?.message || 'Screen capture could not be started. Check the device permission and try again.');
+    }
+  }, [room, screenShareEnabled]);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -361,6 +388,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             {moderatorMode && onOpenReports ? <LiveMenuAction icon="flag-outline" label="Reports" accessibilityLabel="Open LIVE safety reports workspace" onPress={onOpenReports} colors={colors} /> : null}
             <LiveMenuAction icon={showComments ? 'chatbubbles-outline' : 'chatbubble-outline'} label={showComments ? 'Clean mode' : 'Exit clean mode'} accessibilityLabel={showComments ? 'Hide LIVE comments and reactions with clean mode' : 'Restore LIVE comments and reactions'} onPress={() => setShowComments((value) => !value)} colors={colors} />
             <LiveMenuAction icon="share-social-outline" label="Share LIVE" accessibilityLabel="Share this LIVE stream" onPress={onShare} colors={colors} />
+            {publisherMode && !audioRoom ? <LiveMenuAction icon="desktop-outline" label={Platform.OS === 'android' ? (screenShareEnabled ? 'Stop screen sharing' : 'Share screen') : 'Screen sharing · iOS setup required'} accessibilityLabel={Platform.OS === 'android' ? (screenShareEnabled ? 'Stop sharing your screen' : 'Share your screen with LIVE participants') : 'iOS screen sharing is unavailable until the ReplayKit extension is configured'} onPress={handleToggleScreenShare} colors={colors} /> : null}
             {!audioRoom ? <LiveMenuAction icon="grid-outline" label={`Stage layout · ${stageLayoutMode}`} accessibilityLabel={`Change LIVE stage layout, currently ${stageLayoutMode}`} onPress={cycleStageLayout} colors={colors} /> : null}
             <LiveMenuAction icon="speedometer-outline" label={`Quality · ${qualityMode.toUpperCase()}`} accessibilityLabel={`Change LIVE video quality, currently ${qualityMode}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); }} colors={colors} />
             {!creatorMode ? <LiveMenuAction icon="eye-off-outline" label="Not interested" accessibilityLabel="Show fewer LIVE streams from this creator" onPress={() => { setShowOverlayMenu(false); onNotInterested?.(); }} colors={colors} /> : null}
@@ -375,7 +403,8 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
         <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: '#05050A' }}>
           {mainStageVideo ? (
             <View style={{ ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#05050A' }}>
-              <VideoTrack trackRef={mainStageVideo} objectFit="cover" style={{ width: '100%', height: '100%' }} />
+              <VideoTrack trackRef={mainStageVideo} objectFit={screenShares.length ? 'contain' : 'cover'} style={{ width: '100%', height: '100%' }} />
+              {screenShares.length > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 14, left: 14, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 11, backgroundColor: 'rgba(5,5,12,0.78)', borderWidth: 1, borderColor: hexToRgba(colors.accent, 0.42) }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.45 }}>SCREEN SHARING · {screenShares[0].participant.name || screenShares[0].participant.identity}</Text></View>}
               <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 190, backgroundColor: 'rgba(4,5,12,0.34)' }} />
               <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 330, backgroundColor: 'rgba(4,5,12,0.56)' }} />
               <View style={{ position: 'absolute', left: 16, bottom: 330, maxWidth: '72%', paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13, backgroundColor: 'rgba(5,6,14,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}>
