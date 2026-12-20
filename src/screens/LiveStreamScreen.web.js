@@ -204,8 +204,10 @@ export default function LiveStreamScreen({ route, navigation }) {
   const publisherModeRef = useRef(publisherMode);
   publisherModeRef.current = publisherMode;
   const localRef = useRef(null);
+  const screenShareRef = useRef(null);
   const remoteAudioRef = useRef(null);
   const [remoteVideoTracks, setRemoteVideoTracks] = useState([]);
+  const [screenShareActive, setScreenShareActive] = useState(null);
   const [remoteAudioParticipants, setRemoteAudioParticipants] = useState([]);
   const audioOnlyParticipants = remoteAudioParticipants.filter((participant) => !remoteVideoTracks.some((entry) => entry.participant.identity === participant.identity));
   const endedRef = useRef(false);
@@ -273,6 +275,23 @@ export default function LiveStreamScreen({ route, navigation }) {
   const [focusedStageIdentity, setFocusedStageIdentity] = useState('');
 
   useEffect(() => {
+    const track = screenShareActive?.track;
+    const target = screenShareRef.current;
+    if (!track || !target) return undefined;
+    const element = track.attach();
+    element.autoplay = true;
+    element.playsInline = true;
+    element.style.width = '100%';
+    element.style.height = '100%';
+    element.style.objectFit = 'contain';
+    target.replaceChildren(element);
+    return () => {
+      track.detach(element);
+      if (target.contains(element)) target.removeChild(element);
+    };
+  }, [screenShareActive]);
+
+  useEffect(() => {
     if (!SUPABASE_ENABLED || !supabase?.auth?.onAuthStateChange) return undefined;
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user?.id || null;
@@ -303,6 +322,7 @@ export default function LiveStreamScreen({ route, navigation }) {
       setGuestRequests([]);
       setFloatingReactions([]);
       setRemoteVideoTracks([]);
+      setScreenShareActive(null);
       setRemoteAudioParticipants([]);
       seenGuestRequestIds.current.clear();
       seenReactionIds.current.clear();
@@ -461,7 +481,9 @@ export default function LiveStreamScreen({ route, navigation }) {
         const quality = currentMode === 'low' ? VideoQuality.LOW : currentMode === 'medium' ? VideoQuality.MEDIUM : VideoQuality.HIGH;
         publication.setVideoQuality(quality);
       }
-      if (track.kind === Track.Kind.Video) {
+      if (publication?.source === Track.Source.ScreenShare) {
+        setScreenShareActive({ track, publication, participant });
+      } else if (track.kind === Track.Kind.Video) {
         setRemoteVideoTracks((current) => current.some((item) => item.track.sid === track.sid)
           ? current
           : [...current, { track, publication, participant }]);
@@ -473,7 +495,9 @@ export default function LiveStreamScreen({ route, navigation }) {
       }
     };
     const onUnsubscribed = (track, publication, participant) => {
-      if (track.kind === Track.Kind.Video) {
+      if (publication?.source === Track.Source.ScreenShare) {
+        setScreenShareActive((current) => current?.track?.sid === track.sid ? null : current);
+      } else if (track.kind === Track.Kind.Video) {
         setRemoteVideoTracks((current) => current.filter((item) => item.track.sid !== track.sid));
       }
       if (track.kind === Track.Kind.Audio) {
@@ -482,6 +506,9 @@ export default function LiveStreamScreen({ route, navigation }) {
       track.detach();
     };
     const onUnpublished = (publication, participant) => {
+      if (publication.source === Track.Source.ScreenShare) {
+        setScreenShareActive((current) => current?.participant?.identity === participant.identity ? null : current);
+      }
       if (publication.source === Track.Source.Camera) {
         setRemoteVideoTracks((current) => current.filter((item) => item.participant.identity !== participant.identity));
       }
@@ -503,6 +530,7 @@ export default function LiveStreamScreen({ route, navigation }) {
     };
     const onParticipantDisconnected = (participant) => {
       setRemoteVideoTracks((current) => current.filter((item) => item.participant.identity !== participant.identity));
+      setScreenShareActive((current) => current?.participant?.identity === participant.identity ? null : current);
       setRemoteAudioParticipants((current) => current.filter((item) => item.identity !== participant.identity));
     };
     const onTrackSubscriptionFailed = (trackSid, participant) => {
@@ -510,6 +538,9 @@ export default function LiveStreamScreen({ route, navigation }) {
       setError('Could not receive media from ' + (participant?.name || participant?.identity || 'a LIVE participant') + '. Check the connection and try rejoining.');
     };
     const onLocalPublished = (publication) => {
+      if (publication.source === Track.Source.ScreenShare && publication.videoTrack) {
+        setScreenShareActive({ track: publication.videoTrack, publication, participant: room.localParticipant });
+      }
       if (publication.source === Track.Source.Camera && publication.videoTrack && localRef.current) {
         localRef.current.replaceChildren();
         attach(publication.videoTrack, localRef.current);
@@ -527,6 +558,9 @@ export default function LiveStreamScreen({ route, navigation }) {
     room.on(RoomEvent.TrackSubscriptionFailed, onTrackSubscriptionFailed);
     room.on(RoomEvent.ParticipantAttributesChanged, () => setRemoteVideoTracks((current) => [...current]));
     room.on(RoomEvent.LocalTrackPublished, onLocalPublished);
+    room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+      if (publication.source === Track.Source.ScreenShare) setScreenShareActive((current) => current?.participant?.isLocal ? null : current);
+    });
     room.on(RoomEvent.ParticipantPermissionsChanged, (_previousPermissions, participant) => {
       if (participant.identity === room.localParticipant.identity && participant.permissions?.canPublish === false) {
         setDemotedToViewer(true);
@@ -569,8 +603,10 @@ export default function LiveStreamScreen({ route, navigation }) {
       room.removeAllListeners();
       room.disconnect();
       if (localRef.current) localRef.current.replaceChildren();
+      if (screenShareRef.current) screenShareRef.current.replaceChildren();
       if (remoteAudioRef.current) remoteAudioRef.current.replaceChildren();
       setRemoteVideoTracks([]);
+      setScreenShareActive(null);
       setRemoteAudioParticipants([]);
       roomRef.current = null;
     };
@@ -816,6 +852,17 @@ export default function LiveStreamScreen({ route, navigation }) {
   const toggleCamera = async () => {
     try { const next = !camera; await roomRef.current?.localParticipant.setCameraEnabled(next); setCamera(next); }
     catch (err) { setError(err?.message || 'Camera permission is unavailable.'); }
+  };
+  const toggleScreenShare = async () => {
+    const room = roomRef.current;
+    if (!publisherMode || !room) return;
+    const localScreenShare = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+    try {
+      await room.localParticipant.setScreenShareEnabled(!localScreenShare);
+      setShowOverlayMenu(false);
+    } catch (err) {
+      setError(err?.message || 'Screen sharing could not be started. Check browser capture permission and try again.');
+    }
   };
   const toggleMic = async () => {
     try { const next = !mic; await roomRef.current?.localParticipant.setMicrophoneEnabled(next); setMic(next); }
@@ -1181,7 +1228,11 @@ export default function LiveStreamScreen({ route, navigation }) {
 
   return <View style={{ flex: 1, minHeight: '100%', backgroundColor: '#05050B', position: 'relative', overflow: 'hidden' }}>
     <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }}>
-      {publisherMode && experienceMode !== 'audio_room' && connection?.mediaMode !== 'audio' ? (
+      {screenShareActive ? (
+        <View ref={screenShareRef} collapsable={false} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#05050B' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 14 + insets.top, left: 14, zIndex: 3, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 11, backgroundColor: 'rgba(5,5,12,0.82)', borderWidth: 1, borderColor: hexToRgba(colors.accent, 0.42) }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.45 }}>SCREEN SHARING · {screenShareActive.participant?.name || screenShareActive.participant?.identity || 'LIVE participant'}</Text></View>
+        </View>
+      ) : publisherMode && experienceMode !== 'audio_room' && connection?.mediaMode !== 'audio' ? (
         floatingLocalStage ? <><LiveCategoryBackdrop category={category} title={stream.title} mode={experienceMode} /><FloatingLocalVideoTile containerRef={localRef} colors={colors} role={creatorMode ? 'HOST' : 'GUEST'} layoutMode={stageLayoutMode} index={0} count={floatingLocalCount} /></> : <>
           <View ref={localRef} collapsable={false} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#090914' }} />
           {!camera && <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111019' }}><Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>Camera off</Text><Text style={{ color: 'rgba(255,255,255,0.68)', marginTop: 6 }}>Your voice is still live</Text></View>}
@@ -1230,6 +1281,7 @@ export default function LiveStreamScreen({ route, navigation }) {
           />
         ))}
       </View>
+      {screenShareActive && publisherMode && camera ? <FloatingLocalVideoTile containerRef={localRef} colors={colors} role={creatorMode ? 'HOST' : 'GUEST'} layoutMode="sidebar" index={0} count={1} /> : null}
       {audioOnlyParticipants.length > 0 && <View style={{ position: 'absolute', top: 86 + insets.top, left: 16, maxWidth: 230, padding: 10, borderRadius: 13, backgroundColor: 'rgba(5,5,11,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
         {audioOnlyParticipants.slice(0, 3).map((participant) => <Text key={participant.identity} style={{ color: '#FFFFFF', fontSize: 11, marginVertical: 2 }}>{participant.identity === stream.creator_id ? 'HOST' : 'GUEST'} · {participant.name || participant.identity} · Audio only</Text>)}
       </View>}
@@ -1306,6 +1358,7 @@ export default function LiveStreamScreen({ route, navigation }) {
     >
       <Action colors={colors} label={commentsVisible ? 'Clean mode' : 'Exit clean mode'} onPress={() => { setCommentsVisible((value) => !value); setShowOverlayMenu(false); }} />
       <Action colors={colors} label="Share LIVE" onPress={() => { shareLiveStream(); setShowOverlayMenu(false); }} />
+      {publisherMode && experienceMode !== 'audio_room' && connection?.mediaMode !== 'audio' && <Action colors={colors} label={roomRef.current?.localParticipant.getTrackPublication(Track.Source.ScreenShare) ? 'Stop screen sharing' : 'Share screen'} onPress={toggleScreenShare} />}
       <Action colors={colors} label="Minimize LIVE · Picture-in-picture" onPress={enterPictureInPicture} />
       {experienceMode !== 'audio_room' && <Action colors={colors} label={`Stage layout · ${stageLayoutMode}`} onPress={cycleStageLayout} />}
       <Action colors={colors} label={`Quality · ${qualityMode.toUpperCase()}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); setShowOverlayMenu(false); }} />
