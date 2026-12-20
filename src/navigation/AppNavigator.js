@@ -72,6 +72,7 @@ import LiveGiftStoreScreen from '../screens/LiveGiftStoreScreen';
 import LivePresentationStudioScreen from '../screens/LivePresentationStudioScreen';
 import LiveCreatorPartnershipsScreen from '../screens/LiveCreatorPartnershipsScreen';
 import LiveAudienceInteractionScreen from '../screens/LiveAudienceInteractionScreen';
+import LiveAudienceQuestionsScreen from '../screens/LiveAudienceQuestionsScreen';
 import LiveHighlightsStudioScreen from '../screens/LiveHighlightsStudioScreen';
 import LiveCommandCentreScreen from '../screens/LiveCommandCentreScreen';
 import LiveLanguageAccessibilityScreen from '../screens/LiveLanguageAccessibilityScreen';
@@ -293,6 +294,7 @@ const LiveGiftStoreRoute = withLiveRouteBoundary(LiveGiftStoreScreen, 'LiveGiftS
 const LivePresentationStudioRoute = withLiveRouteBoundary(LivePresentationStudioScreen, 'LivePresentationStudio');
 const LiveCreatorPartnershipsRoute = withLiveRouteBoundary(LiveCreatorPartnershipsScreen, 'LiveCreatorPartnerships');
 const LiveAudienceInteractionRoute = withLiveRouteBoundary(LiveAudienceInteractionScreen, 'LiveAudienceInteraction');
+const LiveAudienceQuestionsRoute = withLiveRouteBoundary(LiveAudienceQuestionsScreen, 'LiveAudienceQuestions');
 const LiveHighlightsStudioRoute = withLiveRouteBoundary(LiveHighlightsStudioScreen, 'LiveHighlightsStudio');
 const LiveCommandCentreRoute = withLiveRouteBoundary(LiveCommandCentreScreen, 'LiveCommandCentre');
 const LiveLanguageAccessibilityRoute = withLiveRouteBoundary(LiveLanguageAccessibilityScreen, 'LiveLanguageAccessibility');
@@ -633,6 +635,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
             <RootStack.Screen name="LivePresentationStudio" component={LivePresentationStudioRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveCreatorPartnerships" component={LiveCreatorPartnershipsRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveAudienceInteraction" component={LiveAudienceInteractionRoute} options={{ animation: 'slide_from_right' }} />
+            <RootStack.Screen name="LiveAudienceQuestions" component={LiveAudienceQuestionsRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveHighlightsStudio" component={LiveHighlightsStudioRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveCommandCentre" component={LiveCommandCentreRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveLanguageAccessibility" component={LiveLanguageAccessibilityRoute} options={{ animation: 'slide_from_right' }} />
