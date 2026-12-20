@@ -283,10 +283,10 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const themedVideoChat = experienceMode === 'video_chat';
   const audioRoom = experienceMode === 'audio_room';
   const galleryStage = stageLayoutMode === 'gallery';
-  const mainStageVideo = themedVideoChat || galleryStage ? null : stageLayoutMode === 'spotlight'
+  const mainStageVideo = galleryStage ? null : stageLayoutMode === 'spotlight' || stageLayoutMode === 'sidebar'
     ? spotlightVideo || focusedStageVideo || creatorVideo || videos[0] || null
-    : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null;
-  const floatingGuestVideos = themedVideoChat || galleryStage ? videos : mainStageVideo
+    : themedVideoChat ? null : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null;
+  const floatingGuestVideos = galleryStage || (themedVideoChat && stageLayoutMode === 'auto') ? videos : mainStageVideo
     ? videos.filter((track) => track.participant.identity !== mainStageVideo.participant.identity)
     : [];
   const videoIdentities = new Set(videos.map((track) => track.participant.identity));
@@ -361,7 +361,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             {moderatorMode && onOpenReports ? <LiveMenuAction icon="flag-outline" label="Reports" accessibilityLabel="Open LIVE safety reports workspace" onPress={onOpenReports} colors={colors} /> : null}
             <LiveMenuAction icon={showComments ? 'chatbubbles-outline' : 'chatbubble-outline'} label={showComments ? 'Clean mode' : 'Exit clean mode'} accessibilityLabel={showComments ? 'Hide LIVE comments and reactions with clean mode' : 'Restore LIVE comments and reactions'} onPress={() => setShowComments((value) => !value)} colors={colors} />
             <LiveMenuAction icon="share-social-outline" label="Share LIVE" accessibilityLabel="Share this LIVE stream" onPress={onShare} colors={colors} />
-            <LiveMenuAction icon="grid-outline" label={`Stage layout · ${stageLayoutMode}`} accessibilityLabel={`Change LIVE stage layout, currently ${stageLayoutMode}`} onPress={cycleStageLayout} colors={colors} />
+            {!audioRoom ? <LiveMenuAction icon="grid-outline" label={`Stage layout · ${stageLayoutMode}`} accessibilityLabel={`Change LIVE stage layout, currently ${stageLayoutMode}`} onPress={cycleStageLayout} colors={colors} /> : null}
             <LiveMenuAction icon="speedometer-outline" label={`Quality · ${qualityMode.toUpperCase()}`} accessibilityLabel={`Change LIVE video quality, currently ${qualityMode}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); }} colors={colors} />
             {!creatorMode ? <LiveMenuAction icon="eye-off-outline" label="Not interested" accessibilityLabel="Show fewer LIVE streams from this creator" onPress={() => { setShowOverlayMenu(false); onNotInterested?.(); }} colors={colors} /> : null}
             {!creatorMode ? <LiveMenuAction icon="ban-outline" label="Block creator" accessibilityLabel="Block this LIVE creator and leave the room" onPress={() => { setShowOverlayMenu(false); onBlockCreator?.(); }} colors={colors} /> : null}
