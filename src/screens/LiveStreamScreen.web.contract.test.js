@@ -320,3 +320,12 @@ test('web LIVE room exposes a feature-detected browser picture-in-picture minimi
   assert.ok(web.includes('label="Minimize LIVE · Picture-in-picture"'));
   assert.ok(web.includes('Picture-in-picture is not supported by this browser.'));
 });
+
+
+test('web LIVE exposes the same Auto, Spotlight, Gallery and Sidebar stage layout modes', () => {
+  assert.ok(webScreen.includes("const [stageLayoutMode, setStageLayoutMode] = useState('auto')"));
+  assert.ok(webScreen.includes("const modes = ['auto', 'spotlight', 'gallery', 'sidebar']"));
+  assert.ok(webScreen.includes('Stage layout ·'));
+  assert.ok(webScreen.includes('layoutMode={stageLayoutMode}'));
+  assert.ok(webScreen.includes("const galleryStage = stageLayoutMode === 'gallery'"));
+});
