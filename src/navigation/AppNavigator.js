@@ -70,6 +70,7 @@ import LiveEventsScreen from '../screens/LiveEventsScreen';
 import LiveWalletScreen from '../screens/LiveWalletScreen';
 import LiveGiftStoreScreen from '../screens/LiveGiftStoreScreen';
 import LiveCommandCentreScreen from '../screens/LiveCommandCentreScreen';
+import LiveLanguageAccessibilityScreen from '../screens/LiveLanguageAccessibilityScreen';
 import LiveMyGiftsScreen from '../screens/LiveMyGiftsScreen';
 import LiveTransactionsScreen from '../screens/LiveTransactionsScreen';
 import LivePaymentResolutionScreen from '../screens/LivePaymentResolutionScreen';
@@ -286,6 +287,7 @@ const LiveEventsRoute = withLiveRouteBoundary(LiveEventsScreen, 'LiveEvents');
 const LiveWalletRoute = withLiveRouteBoundary(LiveWalletScreen, 'LiveWallet');
 const LiveGiftStoreRoute = withLiveRouteBoundary(LiveGiftStoreScreen, 'LiveGiftStore');
 const LiveCommandCentreRoute = withLiveRouteBoundary(LiveCommandCentreScreen, 'LiveCommandCentre');
+const LiveLanguageAccessibilityRoute = withLiveRouteBoundary(LiveLanguageAccessibilityScreen, 'LiveLanguageAccessibility');
 const LiveMyGiftsRoute = withLiveRouteBoundary(LiveMyGiftsScreen, 'LiveMyGifts');
 const LiveTransactionsRoute = withLiveRouteBoundary(LiveTransactionsScreen, 'LiveTransactions');
 const LivePaymentResolutionRoute = withLiveRouteBoundary(LivePaymentResolutionScreen, 'LivePaymentResolution');
@@ -621,6 +623,7 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
             <RootStack.Screen name="LiveWallet" component={LiveWalletRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveGiftStore" component={LiveGiftStoreRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveCommandCentre" component={LiveCommandCentreRoute} options={{ animation: 'slide_from_right' }} />
+            <RootStack.Screen name="LiveLanguageAccessibility" component={LiveLanguageAccessibilityRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveMyGifts" component={LiveMyGiftsRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveTransactions" component={LiveTransactionsRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LivePaymentResolution" component={LivePaymentResolutionRoute} options={{ animation: 'slide_from_right' }} />
