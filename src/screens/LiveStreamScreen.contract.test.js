@@ -84,8 +84,8 @@ test('LIVE publishers can independently disable camera while keeping microphone 
 
 test('LIVE stage uses an edge-to-edge creator canvas with floating, focusable guest video tiles', () => {
   assert.ok(screen.includes('StyleSheet.absoluteFillObject'));
-  assert.ok(screen.includes('const mainStageVideo = themedVideoChat || galleryStage ? null : stageLayoutMode === \'spotlight\''));
-  assert.ok(screen.includes('const floatingGuestVideos = themedVideoChat || galleryStage ? videos : mainStageVideo'));
+  assert.ok(screen.includes('const mainStageVideo = galleryStage ? null : stageLayoutMode === \'spotlight\' || stageLayoutMode === \'sidebar\''));
+  assert.ok(screen.includes("const floatingGuestVideos = galleryStage || (themedVideoChat && stageLayoutMode === 'auto') ? videos : mainStageVideo"));
   assert.ok(screen.includes('floatingGuestVideos.slice(0, 5)'));
   assert.ok(screen.includes('function NativeFloatingGuestTile'));
   assert.ok(screen.includes('PanResponder.create'));
