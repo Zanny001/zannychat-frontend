@@ -14,7 +14,7 @@ No new LIVE screen is to be added merely to create another menu item. Add a dest
 
 | Area | Canonical surface | Responsibility | Explicitly not responsible for |
 |---|---|---|---|
-| Discover | LIVE Hub (`Main/LIVE`) | Browse and search active streams, filters, follows, invitations, replay previews, creator entry points | Creator operations or replay playback |
+| Discover | LIVE Hub (`Main/LIVE`) | Browse and search active streams, server-supported category/topic filtering over the currently loaded feed, follows, invitations, replay previews, creator entry points | Creator operations or replay playback |
 | Create | Creator Preflight | Permissions, camera preview, device readiness, audience/mode confirmation | Live audience management |
 | Broadcast | LIVE Stream | Immersive audio/video room, comments, reactions, stage media, leave/end lifecycle | Historical creator reporting |
 | Community identity | LIVE Creator Profile (reuses `PeerProfileScreen`) | Public creator identity, follow state, current LIVE entry | A second bespoke profile implementation |
@@ -60,7 +60,7 @@ The navigation hint is never an authorization grant. Creator and moderator contr
 
 ## Shared service boundaries
 
-- **Discovery and identity:** authenticated LIVE discovery, follow state, visibility and block filtering.
+- **Discovery and identity:** authenticated LIVE discovery, follow state, visibility and block filtering. Topic chips filter only category metadata returned with the currently loaded feed; they do not imply global category search or pagination.
 - **Broadcast lifecycle:** stream create/join/heartbeat/leave/end, LiveKit token role and media permissions.
 - **Stage operations:** guest requests/invitations, participant listing, mute/spotlight/demotion/removal and moderator assignment.
 - **Trust and safety:** comment moderation and report lifecycle.
