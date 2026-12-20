@@ -88,7 +88,8 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
             <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>iOS app-only sharing</Text>
             <Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 6 }}>iOS can share the ZannyChat app while it is on screen. Choose an image to present inside this studio. Full-device sharing and showing other apps or PDF viewers require the separate ReplayKit broadcast extension and are not enabled yet.</Text>
           </View>
-        ) : !streamId ? (
+        ) : null}
+        {!streamId ? (
           <View style={{ padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
             <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Open this studio from an active LIVE</Text>
             <Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 6 }}>Join or start a LIVE broadcast, enable screen sharing, then open Presentation Studio from the room menu.</Text>
