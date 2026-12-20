@@ -1,0 +1,153 @@
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeContext';
+import { createLivePoll, endLivePoll, getLivePolls, voteLivePoll } from '../services/liveInteractionService';
+
+function Surface({ children, colors, style }) {
+  return <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 15 }, style]}>{children}</View>;
+}
+function Action({ label, onPress, colors, disabled = false, secondary = false, accessibilityLabel }) {
+  return <TouchableOpacity onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel || label} accessibilityState={{ disabled }} style={{ minHeight: 46, paddingHorizontal: 14, borderRadius: 13, backgroundColor: secondary ? colors.surface : colors.primary, borderWidth: secondary ? 1 : 0, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}><Text style={{ color: secondary ? colors.textPrimary : (colors.onPrimary || '#FFFFFF'), fontWeight: '900' }}>{label}</Text></TouchableOpacity>;
+}
+export default function LiveAudienceInteractionScreen({ navigation, route }) {
+  const { colors, typography } = useTheme();
+  const streamId = route?.params?.streamId || null;
+  const [polls, setPolls] = useState([]);
+  const [canManage, setCanManage] = useState(false);
+  const [canVote, setCanVote] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [options, setOptions] = useState(['', '']);
+  const [durationSeconds, setDurationSeconds] = useState(120);
+  const [loading, setLoading] = useState(Boolean(streamId));
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    if (!streamId) { setLoading(false); return; }
+    setLoading(true); setError('');
+    try {
+      const result = await getLivePolls(streamId);
+      setPolls(Array.isArray(result?.polls) ? result.polls : []);
+      setCanManage(result?.canManage === true);
+      setCanVote(result?.canVote === true);
+    } catch (err) { setError(err?.message || 'LIVE audience interactions are temporarily unavailable.'); }
+    finally { setLoading(false); }
+  }, [streamId]);
+  useFocusEffect(useCallback(() => { load(); return undefined; }, [load]));
+
+  const updateOption = (index, value) => setOptions((current) => current.map((item, itemIndex) => itemIndex === index ? value : item));
+  const addOption = () => setOptions((current) => current.length < 5 ? [...current, ''] : current);
+  const removeOption = (index) => setOptions((current) => current.length > 2 ? current.filter((_, itemIndex) => itemIndex !== index) : current);
+
+  const submitPoll = async () => {
+    const clean = options.map((item) => item.trim());
+    if (!question.trim() || question.trim().length > 180 || clean.length < 2 || clean.some((item) => !item || item.length > 60)) {
+      setError('Add a question and at least two complete options. Questions allow 180 characters; options allow 60.');
+      return;
+    }
+    setBusy('create'); setError(''); setNotice('');
+    try {
+      await createLivePoll({ streamId, question: question.trim(), options: clean, durationSeconds });
+      setQuestion(''); setOptions(['', '']); setNotice('Your LIVE poll is now active.');
+      await load();
+    } catch (err) { setError(err?.message || 'The poll could not be created.'); }
+    finally { setBusy(''); }
+  };
+
+  const castVote = async (pollId, optionIndex) => {
+    if (busy) return;
+    setBusy('vote:' + pollId); setError(''); setNotice('');
+    try {
+      await voteLivePoll(pollId, optionIndex);
+      setNotice('Your vote has been recorded.');
+      await load();
+    } catch (err) { setError(err?.message || 'Your vote could not be recorded.'); }
+    finally { setBusy(''); }
+  };
+
+  const closePoll = async (pollId) => {
+    if (busy) return;
+    setBusy('end:' + pollId); setError(''); setNotice('');
+    try {
+      await endLivePoll(pollId);
+      setNotice('The poll has been closed.');
+      await load();
+    } catch (err) { setError(err?.message || 'The poll could not be closed.'); }
+    finally { setBusy(''); }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 15 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Return to LIVE room" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={20} color={colors.textPrimary} /></TouchableOpacity>
+          <View style={{ flex: 1 }}><Text style={{ color: colors.textPrimary, fontSize: 24, fontWeight: '900' }}>Audience Interaction</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Create polls and bring the room into the conversation.</Text></View>
+          <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh audience polls" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="refresh" size={19} color={colors.primary} /></TouchableOpacity>
+        </View>
+
+        {!streamId ? <Surface colors={colors}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Open from an active LIVE room</Text><Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 5 }}>Audience polls are attached to a specific LIVE session. Return to a room and open Audience Interaction from its menu.</Text></Surface> : null}
+        {error ? <Surface colors={colors}><Text accessibilityRole="alert" style={{ color: colors.danger || '#D65A72' }}>{error}</Text></Surface> : null}
+        {notice ? <Surface colors={colors}><Text style={{ color: colors.primary, fontWeight: '800' }}>{notice}</Text></Surface> : null}
+
+        {streamId && canManage ? (
+          <Surface colors={colors} style={{ borderColor: colors.primary }}>
+            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.3 }}>HOST & MODERATOR TOOLS</Text>
+            <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '900', marginTop: 6 }}>Create a room poll</Text>
+            <TextInput value={question} onChangeText={setQuestion} maxLength={180} placeholder="Ask your audience a question…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Poll question" style={{ minHeight: 48, marginTop: 12, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 13 }} />
+            <View style={{ gap: 8, marginTop: 10 }}>
+              {options.map((value, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TextInput value={value} onChangeText={(next) => updateOption(index, next)} maxLength={60} placeholder={'Option ' + (index + 1)} placeholderTextColor={colors.textSecondary} accessibilityLabel={'Poll option ' + (index + 1)} style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 12 }} />
+                {options.length > 2 ? <TouchableOpacity onPress={() => removeOption(index)} accessibilityRole="button" accessibilityLabel={'Remove poll option ' + (index + 1)} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}><Ionicons name="close" size={17} color={colors.textSecondary} /></TouchableOpacity> : null}
+              </View>)}
+            </View>
+            {options.length < 5 ? <TouchableOpacity onPress={addOption} accessibilityRole="button" accessibilityLabel="Add poll option" style={{ minHeight: 40, justifyContent: 'center', marginTop: 4 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>+ Add another option</Text></TouchableOpacity> : null}
+            <Text style={{ color: colors.textSecondary, fontWeight: '800', marginTop: 12 }}>Poll duration</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              {[60, 120, 300].map((value) => <TouchableOpacity key={value} onPress={() => setDurationSeconds(value)} accessibilityRole="button" accessibilityLabel={'Set poll duration to ' + value + ' seconds'} accessibilityState={{ selected: durationSeconds === value }} style={{ flex: 1, minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: durationSeconds === value ? colors.primary : colors.border, backgroundColor: durationSeconds === value ? colors.primary : colors.background, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: durationSeconds === value ? (colors.onPrimary || '#FFFFFF') : colors.textPrimary, fontWeight: '900' }}>{value / 60} min</Text></TouchableOpacity>)}
+            </View>
+            <View style={{ marginTop: 13 }}><Action label={busy === 'create' ? 'Creating poll…' : 'Publish LIVE poll'} onPress={submitPoll} colors={colors} disabled={Boolean(busy) || !question.trim() || options.some((item) => !item.trim())} /></View>
+          </Surface>
+        ) : null}
+
+        {streamId && !canVote && !canManage ? <Surface colors={colors}><Text style={{ color: colors.textSecondary }}>Join the LIVE room to vote in audience polls. You can still view the published results here.</Text></Surface> : null}
+
+        {loading ? <View style={{ padding: 30, alignItems: 'center' }}><ActivityIndicator color={colors.primary} /><Text style={{ color: colors.textSecondary, marginTop: 9 }}>Loading audience polls…</Text></View>
+          : streamId && polls.length === 0 ? <Surface colors={colors}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>No polls yet</Text><Text style={{ color: colors.textSecondary, marginTop: 5 }}>When the host or a moderator publishes a poll, it will appear here.</Text></Surface>
+          : polls.map((poll) => {
+            const counts = Array.isArray(poll.counts) ? poll.counts : [];
+            const total = Number(poll.totalVotes || 0);
+            const voted = poll.myVote !== null && poll.myVote !== undefined;
+            const active = poll.status === 'active';
+            return <Surface key={poll.id} colors={colors}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <Text style={{ color: colors.textPrimary, fontWeight: '900', flex: 1 }}>{poll.question}</Text>
+                <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 11, fontWeight: '900' }}>{active ? 'LIVE' : 'CLOSED'}</Text>
+              </View>
+              <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]}>{total.toLocaleString()} votes · ends {new Date(poll.endsAt).toLocaleTimeString()}</Text>
+              <View style={{ gap: 10, marginTop: 13 }}>
+                {poll.options.map((option, index) => {
+                  const count = Number(counts[index] || 0);
+                  const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+                  const canSelect = active && canVote && !voted;
+                  return <View key={index} style={{ gap: 5 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <Text style={{ color: colors.textPrimary, flex: 1 }}>{option}</Text>
+                      <Text style={{ color: colors.textSecondary, fontWeight: '800' }}>{percent}% · {count}</Text>
+                    </View>
+                    <View style={{ height: 8, borderRadius: 8, backgroundColor: colors.background, overflow: 'hidden' }}><View style={{ width: percent + '%', height: 8, borderRadius: 8, backgroundColor: colors.primary }} /></View>
+                    {canSelect ? <TouchableOpacity onPress={() => castVote(poll.id, index)} disabled={Boolean(busy)} accessibilityRole="button" accessibilityLabel={'Vote for ' + option} style={{ minHeight: 38, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.45 : 1 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>{busy === 'vote:' + poll.id ? 'Submitting…' : 'Vote for this option'}</Text></TouchableOpacity> : null}
+                  </View>;
+                })}
+              </View>
+              {voted ? <Text style={[typography.caption, { color: colors.primary, fontWeight: '800', marginTop: 10 }]}>Your vote is recorded. Results are aggregated for the room.</Text> : null}
+              {active && canManage ? <View style={{ marginTop: 12 }}><Action label={busy === 'end:' + poll.id ? 'Closing poll…' : 'End poll'} onPress={() => closePoll(poll.id)} colors={colors} secondary disabled={Boolean(busy)} /></View> : null}
+            </Surface>;
+          })}
+        <Surface colors={colors}><Text style={{ color: colors.textSecondary, lineHeight: 20 }}>Polls are separate from chat messages and financial features. Each joined participant can vote once; the room sees aggregate results, not a list of individual voters.</Text></Surface>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

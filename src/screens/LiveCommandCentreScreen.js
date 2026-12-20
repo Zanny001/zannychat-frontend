@@ -8,7 +8,6 @@ const GROUPS = [
     ['LivePreflight', 'Start a LIVE', 'camera-outline', 'Prepare your camera, microphone and broadcast.'],
     ['LiveCreatorStudio', 'Creator Studio', 'videocam-outline', 'Manage broadcasts and replay operations.'],
     ['LivePresentationStudio', 'Presentation Studio', 'easel-outline', 'Present local files through an active screen-share session.'],
-    ['LivePresentationStudio', 'Presentation Studio', 'easel-outline', 'Present local files through an active screen-share session.'],
     ['LiveEvents', 'Events Centre', 'calendar-outline', 'Schedule, invite and manage LIVE events.'],
     ['LiveReplayLibrary', 'Replay Library', 'play-circle-outline', 'Review recordings and replay availability.'],
   ]},
@@ -16,6 +15,7 @@ const GROUPS = [
     ['LiveLeaderboard', 'Creator leaderboard', 'trophy-outline', 'Explore privacy-filtered creator rankings.'],
     ['LiveModeration', 'Moderation', 'shield-checkmark-outline', 'Manage participants and room safety.'],
     ['LiveReports', 'Safety reports', 'flag-outline', 'Review LIVE reports where authorised.'],
+    ['LiveAudienceInteraction', 'Audience interaction', 'chatbox-ellipses-outline', 'Create polls and review audience results in an active LIVE.'],
   ]},
   { title: 'Growth & finance', items: [
     ['LiveAnalytics', 'Creator analytics', 'analytics-outline', 'Review verified creator impact metrics.'],
@@ -54,7 +54,7 @@ export default function LiveCommandCentreScreen({ navigation, route }) {
           <View key={group.title} style={{ gap: 10 }}>
             <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '900' }}>{group.title}</Text>
             {group.items.map(([routeName, title, icon, description]) => {
-              const requiresStreamContext = routeName === 'LiveModeration' || routeName === 'LiveReports';
+              const requiresStreamContext = routeName === 'LiveModeration' || routeName === 'LiveReports' || routeName === 'LiveAudienceInteraction';
               const disabled = requiresStreamContext && !streamId;
               return (
               <TouchableOpacity key={routeName} disabled={disabled} onPress={() => navigation.navigate(routeName, streamId ? { streamId } : undefined)} accessibilityRole="button" accessibilityLabel={'Open ' + title} accessibilityState={{ disabled }}
