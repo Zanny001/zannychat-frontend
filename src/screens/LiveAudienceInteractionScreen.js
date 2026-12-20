@@ -88,6 +88,11 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
           <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh audience polls" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="refresh" size={19} color={colors.primary} /></TouchableOpacity>
         </View>
 
+        {streamId ? <Surface colors={colors} style={{ borderColor: colors.primary }}>
+          <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Take the conversation further</Text>
+          <Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 5 }}>Collect audience questions, feature important topics and let the host respond in one place.</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('LiveAudienceQuestions', { streamId })} accessibilityRole="button" accessibilityLabel="Open audience Q and A" style={{ minHeight: 46, marginTop: 10, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.onPrimary || '#FFFFFF', fontWeight: '900' }}>Open Audience Q&A</Text></TouchableOpacity>
+        </Surface> : null}
         {!streamId ? <Surface colors={colors}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>Open from an active LIVE room</Text><Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 5 }}>Audience polls are attached to a specific LIVE session. Return to a room and open Audience Interaction from its menu.</Text></Surface> : null}
         {error ? <Surface colors={colors}><Text accessibilityRole="alert" style={{ color: colors.danger || '#D65A72' }}>{error}</Text></Surface> : null}
         {notice ? <Surface colors={colors}><Text style={{ color: colors.primary, fontWeight: '800' }}>{notice}</Text></Surface> : null}
