@@ -20,10 +20,12 @@ test('native LIVE stage subscribes to local and remote screen-share video tracks
   assert.match(nativeRoom, /SCREEN SHARING · \{screenShares\[0\]\.participant\.name/);
 });
 
-test('native iOS screen sharing is explicitly unavailable until ReplayKit extension integration exists', () => {
-  assert.match(nativeRoom, /iOS screen sharing needs its ReplayKit broadcast extension/);
-  assert.match(nativeRoom, /Screen sharing · iOS setup required/);
+test('iOS supports in-app screen capture while full-device ReplayKit broadcast remains explicitly gated', () => {
+  assert.match(nativeRoom, /Share this app screen/);
+  assert.match(nativeRoom, /Platform\\.OS === 'ios' \\? 'Share this app screen with LIVE participants'/);
+  assert.doesNotMatch(nativeRoom, /iOS screen sharing needs its ReplayKit broadcast extension/);
 });
+
 
 test('web LIVE screen sharing publishes through the browser permission flow and renders the shared track', () => {
   assert.match(webRoom, /room\.localParticipant\.setScreenShareEnabled\(!localScreenShare\)/);
