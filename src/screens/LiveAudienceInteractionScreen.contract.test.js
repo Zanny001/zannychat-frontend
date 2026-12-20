@@ -29,3 +29,12 @@ test('Audience Interaction client methods use authenticated LIVE poll endpoints 
  assert.ok(service.includes("'/end'"));
  assert.doesNotMatch(service,/userId|user_id/);
 });
+test('Audience Interaction supports scored quizzes with a private answer key revealed only after close',()=>{
+ assert.match(screen,/const \[kind, setKind\] = useState\('poll'\)/);
+ assert.match(screen,/Choose a quick poll or a scored quiz/);
+ assert.match(screen,/correctOptionIndex: kind === 'quiz'/);
+ assert.match(screen,/poll\.correctOptionIndex/);
+ assert.match(screen,/QUIZ ANSWER REVEALED/);
+ assert.match(service,/kind === 'quiz'/);
+ assert.match(service,/correctOptionIndex/);
+});
