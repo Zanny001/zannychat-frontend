@@ -10,7 +10,7 @@
 | 2 | LIVE Creator Command Centre | `LiveCommandCentreScreen` | Added to the canonical LIVE navigation; it routes to existing creator operations without granting permissions. |
 | 3 | LIVE Events Centre | \`LiveEventsScreen\` | Existing scheduling, RSVP, invitations and reminders. |
 | 4 | LIVE Green Room | \`LivePreflightScreen\` | Existing pre-broadcast readiness and device-permission flow. |
-| 5 | LIVE Audience Interaction Centre | `LiveAudienceInteractionScreen` + `LiveStreamScreen` | Added server-authoritative polls and Audience Q&A with creator/moderator answer, pin and removal controls, joined-participant question submission, and aggregate poll results. Existing comments, reactions, gifts, PK and on-demand translation remain in-room; dedicated quizzes are not yet available. |
+| 5 | LIVE Audience Interaction Centre | `LiveAudienceInteractionScreen` + `LiveStreamScreen` | Added server-authoritative polls and Audience Q&A with creator/moderator answer, pin and removal controls, joined-participant question submission, and aggregate poll results. Existing comments, reactions, gifts, PK and on-demand translation remain in-room; scored quizzes use a private answer key that is revealed only after the quiz closes. |
 | 6 | LIVE Safety & Trust Centre | \`LiveModerationScreen\` + \`LiveReportsScreen\` | Existing role-gated participant moderation and report adjudication. |
 | 7 | LIVE Creator Partnerships | `LiveCreatorPartnershipsScreen` | Added a shareable media kit from the authenticated creator profile metrics. Brand discovery, campaign negotiation, contracts and sponsorship payouts remain unavailable until a secure partner API and agreement lifecycle exist. |
 | 8 | LIVE Highlights & Clips Studio | `LiveHighlightsStudioScreen` + `LiveReplayScreen` | Added private timecoded markers (up to 60 seconds; 20 per replay) with creator-only save/delete and replay seeking. Markers reference existing replay files; no duplicate video or processing job is created. Actual clip rendering/export remains unavailable. |
@@ -33,7 +33,7 @@
 - Do not activate inactive Sparks packages, reward rules, or payout policies to make a screen appear complete.
 - Do not credit Sparks from a client callback or unverified provider response.
 - Do not merge the frontend gift collection screen before the authenticated backend collection endpoint is merged and verified.
-- Audience polls and Q&A are supported through authenticated LIVE APIs; dedicated quizzes are not yet available.
+- Audience polls, Q&A and scored quizzes are supported through authenticated LIVE APIs; quiz answer keys remain private until closure.
 - Do not present full-device/background iOS screen sharing, synchronized presentation pages, automatic captions, sponsor agreements, or rendered clip editing/export as supported until their complete server/platform contracts exist. iOS in-app capture and image-only presentation are supported separately from system-wide broadcast.
 - New routes remain behind the canonical LIVE navigation and LIVE route error boundary.
 - Release acceptance includes unit/contract CI, Vercel preview, authenticated two-account checks, and Android/iOS physical-device verification. CI alone is not physical-device acceptance.

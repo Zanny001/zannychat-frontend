@@ -3,10 +3,10 @@ import { backendFetch } from './backendClient';
 export function getLivePolls(streamId) {
   return backendFetch('/live/polls/stream/' + encodeURIComponent(streamId));
 }
-export function createLivePoll({ streamId, question, options, durationSeconds = 120 }) {
+export function createLivePoll({ streamId, question, options, durationSeconds = 120, kind = 'poll', correctOptionIndex }) {
   return backendFetch('/live/polls/stream/' + encodeURIComponent(streamId), {
     method: 'POST',
-    body: JSON.stringify({ question, options, durationSeconds }),
+    body: JSON.stringify({ question, options, durationSeconds, kind, ...(kind === 'quiz' ? { correctOptionIndex } : {}) }),
   });
 }
 export function voteLivePoll(pollId, optionIndex) {
