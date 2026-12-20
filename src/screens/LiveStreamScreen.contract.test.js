@@ -769,3 +769,12 @@ test('native LIVE stage layout changes preserve spotlight priority and existing 
   assert.ok(screen.includes('spotlightVideo || focusedStageVideo || creatorVideo'));
   assert.ok(screen.includes('focusedStageVideo || spotlightVideo || creatorVideo'));
 });
+
+test('native LIVE supports host/moderator manual captions with an ephemeral accessible overlay', () => {
+  assert.ok(screen.includes('publishLiveCaption'));
+  assert.ok(screen.includes('decodeLiveCaptionPacket'));
+  assert.ok(screen.includes('Manual LIVE captions'));
+  assert.ok(screen.includes('LIVE CAPTION'));
+  assert.ok(screen.includes('creatorMode || moderatorMode'));
+  assert.ok(screen.includes('8 seconds and is not stored'));
+});
