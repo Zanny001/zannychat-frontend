@@ -19,6 +19,8 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
   const [canVote, setCanVote] = useState(false);
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
+  const [kind, setKind] = useState('poll');
+  const [correctOptionIndex, setCorrectOptionIndex] = useState(0);
   const [durationSeconds, setDurationSeconds] = useState(120);
   const [loading, setLoading] = useState(Boolean(streamId));
   const [busy, setBusy] = useState('');
@@ -40,29 +42,32 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
 
   const updateOption = (index, value) => setOptions((current) => current.map((item, itemIndex) => itemIndex === index ? value : item));
   const addOption = () => setOptions((current) => current.length < 5 ? [...current, ''] : current);
-  const removeOption = (index) => setOptions((current) => current.length > 2 ? current.filter((_, itemIndex) => itemIndex !== index) : current);
+  const removeOption = (index) => {
+    setOptions((current) => current.length > 2 ? current.filter((_, itemIndex) => itemIndex !== index) : current);
+    setCorrectOptionIndex((current) => current === index ? 0 : (current > index ? current - 1 : current));
+  };
 
   const submitPoll = async () => {
     const clean = options.map((item) => item.trim());
-    if (!question.trim() || question.trim().length > 180 || clean.length < 2 || clean.some((item) => !item || item.length > 60)) {
+    if (!question.trim() || question.trim().length > 180 || clean.length < 2 || clean.some((item) => !item || item.length > 60) || (kind === 'quiz' && (!Number.isInteger(correctOptionIndex) || correctOptionIndex < 0 || correctOptionIndex >= clean.length))) {
       setError('Add a question and at least two complete options. Questions allow 180 characters; options allow 60.');
       return;
     }
     setBusy('create'); setError(''); setNotice('');
     try {
-      await createLivePoll({ streamId, question: question.trim(), options: clean, durationSeconds });
-      setQuestion(''); setOptions(['', '']); setNotice('Your LIVE poll is now active.');
+      await createLivePoll({ streamId, question: question.trim(), options: clean, durationSeconds, kind, correctOptionIndex: kind === 'quiz' ? correctOptionIndex : undefined });
+      setQuestion(''); setOptions(['', '']); setCorrectOptionIndex(0); setNotice(kind === 'quiz' ? 'Your LIVE quiz is active. The correct answer stays hidden until it closes.' : 'Your LIVE poll is now active.');
       await load();
     } catch (err) { setError(err?.message || 'The poll could not be created.'); }
     finally { setBusy(''); }
   };
 
-  const castVote = async (pollId, optionIndex) => {
+  const castVote = async (pollId, optionIndex, pollKind = 'poll') => {
     if (busy) return;
     setBusy('vote:' + pollId); setError(''); setNotice('');
     try {
       await voteLivePoll(pollId, optionIndex);
-      setNotice('Your vote has been recorded.');
+      setNotice(pollKind === 'quiz' ? 'Your quiz answer has been recorded. The answer will be revealed when the quiz closes.' : 'Your vote has been recorded.');
       await load();
     } catch (err) { setError(err?.message || 'Your vote could not be recorded.'); }
     finally { setBusy(''); }
@@ -73,7 +78,7 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
     setBusy('end:' + pollId); setError(''); setNotice('');
     try {
       await endLivePoll(pollId);
-      setNotice('The poll has been closed.');
+      setNotice('The audience interaction has been closed.');
       await load();
     } catch (err) { setError(err?.message || 'The poll could not be closed.'); }
     finally { setBusy(''); }
@@ -84,7 +89,7 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 15 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Return to LIVE room" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-back" size={20} color={colors.textPrimary} /></TouchableOpacity>
-          <View style={{ flex: 1 }}><Text style={{ color: colors.textPrimary, fontSize: 24, fontWeight: '900' }}>Audience Interaction</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Create polls and bring the room into the conversation.</Text></View>
+          <View style={{ flex: 1 }}><Text style={{ color: colors.textPrimary, fontSize: 24, fontWeight: '900' }}>Audience Interaction</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>Create polls, run knowledge checks and bring the room into the conversation.</Text></View>
           <TouchableOpacity onPress={load} accessibilityRole="button" accessibilityLabel="Refresh audience polls" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="refresh" size={19} color={colors.primary} /></TouchableOpacity>
         </View>
 
@@ -100,12 +105,16 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
         {streamId && canManage ? (
           <Surface colors={colors} style={{ borderColor: colors.primary }}>
             <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.3 }}>HOST & MODERATOR TOOLS</Text>
-            <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '900', marginTop: 6 }}>Create a room poll</Text>
-            <TextInput value={question} onChangeText={setQuestion} maxLength={180} placeholder="Ask your audience a question…" placeholderTextColor={colors.textSecondary} accessibilityLabel="Poll question" style={{ minHeight: 48, marginTop: 12, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 13 }} />
+            <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '900', marginTop: 6 }}>Create a room {kind}</Text>
+            <Text style={{ color: colors.textSecondary, marginTop: 5, lineHeight: 19 }}>Choose a quick poll or a scored quiz. Quiz answers stay private until the interaction closes.</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              {['poll', 'quiz'].map((value) => <TouchableOpacity key={value} onPress={() => setKind(value)} accessibilityRole="radio" accessibilityLabel={'Create a ' + value} accessibilityState={{ selected: kind === value }} style={{ flex: 1, minHeight: 42, borderRadius: 12, borderWidth: 1, borderColor: kind === value ? colors.primary : colors.border, backgroundColor: kind === value ? colors.primary : colors.background, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: kind === value ? (colors.onPrimary || '#FFFFFF') : colors.textPrimary, fontWeight: '900', textTransform: 'capitalize' }}>{value === 'quiz' ? 'Knowledge quiz' : 'Quick poll'}</Text></TouchableOpacity>)}
+            </View>
+            <TextInput value={question} onChangeText={setQuestion} maxLength={180} placeholder={kind === 'quiz' ? 'Ask a knowledge question…' : 'Ask your audience a question…'} placeholderTextColor={colors.textSecondary} accessibilityLabel={kind === 'quiz' ? 'Quiz question' : 'Poll question'} style={{ minHeight: 48, marginTop: 12, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 13 }} />
             <View style={{ gap: 8, marginTop: 10 }}>
               {options.map((value, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <TextInput value={value} onChangeText={(next) => updateOption(index, next)} maxLength={60} placeholder={'Option ' + (index + 1)} placeholderTextColor={colors.textSecondary} accessibilityLabel={'Poll option ' + (index + 1)} style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 12 }} />
-                {options.length > 2 ? <TouchableOpacity onPress={() => removeOption(index)} accessibilityRole="button" accessibilityLabel={'Remove poll option ' + (index + 1)} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}><Ionicons name="close" size={17} color={colors.textSecondary} /></TouchableOpacity> : null}
+                <TextInput value={value} onChangeText={(next) => updateOption(index, next)} maxLength={60} placeholder={(kind === 'quiz' ? 'Answer ' : 'Option ') + (index + 1)} placeholderTextColor={colors.textSecondary} accessibilityLabel={(kind === 'quiz' ? 'Quiz answer ' : 'Poll option ') + (index + 1)} style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, color: colors.textPrimary, paddingHorizontal: 12 }} />
+                {options.length > 2 ? <TouchableOpacity onPress={() => removeOption(index)} accessibilityRole="button" accessibilityLabel={'Remove ' + (kind === 'quiz' ? 'quiz answer ' : 'poll option ') + (index + 1)} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}><Ionicons name="close" size={17} color={colors.textSecondary} /></TouchableOpacity> : null}
               </View>)}
             </View>
             {options.length < 5 ? <TouchableOpacity onPress={addOption} accessibilityRole="button" accessibilityLabel={kind === 'quiz' ? 'Add quiz answer' : 'Add poll option'} style={{ minHeight: 40, justifyContent: 'center', marginTop: 4 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>{kind === 'quiz' ? '+ Add another answer' : '+ Add another option'}</Text></TouchableOpacity> : null}
