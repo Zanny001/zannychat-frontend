@@ -108,28 +108,33 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
                 {options.length > 2 ? <TouchableOpacity onPress={() => removeOption(index)} accessibilityRole="button" accessibilityLabel={'Remove poll option ' + (index + 1)} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}><Ionicons name="close" size={17} color={colors.textSecondary} /></TouchableOpacity> : null}
               </View>)}
             </View>
-            {options.length < 5 ? <TouchableOpacity onPress={addOption} accessibilityRole="button" accessibilityLabel="Add poll option" style={{ minHeight: 40, justifyContent: 'center', marginTop: 4 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>+ Add another option</Text></TouchableOpacity> : null}
-            <Text style={{ color: colors.textSecondary, fontWeight: '800', marginTop: 12 }}>Poll duration</Text>
+            {options.length < 5 ? <TouchableOpacity onPress={addOption} accessibilityRole="button" accessibilityLabel={kind === 'quiz' ? 'Add quiz answer' : 'Add poll option'} style={{ minHeight: 40, justifyContent: 'center', marginTop: 4 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>{kind === 'quiz' ? '+ Add another answer' : '+ Add another option'}</Text></TouchableOpacity> : null}
+            {kind === 'quiz' ? <View style={{ marginTop: 12, gap: 8 }}>
+              <Text style={{ color: colors.textSecondary, fontWeight: '900' }}>Correct answer · hidden until the quiz closes</Text>
+              {options.map((value, index) => <TouchableOpacity key={index} onPress={() => setCorrectOptionIndex(index)} accessibilityRole="radio" accessibilityLabel={'Set ' + (value.trim() || ('answer ' + (index + 1))) + ' as the correct answer'} accessibilityState={{ selected: correctOptionIndex === index }} style={{ minHeight: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: correctOptionIndex === index ? colors.primary : colors.border, backgroundColor: correctOptionIndex === index ? colors.primary + '18' : colors.background, flexDirection: 'row', alignItems: 'center', gap: 9 }}><Ionicons name={correctOptionIndex === index ? 'radio-button-on' : 'radio-button-off'} size={18} color={correctOptionIndex === index ? colors.primary : colors.textSecondary} /><Text style={{ color: colors.textPrimary, fontWeight: '800' }}>{value.trim() || ('Answer ' + (index + 1))}</Text></TouchableOpacity>)}
+            </View> : null}
+            <Text style={{ color: colors.textSecondary, fontWeight: '800', marginTop: 12 }}>{kind === 'quiz' ? 'Quiz duration' : 'Poll duration'}</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               {[60, 120, 300].map((value) => <TouchableOpacity key={value} onPress={() => setDurationSeconds(value)} accessibilityRole="button" accessibilityLabel={'Set poll duration to ' + value + ' seconds'} accessibilityState={{ selected: durationSeconds === value }} style={{ flex: 1, minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: durationSeconds === value ? colors.primary : colors.border, backgroundColor: durationSeconds === value ? colors.primary : colors.background, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: durationSeconds === value ? (colors.onPrimary || '#FFFFFF') : colors.textPrimary, fontWeight: '900' }}>{value / 60} min</Text></TouchableOpacity>)}
             </View>
-            <View style={{ marginTop: 13 }}><Action label={busy === 'create' ? 'Creating poll…' : 'Publish LIVE poll'} onPress={submitPoll} colors={colors} disabled={Boolean(busy) || !question.trim() || options.some((item) => !item.trim())} /></View>
+            <View style={{ marginTop: 13 }}><Action label={busy === 'create' ? (kind === 'quiz' ? 'Creating quiz…' : 'Creating poll…') : (kind === 'quiz' ? 'Publish LIVE quiz' : 'Publish LIVE poll')} onPress={submitPoll} colors={colors} disabled={Boolean(busy) || !question.trim() || options.some((item) => !item.trim())} /></View>
           </Surface>
         ) : null}
 
-        {streamId && !canVote && !canManage ? <Surface colors={colors}><Text style={{ color: colors.textSecondary }}>Join the LIVE room to vote in audience polls. You can still view the published results here.</Text></Surface> : null}
+        {streamId && !canVote && !canManage ? <Surface colors={colors}><Text style={{ color: colors.textSecondary }}>Join the LIVE room to vote in polls or answer quizzes. You can still view published results here.</Text></Surface> : null}
 
         {loading ? <View style={{ padding: 30, alignItems: 'center' }}><ActivityIndicator color={colors.primary} /><Text style={{ color: colors.textSecondary, marginTop: 9 }}>Loading audience polls…</Text></View>
-          : streamId && polls.length === 0 ? <Surface colors={colors}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>No polls yet</Text><Text style={{ color: colors.textSecondary, marginTop: 5 }}>When the host or a moderator publishes a poll, it will appear here.</Text></Surface>
+          : streamId && polls.length === 0 ? <Surface colors={colors}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>No polls or quizzes yet</Text><Text style={{ color: colors.textSecondary, marginTop: 5 }}>When the host or a moderator publishes a poll or quiz, it will appear here.</Text></Surface>
           : polls.map((poll) => {
             const counts = Array.isArray(poll.counts) ? poll.counts : [];
             const total = Number(poll.totalVotes || 0);
             const voted = poll.myVote !== null && poll.myVote !== undefined;
             const active = poll.status === 'active';
+            const isQuiz = poll.kind === 'quiz';
             return <Surface key={poll.id} colors={colors}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <Text style={{ color: colors.textPrimary, fontWeight: '900', flex: 1 }}>{poll.question}</Text>
-                <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 11, fontWeight: '900' }}>{active ? 'LIVE' : 'CLOSED'}</Text>
+                <Text style={{ color: active ? colors.primary : colors.textSecondary, fontSize: 11, fontWeight: '900' }}>{isQuiz ? 'QUIZ' : 'POLL'} · {active ? 'LIVE' : 'CLOSED'}</Text>
               </View>
               <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 5 }]}>{total.toLocaleString()} votes · ends {new Date(poll.endsAt).toLocaleTimeString()}</Text>
               <View style={{ gap: 10, marginTop: 13 }}>
@@ -139,19 +144,20 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
                   const canSelect = active && canVote && !voted;
                   return <View key={index} style={{ gap: 5 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <Text style={{ color: colors.textPrimary, flex: 1 }}>{option}</Text>
+                      <Text style={{ color: isQuiz && !active && poll.correctOptionIndex === index ? colors.primary : colors.textPrimary, fontWeight: isQuiz && !active && poll.correctOptionIndex === index ? '900' : '500', flex: 1 }}>{isQuiz && !active && poll.correctOptionIndex === index ? '✓ ' : ''}{option}</Text>
                       <Text style={{ color: colors.textSecondary, fontWeight: '800' }}>{percent}% · {count}</Text>
                     </View>
                     <View style={{ height: 8, borderRadius: 8, backgroundColor: colors.background, overflow: 'hidden' }}><View style={{ width: percent + '%', height: 8, borderRadius: 8, backgroundColor: colors.primary }} /></View>
-                    {canSelect ? <TouchableOpacity onPress={() => castVote(poll.id, index)} disabled={Boolean(busy)} accessibilityRole="button" accessibilityLabel={'Vote for ' + option} style={{ minHeight: 38, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.45 : 1 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>{busy === 'vote:' + poll.id ? 'Submitting…' : 'Vote for this option'}</Text></TouchableOpacity> : null}
+                    {canSelect ? <TouchableOpacity onPress={() => castVote(poll.id, index, poll.kind)} disabled={Boolean(busy)} accessibilityRole="button" accessibilityLabel={'Vote for ' + option} style={{ minHeight: 38, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.45 : 1 }}><Text style={{ color: colors.primary, fontWeight: '900' }}>{busy === 'vote:' + poll.id ? 'Submitting…' : (isQuiz ? 'Submit answer' : 'Vote for this option')}</Text></TouchableOpacity> : null}
                   </View>;
                 })}
               </View>
-              {voted ? <Text style={[typography.caption, { color: colors.primary, fontWeight: '800', marginTop: 10 }]}>Your vote is recorded. Results are aggregated for the room.</Text> : null}
-              {active && canManage ? <View style={{ marginTop: 12 }}><Action label={busy === 'end:' + poll.id ? 'Closing poll…' : 'End poll'} onPress={() => closePoll(poll.id)} colors={colors} secondary disabled={Boolean(busy)} /></View> : null}
+              {voted ? <Text style={[typography.caption, { color: colors.primary, fontWeight: '800', marginTop: 10 }]}>{isQuiz ? 'Your answer is recorded. The correct answer appears when the quiz closes.' : 'Your vote is recorded. Results are aggregated for the room.'}</Text> : null}
+              {isQuiz && !active && Number.isInteger(poll.correctOptionIndex) ? <View style={{ marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.primary }}><Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900' }}>QUIZ ANSWER REVEALED</Text><Text style={{ color: colors.textPrimary, fontWeight: '900', marginTop: 5 }}>{poll.options[poll.correctOptionIndex]}</Text><Text style={{ color: colors.textSecondary, marginTop: 4 }}>{Number(poll.correctAnswerCount || 0).toLocaleString()} correct responses</Text></View> : null}
+              {active && canManage ? <View style={{ marginTop: 12 }}><Action label={busy === 'end:' + poll.id ? 'Closing…' : (isQuiz ? 'End quiz' : 'End poll')} onPress={() => closePoll(poll.id)} colors={colors} secondary disabled={Boolean(busy)} /></View> : null}
             </Surface>;
           })}
-        <Surface colors={colors}><Text style={{ color: colors.textSecondary, lineHeight: 20 }}>Polls are separate from chat messages and financial features. Each joined participant can vote once; the room sees aggregate results, not a list of individual voters.</Text></Surface>
+        <Surface colors={colors}><Text style={{ color: colors.textSecondary, lineHeight: 20 }}>Polls and quizzes are separate from chat messages and financial features. Each joined participant can respond once; the room sees aggregate results, not a list of individual voters. Quiz answer keys remain hidden until the quiz closes.</Text></Surface>
       </ScrollView>
     </SafeAreaView>
   );
