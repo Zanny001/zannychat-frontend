@@ -323,9 +323,9 @@ test('web LIVE room exposes a feature-detected browser picture-in-picture minimi
 
 
 test('web LIVE exposes the same Auto, Spotlight, Gallery and Sidebar stage layout modes', () => {
-  assert.ok(webScreen.includes("const [stageLayoutMode, setStageLayoutMode] = useState('auto')"));
-  assert.ok(webScreen.includes("const modes = ['auto', 'spotlight', 'gallery', 'sidebar']"));
-  assert.ok(webScreen.includes('Stage layout ·'));
-  assert.ok(webScreen.includes('layoutMode={stageLayoutMode}'));
-  assert.ok(webScreen.includes("const galleryStage = stageLayoutMode === 'gallery'"));
+  assert.ok(web.includes("const [stageLayoutMode, setStageLayoutMode] = useState('auto')"));
+  assert.ok(web.includes("const modes = ['auto', 'spotlight', 'gallery', 'sidebar']"));
+  assert.ok(web.includes('Stage layout ·'));
+  assert.ok(web.includes('layoutMode={stageLayoutMode}'));
+  assert.ok(web.includes("const galleryStage = stageLayoutMode === 'gallery'"));
 });
