@@ -219,7 +219,7 @@ test('web creator has a visible END LIVE control with confirmation; viewers only
 test('web LIVE guest video tiles use the adaptive non-overlapping stage layout', () => {
   assert.ok(web.includes("from '../utils/liveStageLayout'"));
   assert.ok(web.includes('floatingCount={floatingRemoteTracks.length}'));
-  assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height })'));
+  assert.ok(web.includes('getLiveStageTileFrame({ index: floatingIndex, count: floatingCount, width: bounds.width, height: bounds.height, layoutMode })'));
 });
 
 
