@@ -231,7 +231,7 @@ test('native and web LIVE guests only activate publisher media when the server g
 
 test('native and web LIVE stages are immersive with floating, focusable guest video tiles', () => {
   const webSource = fs.readFileSync(new URL('./LiveStreamScreen.web.js', import.meta.url), 'utf8');
-  assert.ok(screen.includes('VideoTrack trackRef={mainStageVideo} objectFit="cover"'));
+  assert.ok(screen.includes("VideoTrack trackRef={mainStageVideo} objectFit={screenShares.length ? 'contain' : 'cover'}"));
   assert.ok(screen.includes('VideoTrack trackRef={track} objectFit="cover"'));
   assert.ok(screen.includes('StyleSheet.absoluteFillObject'));
   assert.ok(screen.includes('function NativeFloatingGuestTile'));
