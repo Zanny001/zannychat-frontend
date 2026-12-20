@@ -337,3 +337,12 @@ test('web LIVE includes the local publisher in gallery geometry and offsets remo
   assert.ok(web.includes('floatingIndex={floatingIndex + (publisherMode && floatingLocalStage ? 1 : 0)}'));
   assert.ok(web.includes('floatingCount={floatingRemoteTracks.length + (publisherMode && floatingLocalStage ? 1 : 0)}'));
 });
+
+test('web LIVE supports host/moderator manual captions with an ephemeral accessible overlay', () => {
+  assert.ok(web.includes('publishLiveCaption'));
+  assert.ok(web.includes('decodeLiveCaptionPacket'));
+  assert.ok(web.includes('Manual LIVE captions'));
+  assert.ok(web.includes('LIVE CAPTION'));
+  assert.ok(web.includes('creatorMode || moderatorMode'));
+  assert.ok(web.includes('8 seconds and is not stored'));
+});
