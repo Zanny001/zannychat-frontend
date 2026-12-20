@@ -6,7 +6,7 @@
 
 | # | Experience | Canonical implementation | Status / boundary |
 |---:|---|---|---|
-| 1 | LIVE Presentation Studio | `LivePresentationStudioScreen` + Android/web and iOS in-app screen sharing | Added: select local images/PDFs/slide decks while the broadcast screen-share track is active. Files stay on-device; PDF/slide viewers open through the platform share sheet. iOS supports app-only capture and in-app image presentation; full-device/background capture and external PDF/slide viewers remain gated pending ReplayKit Broadcast Upload Extension integration. No private file upload or chat/replay storage reuse. |
+| 1 | LIVE Presentation Studio | `LivePresentationStudioScreen` + Android/web and iOS in-app screen sharing | Added: select local images/PDFs/slide decks while the broadcast screen-share track is active. Local image decks support up to 20 slides with presenter next/previous controls; the active screen-share track carries the visible page to the audience. Files stay on-device; PDF/slide viewers open through the platform share sheet. iOS supports app-only capture and in-app image presentation; full-device/background capture and external PDF/slide viewers remain gated pending ReplayKit Broadcast Upload Extension integration. No private file upload or chat/replay storage reuse. |
 | 2 | LIVE Creator Command Centre | `LiveCommandCentreScreen` | Added to the canonical LIVE navigation; it routes to existing creator operations without granting permissions. |
 | 3 | LIVE Events Centre | \`LiveEventsScreen\` | Existing scheduling, RSVP, invitations and reminders. |
 | 4 | LIVE Green Room | \`LivePreflightScreen\` | Existing pre-broadcast readiness and device-permission flow. |
@@ -34,6 +34,6 @@
 - Do not credit Sparks from a client callback or unverified provider response.
 - Do not merge the frontend gift collection screen before the authenticated backend collection endpoint is merged and verified.
 - Audience polls, Q&A and scored quizzes are supported through authenticated LIVE APIs; quiz answer keys remain private until closure.
-- Do not present full-device/background iOS screen sharing, synchronized presentation pages, automatic captions, sponsor agreements, or rendered clip editing/export as supported until their complete server/platform contracts exist. iOS in-app capture and image-only presentation are supported separately from system-wide broadcast.
+- Do not present full-device/background iOS screen sharing, synchronized PDF/PowerPoint page parsing and presentation, automatic captions, sponsor agreements, or rendered clip editing/export as supported until their complete server/platform contracts exist. iOS in-app capture and image-only presentation are supported separately from system-wide broadcast.
 - New routes remain behind the canonical LIVE navigation and LIVE route error boundary.
 - Release acceptance includes unit/contract CI, Vercel preview, authenticated two-account checks, and Android/iOS physical-device verification. CI alone is not physical-device acceptance.
