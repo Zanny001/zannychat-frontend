@@ -33,6 +33,7 @@
 - Do not activate inactive Sparks packages, reward rules, or payout policies to make a screen appear complete.
 - Do not credit Sparks from a client callback or unverified provider response.
 - Do not merge the frontend gift collection screen before the authenticated backend collection endpoint is merged and verified.
-- Do not present file presentation, automatic captions, sponsor agreements, clip editing, or audience polls as supported until their complete server/platform contracts exist.
+- Audience polls are supported through the authenticated LIVE poll API; dedicated Q&A and quizzes are not yet available.
+- Do not present iOS screen sharing, synchronized presentation pages, automatic captions, sponsor agreements, or rendered clip editing/export as supported until their complete server/platform contracts exist.
 - New routes remain behind the canonical LIVE navigation and LIVE route error boundary.
 - Release acceptance includes unit/contract CI, Vercel preview, authenticated two-account checks, and Android/iOS physical-device verification. CI alone is not physical-device acceptance.
