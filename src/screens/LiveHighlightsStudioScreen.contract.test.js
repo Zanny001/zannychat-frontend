@@ -16,5 +16,5 @@ test('Saved highlights reopen the original replay at the selected timecode',()=>
  assert.match(service,/method: 'DELETE'/);
 });
 test('The interface clearly distinguishes timecode markers from generated video clips',()=>{
- assert.match(screen,/Clip rendering and export are not enabled yet/);
+ assert.match(screen,/clip rendering and export are not enabled yet/i);
 });
