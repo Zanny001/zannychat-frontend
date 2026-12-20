@@ -8,6 +8,7 @@ const GROUPS = [
     ['LivePreflight', 'Start a LIVE', 'camera-outline', 'Prepare your camera, microphone and broadcast.'],
     ['LiveCreatorStudio', 'Creator Studio', 'videocam-outline', 'Manage broadcasts and replay operations.'],
     ['LivePresentationStudio', 'Presentation Studio', 'easel-outline', 'Present local files through an active screen-share session.'],
+    ['LivePresentationStudio', 'Presentation Studio', 'easel-outline', 'Present local files through an active screen-share session.'],
     ['LiveEvents', 'Events Centre', 'calendar-outline', 'Schedule, invite and manage LIVE events.'],
     ['LiveReplayLibrary', 'Replay Library', 'play-circle-outline', 'Review recordings and replay availability.'],
   ]},
@@ -18,10 +19,12 @@ const GROUPS = [
   ]},
   { title: 'Growth & finance', items: [
     ['LiveAnalytics', 'Creator analytics', 'analytics-outline', 'Review verified creator impact metrics.'],
+    ['LiveCreatorPartnerships', 'Creator partnerships', 'briefcase-outline', 'Build and share your creator media kit.'],
     ['LiveGiftStore', 'Gift Store', 'gift-outline', 'Explore gifts and send them during a LIVE.'],
     ['LiveMyGifts', 'My Gifts', 'gift-outline', 'Review gifts sent and received.'],
     ['LiveWallet', 'Sparks wallet', 'wallet-outline', 'Manage Sparks and verified purchases.'],
     ['LiveTransactions', 'Transactions', 'receipt-outline', 'Review purchase and gift records.'],
+    ['LivePaymentResolution', 'Payment support', 'help-circle-outline', 'Review payment status and receipts.'],
     ['LiveCreatorEarnings', 'Creator earnings', 'trending-up-outline', 'Review eligible creator earnings.'],
     ['LiveCreatorPayout', 'Creator payouts', 'cash-outline', 'Manage payout verification and requests.'],
   ]},
@@ -31,8 +34,9 @@ const GROUPS = [
   ]},
 ];
 
-export default function LiveCommandCentreScreen({ navigation }) {
+export default function LiveCommandCentreScreen({ navigation, route }) {
   const { colors, typography } = useTheme();
+  const streamId = route?.params?.streamId || null;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36, gap: 18 }}>
@@ -49,14 +53,18 @@ export default function LiveCommandCentreScreen({ navigation }) {
         {GROUPS.map((group) => (
           <View key={group.title} style={{ gap: 10 }}>
             <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '900' }}>{group.title}</Text>
-            {group.items.map(([route, title, icon, description]) => (
-              <TouchableOpacity key={route} onPress={() => navigation.navigate(route)} accessibilityRole="button" accessibilityLabel={'Open ' + title}
-                style={{ minHeight: 76, padding: 13, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {group.items.map(([routeName, title, icon, description]) => {
+              const requiresStreamContext = routeName === 'LiveModeration' || routeName === 'LiveReports';
+              const disabled = requiresStreamContext && !streamId;
+              return (
+              <TouchableOpacity key={routeName} disabled={disabled} onPress={() => navigation.navigate(routeName, streamId ? { streamId } : undefined)} accessibilityRole="button" accessibilityLabel={'Open ' + title} accessibilityState={{ disabled }}
+                style={{ minHeight: 76, padding: 13, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.48 : 1 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={20} color={colors.primary} /></View>
-                <View style={{ flex: 1 }}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>{title}</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{description}</Text></View>
+                <View style={{ flex: 1 }}><Text style={{ color: colors.textPrimary, fontWeight: '900' }}>{title}</Text><Text style={[typography.caption, { color: colors.textSecondary, marginTop: 3 }]}>{disabled ? 'Open this workspace from an active LIVE session.' : description}</Text></View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
               </TouchableOpacity>
-            ))}
+            );
+            })}
           </View>
         ))}
         <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center', lineHeight: 19 }]}>Some controls appear only when your account and current LIVE role are authorised. A navigation link never grants permissions.</Text>
