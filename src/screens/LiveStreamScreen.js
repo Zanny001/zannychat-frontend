@@ -329,10 +329,6 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
     };
   }, [room]);
   const handleToggleScreenShare = useCallback(async () => {
-    if (Platform.OS !== 'android') {
-      Alert.alert('Screen sharing unavailable', 'iOS screen sharing needs its ReplayKit broadcast extension before it can be enabled safely.');
-      return;
-    }
     try {
       await room.localParticipant.setScreenShareEnabled(!screenShareEnabled);
       setScreenShareEnabled(!screenShareEnabled);
@@ -389,7 +385,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
             {moderatorMode && onOpenReports ? <LiveMenuAction icon="flag-outline" label="Reports" accessibilityLabel="Open LIVE safety reports workspace" onPress={onOpenReports} colors={colors} /> : null}
             <LiveMenuAction icon={showComments ? 'chatbubbles-outline' : 'chatbubble-outline'} label={showComments ? 'Clean mode' : 'Exit clean mode'} accessibilityLabel={showComments ? 'Hide LIVE comments and reactions with clean mode' : 'Restore LIVE comments and reactions'} onPress={() => setShowComments((value) => !value)} colors={colors} />
             <LiveMenuAction icon="share-social-outline" label="Share LIVE" accessibilityLabel="Share this LIVE stream" onPress={onShare} colors={colors} />
-            {publisherMode && !audioRoom ? <LiveMenuAction icon="desktop-outline" label={Platform.OS === 'android' ? (screenShareEnabled ? 'Stop screen sharing' : 'Share screen') : 'Screen sharing · iOS setup required'} accessibilityLabel={Platform.OS === 'android' ? (screenShareEnabled ? 'Stop sharing your screen' : 'Share your screen with LIVE participants') : 'iOS screen sharing is unavailable until the ReplayKit extension is configured'} onPress={handleToggleScreenShare} colors={colors} /> : null}
+            {publisherMode && !audioRoom ? <LiveMenuAction icon="desktop-outline" label={screenShareEnabled ? 'Stop screen sharing' : (Platform.OS === 'ios' ? 'Share this app screen' : 'Share screen')} accessibilityLabel={screenShareEnabled ? 'Stop sharing your screen' : (Platform.OS === 'ios' ? 'Share this app screen with LIVE participants' : 'Share your screen with LIVE participants')} onPress={handleToggleScreenShare} colors={colors} /> : null}
             {publisherMode && !audioRoom && onOpenPresentation ? <LiveMenuAction icon="easel-outline" label="Presentation Studio" accessibilityLabel="Open LIVE Presentation Studio" onPress={() => { setShowOverlayMenu(false); onOpenPresentation({ screenShareEnabled }); }} colors={colors} /> : null}
             {!audioRoom ? <LiveMenuAction icon="grid-outline" label={`Stage layout · ${stageLayoutMode}`} accessibilityLabel={`Change LIVE stage layout, currently ${stageLayoutMode}`} onPress={cycleStageLayout} colors={colors} /> : null}
             <LiveMenuAction icon="speedometer-outline" label={`Quality · ${qualityMode.toUpperCase()}`} accessibilityLabel={`Change LIVE video quality, currently ${qualityMode}`} onPress={() => { const modes = ['auto', 'low', 'medium', 'high']; applyVideoQuality(modes[(modes.indexOf(qualityMode) + 1) % modes.length]); }} colors={colors} />
