@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const screen=fs.readFileSync(new URL('./LiveCommandCentreScreen.js',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../navigation/AppNavigator.js',import.meta.url),'utf8');
 test('Creator Command Centre links to canonical LIVE destinations instead of duplicating their implementations',()=>{
- for(const route of ['LivePreflight','LiveCreatorStudio','LiveAudienceInteraction','LivePresentationStudio','LiveCreatorPartnerships','LiveEvents','LiveReplayLibrary','LiveLeaderboard','LiveModeration','LiveReports','LiveAnalytics','LiveGiftStore','LiveMyGifts','LiveWallet','LiveTransactions','LivePaymentResolution','LiveCreatorEarnings','LiveCreatorPayout','LiveSettings']) assert.ok(screen.includes("'" + route + "'"),'Missing route '+route);
+ for(const route of ['LivePreflight','LiveCreatorStudio','LiveAudienceInteraction','LiveHighlightsStudio','LivePresentationStudio','LiveCreatorPartnerships','LiveEvents','LiveReplayLibrary','LiveLeaderboard','LiveModeration','LiveReports','LiveAnalytics','LiveGiftStore','LiveMyGifts','LiveWallet','LiveTransactions','LivePaymentResolution','LiveCreatorEarnings','LiveCreatorPayout','LiveSettings']) assert.ok(screen.includes("'" + route + "'"),'Missing route '+route);
  assert.match(app,/name="LiveCommandCentre"/);
 });
 test('Creator Command Centre does not grant server permissions through navigation',()=>{
