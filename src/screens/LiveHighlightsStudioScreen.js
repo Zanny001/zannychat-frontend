@@ -3,7 +3,7 @@ import { ActivityIndicator, SafeAreaView, ScrollView, Text, TouchableOpacity, Vi
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { confirmAction, showAppAlert } from '../utils/appDialogs';
+import { confirmAction } from '../utils/appDialogs';
 import { deleteLiveHighlight, getLiveHighlights } from '../services/liveHighlightsService';
 
 function timecode(value) {
