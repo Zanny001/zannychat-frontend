@@ -107,7 +107,7 @@ function NativeFloatingGuestTile({ track, colors, focused, spotlighted, onFocus,
   const frameRef = useRef(frame); frameRef.current = frame;
   const boundsRef = useRef(bounds); boundsRef.current = bounds;
   useEffect(() => {
-    setFrame(getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height }));
+    setFrame(getLiveStageTileFrame({ index, count, width: bounds.width, height: bounds.height, layoutMode }));
   }, [bounds.width, bounds.height, index, count, layoutMode]);
   const dragOrigin = useRef(frame); const resizeOrigin = useRef(frame);
   const drag = useRef(PanResponder.create({
@@ -285,7 +285,7 @@ function LiveMedia({ streamId, creatorId, creatorMode, timeoutLabel, timeoutWarn
   const galleryStage = stageLayoutMode === 'gallery';
   const mainStageVideo = themedVideoChat || galleryStage ? null : stageLayoutMode === 'spotlight'
     ? spotlightVideo || focusedStageVideo || creatorVideo || videos[0] || null
-    : focusedStageVideo || creatorVideo || spotlightVideo || videos[0] || null;
+    : focusedStageVideo || spotlightVideo || creatorVideo || videos[0] || null;
   const floatingGuestVideos = themedVideoChat || galleryStage ? videos : mainStageVideo
     ? videos.filter((track) => track.participant.identity !== mainStageVideo.participant.identity)
     : [];
