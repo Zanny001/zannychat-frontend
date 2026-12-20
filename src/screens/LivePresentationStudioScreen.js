@@ -14,6 +14,10 @@ const PRESENTATION_TYPES = [
 function isImage(asset) {
   return String(asset?.mimeType || '').startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(asset?.name || '');
 }
+function isDeckImage(asset) {
+  const mime = String(asset?.mimeType || '').toLowerCase();
+  return ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(mime) || /\\.(png|jpe?g|webp|gif)$/i.test(asset?.name || '');
+}
 function fileSize(value) {
   const size = Number(value);
   if (!Number.isFinite(size) || size <= 0) return 'Size unavailable';
@@ -54,18 +58,18 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
     setBusy(true); setError('');
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ['image/*'],
+        type: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
         copyToCacheDirectory: true,
         multiple: true,
       });
       if (!result.canceled) {
-        const selected = (result.assets || []).filter(isImage);
+        const selected = (result.assets || []).filter(isDeckImage);
         const accepted = selected.filter((item) => !Number.isFinite(Number(item.size)) || Number(item.size) <= 20 * 1024 * 1024).slice(0, 20);
         if (!accepted.length) {
-          setError('Choose up to 20 images, each no larger than 20 MB.');
+          setError('Choose up to 20 PNG, JPG, WebP or GIF images, each no larger than 20 MB.');
         } else {
           setAsset(null); setImageDeck(accepted); setDeckIndex(0);
-          if (accepted.length < selected.length) setError('The image deck is limited to 20 images of up to 20 MB each. The remaining files were not added.');
+          if (accepted.length < selected.length) setError('Only PNG, JPG, WebP or GIF images up to 20 MB are supported, with a 20-slide maximum. Unsupported or excess files were not added.');
         }
       }
     } catch (err) {
