@@ -16,6 +16,10 @@ export function getLiveGiftStreamFeed(streamId) {
   return backendFetch('/live/gifts/stream/' + encodeURIComponent(streamId) + '/recent');
 }
 
+export function getLiveGiftCollection() {
+  return backendFetch('/live/gifts/collection');
+}
+
 export function getLiveGiftHistory(limit = 12) {
   return backendFetch('/live/gifts/history?limit=' + encodeURIComponent(String(limit)));
 }
