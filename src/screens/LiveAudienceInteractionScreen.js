@@ -64,7 +64,7 @@ export default function LiveAudienceInteractionScreen({ navigation, route }) {
       await voteLivePoll(pollId, optionIndex);
       setNotice('Your vote has been recorded.');
       await load();
-    } catch (err) { setError(err?.message || 'Your vote could not be recorded.'); await load(); }
+    } catch (err) { setError(err?.message || 'Your vote could not be recorded.'); }
     finally { setBusy(''); }
   };
 
