@@ -79,7 +79,7 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
           <Text style={{ color: colors.textPrimary, fontSize: 21, fontWeight: '900', marginTop: 8 }}>Your content. Your control.</Text>
           <Text style={{ color: colors.textSecondary, lineHeight: 21, marginTop: 7 }}>Choose a local image, PDF or slide deck. Images preview inside this studio. On iOS, image-only presentation is supported while full-device capture and external document viewers remain gated.</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-            {['PDF', 'PPT / PPTX', 'Images'].map((label) => <View key={label} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '800' }}>{label}</Text></View>)}
+            {(Platform.OS === 'ios' ? ['Images · iOS'] : ['PDF', 'PPT / PPTX', 'Images']).map((label) => <View key={label} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '800' }}>{label}</Text></View>)}
           </View>
         </View>
 
