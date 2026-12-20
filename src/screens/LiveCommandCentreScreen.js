@@ -43,7 +43,7 @@ export default function LiveCommandCentreScreen({ navigation }) {
           <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.5 }}>CROWN AURORA · LIVE OPERATIONS</Text>
           <Text style={{ color: colors.textPrimary, fontSize: 21, fontWeight: '900', marginTop: 8 }}>One place to run your LIVE presence.</Text>
           <Text style={{ color: colors.textSecondary, lineHeight: 21, marginTop: 7 }}>Open the dedicated workspace for each creator task. Every destination keeps its own permissions and server-authoritative data.</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('LivePreflight')} accessibilityRole="button" style={{ marginTop: 15, minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}><Ionicons name="radio-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Prepare a new LIVE</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('LivePreflight')} accessibilityRole="button" accessibilityLabel="Prepare a new LIVE broadcast" style={{ marginTop: 15, minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}><Ionicons name="radio-outline" size={18} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Prepare a new LIVE</Text></TouchableOpacity>
         </View>
         {GROUPS.map((group) => (
           <View key={group.title} style={{ gap: 10 }}>
