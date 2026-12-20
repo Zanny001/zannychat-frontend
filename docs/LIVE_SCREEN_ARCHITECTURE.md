@@ -16,7 +16,7 @@ No new LIVE screen is to be added merely to create another menu item. Add a dest
 |---|---|---|---|
 | Discover | LIVE Hub (`Main/LIVE`) | Browse and search active streams, server-supported category/topic filtering over the currently loaded feed, follows, invitations, replay previews, creator entry points | Creator operations or replay playback |
 | Create | Creator Preflight | Permissions, camera preview, device readiness, audience/mode confirmation | Live audience management |
-| Broadcast | LIVE Stream | Immersive audio/video room, comments, reactions, stage media, leave/end lifecycle | Historical creator reporting |
+| Broadcast | LIVE Stream | Immersive audio/video room, Auto/Spotlight/Gallery/Sidebar presentation modes, comments, reactions, stage media, leave/end lifecycle | Historical creator reporting |
 | Community identity | LIVE Creator Profile (reuses `PeerProfileScreen`) | Public creator identity, follow state, current LIVE entry | A second bespoke profile implementation |
 | Creator workspace | Creator Studio | Current/recent broadcasts, replay status, creator-level quick actions | Time-series analytics |
 | Creator insights | Analytics | Verified creator impact and measured aggregate metrics | Invented watch-time, revenue, or trend metrics |
@@ -87,5 +87,7 @@ Screens call the existing service/API boundaries; screen components must not wri
 12. Event reminder readiness requires a real scheduled test Event and a verified reminder delivery, not only a successful claim RPC.
 
 ## Deferred capabilities
+
+Cross-platform screen sharing is not yet complete. Android requires the configured LiveKit media-projection foreground service, web requires browser display-capture permission, and iOS requires the ReplayKit Broadcast Upload Extension plus the LiveKit ScreenCapturePickerView integration. Do not show an iOS share action or claim iOS support until that extension is integrated and native-build verified. All authorized participants, including the sharer, must receive the screen-share video track in the stage.
 
 Gift monetization, wallet, payouts, battles/duels, paid boosts and earnings screens remain out of scope until there is a real server-authoritative ledger, payment provider, idempotency, receipts/refunds, fraud controls, legal/KYC readiness and user safeguards. Do not add decorative screens for these capabilities before their services exist.
