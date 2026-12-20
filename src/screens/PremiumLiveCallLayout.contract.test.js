@@ -17,7 +17,7 @@ test('LIVE hub primary controls keep consistent 48-point targets', () => {
 test('Native LIVE stage uses immersive full-screen video with floating guests and accessible controls', () => {
   const source = read('LiveStreamScreen.js');
   assert.match(source, /StyleSheet\.absoluteFillObject/);
-  assert.match(source, /VideoTrack trackRef=\{mainStageVideo\} objectFit="cover"/);
+  assert.match(source, /VideoTrack trackRef=\{mainStageVideo\} objectFit=\{screenShares\.length \? 'contain' : 'cover'\}/);
   assert.match(source, /VideoTrack trackRef=\{track\} objectFit="cover"/);
   assert.match(source, /floatingGuestVideos\.slice\(0, 5\)/);
   assert.match(source, /function NativeFloatingGuestTile/);
