@@ -69,6 +69,9 @@ import LiveSettingsScreen from '../screens/LiveSettingsScreen';
 import LiveEventsScreen from '../screens/LiveEventsScreen';
 import LiveWalletScreen from '../screens/LiveWalletScreen';
 import LiveGiftStoreScreen from '../screens/LiveGiftStoreScreen';
+import LiveMyGiftsScreen from '../screens/LiveMyGiftsScreen';
+import LiveTransactionsScreen from '../screens/LiveTransactionsScreen';
+import LivePaymentResolutionScreen from '../screens/LivePaymentResolutionScreen';
 import LiveCreatorEarningsScreen from '../screens/LiveCreatorEarningsScreen';
 import LiveCreatorPayoutScreen from '../screens/LiveCreatorPayoutScreen';
 import LivePayoutReviewScreen from '../screens/LivePayoutReviewScreen';
@@ -281,6 +284,9 @@ const LiveSettingsRoute = withLiveRouteBoundary(LiveSettingsScreen, 'LiveSetting
 const LiveEventsRoute = withLiveRouteBoundary(LiveEventsScreen, 'LiveEvents');
 const LiveWalletRoute = withLiveRouteBoundary(LiveWalletScreen, 'LiveWallet');
 const LiveGiftStoreRoute = withLiveRouteBoundary(LiveGiftStoreScreen, 'LiveGiftStore');
+const LiveMyGiftsRoute = withLiveRouteBoundary(LiveMyGiftsScreen, 'LiveMyGifts');
+const LiveTransactionsRoute = withLiveRouteBoundary(LiveTransactionsScreen, 'LiveTransactions');
+const LivePaymentResolutionRoute = withLiveRouteBoundary(LivePaymentResolutionScreen, 'LivePaymentResolution');
 const LiveSparkCatalogueAdminRoute = withLiveRouteBoundary(LiveSparkCatalogueAdminScreen, 'LiveSparkCatalogueAdmin');
 const LiveCreatorEarningsRoute = withLiveRouteBoundary(LiveCreatorEarningsScreen, 'LiveCreatorEarnings');
 const LiveCreatorPayoutRoute = withLiveRouteBoundary(LiveCreatorPayoutScreen, 'LiveCreatorPayout');
@@ -612,6 +618,9 @@ export default function AppNavigator({ initialRouteName = 'Onboarding', isAuthen
             <RootStack.Screen name="LiveEvents" component={LiveEventsRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveWallet" component={LiveWalletRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveGiftStore" component={LiveGiftStoreRoute} options={{ animation: 'slide_from_right' }} />
+            <RootStack.Screen name="LiveMyGifts" component={LiveMyGiftsRoute} options={{ animation: 'slide_from_right' }} />
+            <RootStack.Screen name="LiveTransactions" component={LiveTransactionsRoute} options={{ animation: 'slide_from_right' }} />
+            <RootStack.Screen name="LivePaymentResolution" component={LivePaymentResolutionRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveCreatorEarnings" component={LiveCreatorEarningsRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LiveCreatorPayout" component={LiveCreatorPayoutRoute} options={{ animation: 'slide_from_right' }} />
             <RootStack.Screen name="LivePayoutReview" component={LivePayoutReviewScreen} options={{ animation: 'slide_from_right' }} />
