@@ -21,14 +21,13 @@ import {
 import { backendFetch } from '../services/backendClient';
 
 function PanelAction({ label, onPress, disabled = false, selected = false, colors, tone = 'primary' }) {
-  const backgroundColor = tone === 'danger'
-    ? 'rgba(255,90,120,0.14)'
-    : selected ? 'rgba(157,120,255,0.28)' : 'rgba(255,255,255,0.07)';
-  const borderColor = tone === 'danger' ? 'rgba(255,120,145,0.48)' : selected ? '#A88AFF' : 'rgba(255,255,255,0.16)';
+  const backgroundColor = selected ? colors.primary : colors.surface;
+  const borderColor = tone === 'danger' ? colors.danger : selected ? colors.primary : colors.border;
+  const labelColor = tone === 'danger' ? colors.danger : selected ? colors.onPrimary : colors.textPrimary;
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, selected }}
-      style={{ minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor, backgroundColor, opacity: disabled ? 0.45 : 1 }}>
-      <Text style={{ color: tone === 'danger' ? '#FFB3C2' : colors.textPrimary, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>{label}</Text>
+      style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor, backgroundColor, opacity: disabled ? 0.45 : 1 }}>
+      <Text style={{ color: labelColor, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>{label}</Text>
     </TouchableOpacity>
   );
 }
