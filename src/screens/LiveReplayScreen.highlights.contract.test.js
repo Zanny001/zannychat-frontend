@@ -8,7 +8,7 @@ test('Replay player captures timecodes and seeks directly to saved highlights',(
  assert.match(screen,/route\.params\?\.startSeconds/);
 });
 test('Only the replay creator can save private highlight markers',()=>{
- assert.match(screen,/replay\?\.creatorId === currentUserId/);
+ assert.match(screen,/replay\?\.creatorId && replay\.creatorId === currentUserId/);
  assert.match(screen,/createLiveHighlight\(/);
  assert.match(screen,/highlightEnd - highlightStart > 60/);
 });
