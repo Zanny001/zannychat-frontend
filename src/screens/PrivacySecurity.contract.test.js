@@ -96,3 +96,8 @@ test('blocked-account controls support local name search and preserve unblock be
   assert.match(screen, /No blocked accounts match this search/);
   assert.match(screen, /await unblockUser\(entry\.userId\)/);
 });
+
+test('Privacy Security imports the shared hexToRgba helper used by its trust-center styles', () => {
+  assert.match(screen, /import \{ hexToRgba \} from '\.\.\/utils\/color';/);
+  assert.match(screen, /hexToRgba\(colors\.primary, 0\.28\)/);
+});

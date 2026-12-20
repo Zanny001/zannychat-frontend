@@ -15,6 +15,7 @@ import { BACKEND_ENABLED } from '../services/backendClient';
 import GlassInput from '../components/GlassInput';
 import { validatePasswordChange } from '../utils/authValidation';
 import { getPrivacyCheckupItems } from '../utils/privacyCheckup';
+import { hexToRgba } from '../utils/color';
 
 const ACCOUNT_DELETE_REAUTH_KEY = 'zannychat.account-delete-reauth.v1';
 // Backend requires auth_time within five minutes; keep a 30-second safety margin.
