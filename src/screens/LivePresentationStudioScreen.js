@@ -26,14 +26,14 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
   const [asset, setAsset] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const canPresent = Boolean(streamId && screenShareEnabled && Platform.OS !== 'ios');
+  const canPresent = Boolean(streamId && screenShareEnabled);
 
   const chooseFile = async () => {
     if (!canPresent || busy) return;
     setBusy(true); setError('');
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: PRESENTATION_TYPES,
+        type: Platform.OS === 'ios' ? ['image/*'] : PRESENTATION_TYPES,
         copyToCacheDirectory: true,
         multiple: false,
       });
@@ -77,7 +77,7 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
         <View style={{ padding: 18, borderRadius: 22, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface }}>
           <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.4 }}>LIVE PRESENTATION MODE</Text>
           <Text style={{ color: colors.textPrimary, fontSize: 21, fontWeight: '900', marginTop: 8 }}>Your content. Your control.</Text>
-          <Text style={{ color: colors.textSecondary, lineHeight: 21, marginTop: 7 }}>Choose a local image, PDF or slide deck. Images preview inside this studio; documents can be opened in a compatible viewer while the LIVE screen-share session remains active.</Text>
+          <Text style={{ color: colors.textSecondary, lineHeight: 21, marginTop: 7 }}>Choose a local image, PDF or slide deck. Images preview inside this studio. On iOS, image-only presentation is supported while full-device capture and external document viewers remain gated.</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
             {['PDF', 'PPT / PPTX', 'Images'].map((label) => <View key={label} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '800' }}>{label}</Text></View>)}
           </View>
@@ -85,8 +85,8 @@ export default function LivePresentationStudioScreen({ navigation, route }) {
 
         {Platform.OS === 'ios' ? (
           <View style={{ padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>iOS presentation sharing is not enabled yet</Text>
-            <Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 6 }}>The iOS ReplayKit broadcast extension has not been integrated. This studio will not claim that iOS content is being shared with the audience.</Text>
+            <Text style={{ color: colors.textPrimary, fontWeight: '900' }}>iOS app-only sharing</Text>
+            <Text style={{ color: colors.textSecondary, lineHeight: 20, marginTop: 6 }}>iOS can share the ZannyChat app while it is on screen. Choose an image to present inside this studio. Full-device sharing and showing other apps or PDF viewers require the separate ReplayKit broadcast extension and are not enabled yet.</Text>
           </View>
         ) : !streamId ? (
           <View style={{ padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
